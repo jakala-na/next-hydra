@@ -1,10 +1,33 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/shadcn.css";
 @import "fumadocs-ui/css/preset.css";
+@import "fumadocs-twoslash/twoslash.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+
+/* Keep inferred types and completions in the page's scroll flow. */
+.twoslash > .fd-scroll-container {
+  max-height: none;
+}
+
+.twoslash-popup-container {
+  --popup-width: min(20rem, 100vw - 9rem);
+  width: var(--popup-width);
+  margin-right: calc(-1 * var(--popup-width));
+}
+
+.twoslash-completion-list {
+  width: max-content;
+  min-width: 9rem;
+}
+
+@media (width < 32rem) {
+  .twoslash-completion-list {
+    translate: -50% 0;
+  }
+}
 
 @theme inline {
   --font-mono: var(--font-jetbrains), monospace;

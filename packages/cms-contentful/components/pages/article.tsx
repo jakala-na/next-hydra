@@ -1,7 +1,33 @@
+import { graphql } from "../../graphql";
 import { PreviewArticle } from "../live-preview";
 import type { ComponentBaseProps } from "../types";
 import { ArticleView } from "./article-view";
 import type { ArticleViewProps } from "./article-view";
+
+export const ArticleFields = graphql(`
+  fragment ArticleFields on Article @_unmask {
+    __typename
+    sys {
+      id
+    }
+    title
+    path
+    summary
+    body {
+      json
+    }
+    image {
+      __typename
+      sys {
+        id
+      }
+      url
+      width
+      height
+      description
+    }
+  }
+`);
 
 export function Article({
   data,

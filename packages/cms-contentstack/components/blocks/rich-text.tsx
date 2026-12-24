@@ -1,7 +1,19 @@
+import { graphql } from "../../graphql";
 import type { ResultOf } from "../../graphql";
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import type { ComponentBaseProps } from "../../types";
-import { RichTextBlock } from "./rich-text-fragment";
+
+export const RichTextBlock = graphql(`
+  fragment RichTextBlock on LandingPageComponents @_unmask {
+    ... on LandingPageComponentsRichText {
+      RichText: rich_text {
+        body {
+          json
+        }
+      }
+    }
+  }
+`);
 
 type RichTextData = NonNullable<
   Extract<ResultOf<typeof RichTextBlock>, { RichText: unknown }>["RichText"]

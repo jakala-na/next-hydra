@@ -6,9 +6,8 @@ import { z } from "zod";
 import { webhookKeys } from "../keys";
 import { resourceId } from "../lib/fields";
 import { withSignedDelivery } from "../lib/signed-webhook";
-import { indexContent } from "../search/indexer";
+import { contentTypes, indexContent } from "../search/indexer";
 import { searchKeys } from "../search/keys";
-import { contentTypes } from "../search/mappings";
 import { searchIndexWebhook } from "../search/webhook";
 
 const link = z.object({ sys: z.object({ id: z.string() }) });

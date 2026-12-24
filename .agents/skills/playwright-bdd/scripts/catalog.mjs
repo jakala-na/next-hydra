@@ -1,17 +1,9 @@
 import { globSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const require = createRequire(import.meta.url);
-let ts;
-try {
-  ts = require("typescript");
-} catch {
-  throw new Error(
-    "The BDD catalog needs the repository's TypeScript tooling. Install the declared tooling dependencies with pnpm install."
-  );
-}
+import * as ts from "typescript/ast";
+import { API } from "typescript/sync";
 
 const skillRoot = fileURLToPath(new URL("../", import.meta.url));
 const repositoryRoot = path.resolve(skillRoot, "../../..");
@@ -29,19 +21,18 @@ const exemplars = [
   },
 ];
 
-function parseSource(file) {
-  const source = ts.createSourceFile(
-    file,
-    readFileSync(file, "utf8"),
-    ts.ScriptTarget.Latest,
-    true
-  );
-  if (source.parseDiagnostics.length > 0) {
+function parseSource(api, file) {
+  const text = readFileSync(file, "utf8");
+  const { diagnostics } = api.transpileModule(text, {
+    fileName: file,
+    reportDiagnostics: true,
+  });
+  if (diagnostics?.length) {
     throw new Error(
       `Cannot parse ${file}; repair its TypeScript syntax first.`
     );
   }
-  return source;
+  return api.createSourceFile(file, text);
 }
 
 function location(node, source, root) {
@@ -106,7 +97,7 @@ function visitDeclarations(node, visit) {
     return;
   }
   visit(node);
-  ts.forEachChild(node, (child) => visitDeclarations(child, visit));
+  node.forEachChild((child) => visitDeclarations(child, visit));
 }
 
 function configuredFiles(source, root) {
@@ -165,8 +156,9 @@ function pathTags(file, root) {
     .map((part) => part.split(".")[0]);
 }
 
-function extractSteps(file, root) {
-  const source = parseSource(file);
+function extractSteps(api, file, root) {
+  using parsed = parseSource(api, file);
+  const { sourceFile: source } = parsed;
   const bindings = new Map();
   for (const statement of source.statements) {
     if (ts.isImportDeclaration(statement)) {
@@ -262,13 +254,15 @@ export function collectCatalog(
   root,
   config = "tests/e2e/playwright.config.ts"
 ) {
-  const source = parseSource(path.resolve(root, config));
+  using api = new API();
+  using parsed = parseSource(api, path.resolve(root, config));
+  const { sourceFile: source } = parsed;
   const files = configuredFiles(source, root);
   return {
     config: path.relative(root, source.fileName),
     stepFiles: files.steps.map((file) => path.relative(root, file)),
     featureFiles: files.features.map((file) => path.relative(root, file)),
-    steps: files.steps.flatMap((file) => extractSteps(file, root)),
+    steps: files.steps.flatMap((file) => extractSteps(api, file, root)),
   };
 }
 

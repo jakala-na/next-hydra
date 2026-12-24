@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect, FileSystem, Path, Stream } from "effect";
+import { Effect, FileSystem, Path, Schema, Stream } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { workspaceEnvironment } from "./environment.ts";
@@ -39,6 +39,36 @@ const run = Effect.fn("scaffoldE2E.run")(function* (
     );
   }
   return stdout;
+});
+
+// Resolve the editor settings against the installed project, outside this checkout.
+const editorTools = Effect.fn("scaffoldE2E.editorTools")(function* (
+  target: string
+) {
+  const fs = yield* FileSystem.FileSystem;
+  const path = yield* Path.Path;
+  const vscode = yield* Schema.decodeEffect(
+    Schema.fromJsonString(Schema.Struct({ "js/ts.tsdk.path": Schema.String }))
+  )(yield* fs.readFileString(path.join(target, ".vscode/settings.json")));
+  const sdk = path.resolve(target, vscode["js/ts.tsdk.path"]);
+  const zed = yield* Schema.decodeEffect(
+    Schema.fromJsonString(
+      Schema.Struct({
+        lsp: Schema.Struct({
+          "typescript-language-server": Schema.Struct({
+            binary: Schema.Struct({ path: Schema.String }),
+          }),
+        }),
+      })
+    )
+  )(yield* fs.readFileString(path.join(target, ".zed/settings.json")));
+  const server = zed.lsp["typescript-language-server"].binary;
+  return {
+    sdk: yield* fs.realPath(sdk),
+    serverHelp: yield* run(target, path.resolve(target, server.path), [
+      "--help",
+    ]),
+  };
 });
 
 // Snapshot Git-visible source into a disposable repository so creation uses its
@@ -83,6 +113,10 @@ const sourceRepository = Effect.gen(function* () {
     "commit.gpgsign=false",
     "-c",
     "core.hooksPath=/dev/null",
+    // A local clone hardlinks loose objects. Background repacking after
+    // commit can remove those objects during the clone or race cleanup.
+    "-c",
+    "maintenance.auto=false",
     "commit",
     "-qm",
     "Application source",
@@ -164,6 +198,11 @@ for (const cms of ["contentstack", "drupal"]) {
         const fs = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const target = yield* scaffold(cms);
+        const tools = yield* editorTools(target);
+        expect(tools.sdk).toBe(
+          yield* fs.realPath(path.join(target, "node_modules/typescript"))
+        );
+        expect(tools.serverHelp).toContain("graphqlsp --stdio");
         if (cms === "drupal") {
           for (const file of [
             "canvas_headless.settings.yml",

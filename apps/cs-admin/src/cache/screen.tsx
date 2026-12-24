@@ -55,19 +55,19 @@ export function Destinations({
     }
   }
   useEffect(() => {
-    client
-      .load()
-      .then((current) => {
+    async function load() {
+      try {
+        const current = await client.load();
         setStack(current);
         setRows(current.saved);
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         setStale(true);
         setAlert(message(error));
-      })
-      .finally(() => {
+      } finally {
         setBusy(false);
-      });
+      }
+    }
+    void load();
   }, [client]);
 
   const { changes, error: validation } = stack

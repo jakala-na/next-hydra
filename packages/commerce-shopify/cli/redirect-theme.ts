@@ -33,16 +33,17 @@ const receiptName = ".redirect-theme-receipt.json";
 const isMissingFile = Schema.is(
   Schema.Struct({ code: Schema.Literal("ENOENT") })
 );
-const exists = async (file: string) =>
-  await lstat(file).then(
-    () => true,
-    (error: unknown) => {
-      if (isMissingFile(error)) {
-        return false;
-      }
-      throw error;
+const exists = async (file: string) => {
+  try {
+    await lstat(file);
+    return true;
+  } catch (error) {
+    if (isMissingFile(error)) {
+      return false;
     }
-  );
+    throw error;
+  }
+};
 const isThemeSettings = Schema.is(
   Schema.Struct({ current: Schema.Record(Schema.String, Schema.Unknown) })
 );

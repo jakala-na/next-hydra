@@ -1,5 +1,38 @@
 import { Array as EffectArray, Effect, Order } from "effect";
-import ts from "typescript";
+import {
+  ScriptKind,
+  ScriptTarget,
+  SyntaxKind,
+  factory,
+  isArrayLiteralExpression,
+  isArrowFunction,
+  isAsExpression,
+  isConditionalExpression,
+  isIdentifier,
+  isImportDeclaration,
+  isJsxAttribute,
+  isJsxElement,
+  isJsxExpression,
+  isJsxFragment,
+  isJsxSelfClosingElement,
+  isJsxText,
+  isLiteralExpression,
+  isNamedImports,
+  isNonNullExpression,
+  isParenthesizedExpression,
+  isPropertyAccessExpression,
+  isStringLiteral,
+  isStringLiteralLikeNode,
+  isTemplateHead,
+} from "typescript/ast";
+import type {
+  Expression,
+  Identifier,
+  JsxAttributes,
+  Node,
+  SourceFile,
+} from "typescript/ast";
+import { API, DiagnosticCategory, JsxEmit } from "typescript/sync";
 
 import { InvalidComposition } from "./errors.ts";
 
@@ -29,34 +62,34 @@ interface Edit {
 }
 
 function metadataImportEdits(
-  file: ts.SourceFile,
+  api: API,
+  file: SourceFile,
   removed: readonly Edit[]
 ): Edit[] {
-  const references = new Map<string, ts.Identifier[]>();
-  const visit = (node: ts.Node): void => {
-    if (ts.isImportDeclaration(node)) {
+  const references = new Map<string, Identifier[]>();
+  const visit = (node: Node): void => {
+    if (isImportDeclaration(node)) {
       return;
     }
-    if (ts.isIdentifier(node)) {
+    if (isIdentifier(node)) {
       const matches = references.get(node.text) ?? [];
       matches.push(node);
       references.set(node.text, matches);
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
   };
   visit(file);
   const edits: Edit[] = [];
-  const printer = ts.createPrinter();
   for (const statement of file.statements) {
     if (
-      !ts.isImportDeclaration(statement) ||
+      !isImportDeclaration(statement) ||
       removed.some((edit) => edit.start === statement.getStart(file))
     ) {
       continue;
     }
     const clause = statement.importClause;
     const bindings = clause?.namedBindings;
-    if (!(clause && bindings && ts.isNamedImports(bindings))) {
+    if (!(clause && bindings && isNamedImports(bindings))) {
       continue;
     }
     // Retain any binding referenced outside erased metadata. Unused imports
@@ -78,21 +111,20 @@ function metadataImportEdits(
     }
     let text = "";
     if (clause.name || retained.length > 0) {
-      const updated = ts.factory.updateImportDeclaration(
+      const updated = factory.updateImportDeclaration(
         statement,
         statement.modifiers,
-        ts.factory.updateImportClause(
+        factory.updateImportClause(
           clause,
-          clause.phaseModifier,
           clause.name,
           retained.length > 0
-            ? ts.factory.updateNamedImports(bindings, retained)
+            ? factory.updateNamedImports(bindings, retained)
             : undefined
         ),
         statement.moduleSpecifier,
         statement.attributes
       );
-      text = printer.printNode(ts.EmitHint.Unspecified, updated, file);
+      text = api.printer.printNode(updated);
     }
     edits.push({ end: statement.end, start: statement.getStart(file), text });
   }
@@ -113,31 +145,31 @@ const metadataProps = new Set([
 
 // Values describe the demo, never drive application work. Suppliers are lazy:
 // their bodies run only in the demo runtime, so erasing them has no side effects.
-function isMetadataValue(node: ts.Expression): boolean {
+function isMetadataValue(node: Expression): boolean {
   if (
-    ts.isIdentifier(node) ||
-    ts.isLiteralExpression(node) ||
-    ts.isArrowFunction(node) ||
-    node.kind === ts.SyntaxKind.TrueKeyword ||
-    node.kind === ts.SyntaxKind.FalseKeyword ||
-    node.kind === ts.SyntaxKind.NullKeyword
+    isIdentifier(node) ||
+    isLiteralExpression(node) ||
+    isArrowFunction(node) ||
+    node.kind === SyntaxKind.TrueKeyword ||
+    node.kind === SyntaxKind.FalseKeyword ||
+    node.kind === SyntaxKind.NullKeyword
   ) {
     return true;
   }
   if (
-    ts.isParenthesizedExpression(node) ||
-    ts.isAsExpression(node) ||
-    ts.isNonNullExpression(node)
+    isParenthesizedExpression(node) ||
+    isAsExpression(node) ||
+    isNonNullExpression(node)
   ) {
     return isMetadataValue(node.expression);
   }
-  if (ts.isPropertyAccessExpression(node)) {
+  if (isPropertyAccessExpression(node)) {
     return isMetadataValue(node.expression);
   }
-  if (ts.isArrayLiteralExpression(node)) {
+  if (isArrayLiteralExpression(node)) {
     return node.elements.every(isMetadataValue);
   }
-  if (ts.isConditionalExpression(node)) {
+  if (isConditionalExpression(node)) {
     return (
       isMetadataValue(node.condition) &&
       isMetadataValue(node.whenTrue) &&
@@ -147,11 +179,11 @@ function isMetadataValue(node: ts.Expression): boolean {
   return false;
 }
 
-function validateMetadata(attributes: ts.JsxAttributes): void {
+function validateMetadata(attributes: JsxAttributes): void {
   for (const property of attributes.properties) {
     if (
-      !ts.isJsxAttribute(property) ||
-      !ts.isIdentifier(property.name) ||
+      !isJsxAttribute(property) ||
+      !isIdentifier(property.name) ||
       !metadataProps.has(property.name.text)
     ) {
       throw new Error(
@@ -161,8 +193,8 @@ function validateMetadata(attributes: ts.JsxAttributes): void {
     const value = property.initializer;
     if (
       value &&
-      !ts.isStringLiteral(value) &&
-      (!ts.isJsxExpression(value) ||
+      !isStringLiteral(value) &&
+      (!isJsxExpression(value) ||
         !value.expression ||
         !isMetadataValue(value.expression))
     ) {
@@ -185,36 +217,34 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
       if (!source.includes(demoArchitecturePackage)) {
         return source;
       }
-      const file = ts.createSourceFile(
-        target,
-        source,
-        ts.ScriptTarget.Latest,
-        true,
-        ts.ScriptKind.TSX
-      );
+      using api = new API();
+      using parsed = api.createSourceFile(target, source, {
+        scriptKind: ScriptKind.TSX,
+      });
+      const { sourceFile: file } = parsed;
       const diagnostics =
-        ts.transpileModule(source, {
+        api.transpileModule(source, {
           compilerOptions: {
-            jsx: ts.JsxEmit.Preserve,
-            target: ts.ScriptTarget.ESNext,
+            jsx: JsxEmit.Preserve,
+            target: ScriptTarget.ESNext,
           },
           fileName: target,
           reportDiagnostics: true,
         }).diagnostics ?? [];
+      // The native protocol exposes diagnostic categories as numbers.
+      const errorCategory: number = DiagnosticCategory.Error;
       if (
-        diagnostics.some(
-          (diagnostic) => diagnostic.category === ts.DiagnosticCategory.Error
-        )
+        diagnostics.some((diagnostic) => diagnostic.category === errorCategory)
       ) {
         throw new Error("Invalid source syntax.");
       }
       const bindings = new Map<string, "boundary" | "toolbar">();
-      const allowed = new Set<ts.Node>();
+      const allowed = new Set<Node>();
       const edits: Edit[] = [];
       for (const statement of file.statements) {
         if (
-          !ts.isImportDeclaration(statement) ||
-          !ts.isStringLiteral(statement.moduleSpecifier)
+          !isImportDeclaration(statement) ||
+          !isStringLiteral(statement.moduleSpecifier)
         ) {
           continue;
         }
@@ -240,9 +270,9 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
           !kind ||
           !clause ||
           clause.name ||
-          clause.phaseModifier === ts.SyntaxKind.TypeKeyword ||
+          clause.phaseModifier === SyntaxKind.TypeKeyword ||
           !clause.namedBindings ||
-          !ts.isNamedImports(clause.namedBindings)
+          !isNamedImports(clause.namedBindings)
         ) {
           throw new Error(
             "Use named imports from the demo boundary or toolbar module."
@@ -280,13 +310,13 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
         });
       }
       const visit = (
-        node: ts.Node,
+        node: Node,
         inJsxChildren = false,
         canSplice = false
       ): void => {
         if (
-          ts.isJsxElement(node) &&
-          ts.isIdentifier(node.openingElement.tagName) &&
+          isJsxElement(node) &&
+          isIdentifier(node.openingElement.tagName) &&
           bindings.get(node.openingElement.tagName.text) === "boundary"
         ) {
           validateMetadata(node.openingElement.attributes);
@@ -295,7 +325,7 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
           const children = node.children.filter(
             (child) =>
               !(
-                ts.isJsxText(child) &&
+                isJsxText(child) &&
                 child.containsOnlyTriviaWhiteSpaces &&
                 /[\r\n]/u.test(child.text)
               )
@@ -306,7 +336,7 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
           if (
             !inJsxChildren &&
             child &&
-            ts.isJsxExpression(child) &&
+            isJsxExpression(child) &&
             child.expression &&
             !child.dotDotDotToken
           ) {
@@ -324,16 +354,16 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
           const lastChild = children.at(-1);
           const singleElement =
             child !== undefined &&
-            (ts.isJsxElement(child) ||
-              ts.isJsxSelfClosingElement(child) ||
-              ts.isJsxFragment(child));
+            (isJsxElement(child) ||
+              isJsxSelfClosingElement(child) ||
+              isJsxFragment(child));
           const elementChildren =
             children.length > 0 &&
             children.every(
               (element) =>
-                ts.isJsxElement(element) ||
-                ts.isJsxSelfClosingElement(element) ||
-                ts.isJsxFragment(element)
+                isJsxElement(element) ||
+                isJsxSelfClosingElement(element) ||
+                isJsxFragment(element)
             );
           // Keep text token boundaries and the single-child contract of custom
           // components. Only element groups under intrinsic parents can flatten.
@@ -378,8 +408,8 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
           return;
         }
         if (
-          ts.isJsxSelfClosingElement(node) &&
-          ts.isIdentifier(node.tagName) &&
+          isJsxSelfClosingElement(node) &&
+          isIdentifier(node.tagName) &&
           bindings.get(node.tagName.text) === "toolbar"
         ) {
           if (node.attributes.properties.length) {
@@ -394,22 +424,22 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
             text: inJsxChildren ? "{null}" : "null",
           });
         }
-        ts.forEachChild(node, (child) => {
+        node.forEachChild((child) => {
           const childPosition =
-            (ts.isJsxElement(node) || ts.isJsxFragment(node)) &&
+            (isJsxElement(node) || isJsxFragment(node)) &&
             node.children.some((element) => element === child);
           const intrinsicParent =
-            ts.isJsxFragment(node) ||
-            (ts.isJsxElement(node) &&
-              ts.isIdentifier(node.openingElement.tagName) &&
+            isJsxFragment(node) ||
+            (isJsxElement(node) &&
+              isIdentifier(node.openingElement.tagName) &&
               /^[a-z]/u.test(node.openingElement.tagName.text));
           visit(child, childPosition, childPosition && intrinsicParent);
         });
       };
       visit(file);
-      const check = (node: ts.Node): void => {
+      const check = (node: Node): void => {
         if (
-          (ts.isStringLiteralLike(node) || ts.isTemplateHead(node)) &&
+          (isStringLiteralLikeNode(node) || isTemplateHead(node)) &&
           isDemoModule(node.text) &&
           !allowed.has(node)
         ) {
@@ -418,7 +448,7 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
           );
         }
         if (
-          ts.isIdentifier(node) &&
+          isIdentifier(node) &&
           bindings.has(node.text) &&
           !allowed.has(node)
         ) {
@@ -426,10 +456,10 @@ export const eraseDemoInstrumentation = (target: string, source: string) =>
             `Unsupported use of demo import ${node.text}. Use an explicit JSX boundary.`
           );
         }
-        ts.forEachChild(node, check);
+        node.forEachChild(check);
       };
       check(file);
-      edits.push(...metadataImportEdits(file, edits));
+      edits.push(...metadataImportEdits(api, file, edits));
       let output = source;
       const descendingPosition = Order.mapInput(
         Order.Number,

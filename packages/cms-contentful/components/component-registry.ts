@@ -1,8 +1,14 @@
 import "server-only";
-import { DynamicProductCollection } from "./blocks/dynamic-product-collection";
-import { FeaturedArticles } from "./blocks/featured-articles";
-import { Hero } from "./blocks/hero";
-import { RichTextBlock } from "./blocks/rich-text";
+import {
+  DynamicProductCollection,
+  ProductCollectionBlock,
+} from "./blocks/dynamic-product-collection";
+import {
+  FeaturedArticles,
+  FeaturedArticlesBlock,
+} from "./blocks/featured-articles";
+import { Hero, HeroBlock } from "./blocks/hero";
+import { RichTextBlock, RichText } from "./blocks/rich-text";
 
 export const componentMap = {
   DynamicProductCollection,
@@ -11,6 +17,9 @@ export const componentMap = {
   RichTextBlock,
 } as const;
 
-export const componentFragments = Object.values(componentMap).map(
-  (component) => component.fragment
-);
+export const componentFragments = [
+  ProductCollectionBlock,
+  FeaturedArticlesBlock,
+  HeroBlock,
+  RichText,
+];

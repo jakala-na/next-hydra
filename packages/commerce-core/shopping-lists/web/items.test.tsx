@@ -14,12 +14,10 @@ interface CatalogStub {
   unavailable: boolean;
 }
 
-const catalog = vi.hoisted(
-  (): CatalogStub => ({
-    products: [],
-    unavailable: false,
-  })
-);
+const catalog = vi.hoisted((): CatalogStub => ({
+  products: [],
+  unavailable: false,
+}));
 // oxlint-disable-next-line anti-slop/no-module-mocking, vitest/prefer-import-in-mock -- The component reads translations from the request; keys stand in for text, so the stub is not a full translator.
 vi.mock("@repo/i18n", () => ({
   getTranslations: () => (key: string) => key,

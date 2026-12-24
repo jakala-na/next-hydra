@@ -1,18 +1,34 @@
-import { ProductCollectionGrid } from "@repo/commerce-core/product/product-collection";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import {
   ProductCatalogSkeleton,
   ProductCollectionLayout,
 } from "@repo/design-system/components/commerce/blocks/product-collection";
 import type { Locale } from "@repo/i18n";
+/*{% if enabled.category %}*/
 import { Option } from "effect";
+/*{% endif %}*/
 import { Suspense } from "react";
 
+import { graphql } from "../../graphql";
 import type { ResultOf } from "../../graphql";
-import { decodeCommerceCategoryId } from "../../lib/commerce-category";
+/*{% echo imports %}*/
 import { renderRichText } from "../../lib/utils/rich-text-utils";
 import type { ComponentBaseProps } from "../../types";
-import { ProductCollectionBlock } from "./product-collection-fragment";
+
+export const ProductCollectionBlock = graphql(`
+  fragment ProductCollectionBlock on LandingPageComponents @_unmask {
+    ... on LandingPageComponentsDynamicProductCollection {
+      DynamicProductCollection: dynamic_product_collection {
+        heading
+        limit
+        description {
+          json
+        }
+        /*{% if enabled.category %}*/product_category/*{% endif %}*/
+      }
+    }
+  }
+`);
 
 type ProductCollectionData = NonNullable<
   Extract<
@@ -21,7 +37,7 @@ type ProductCollectionData = NonNullable<
   >["DynamicProductCollection"]
 >;
 
-export function DynamicProductCollection(
+export async function DynamicProductCollection(
   props: {
     data: ProductCollectionData;
     locale: Locale;
@@ -31,13 +47,16 @@ export function DynamicProductCollection(
   const { description, heading } = data;
   const title = heading ?? "";
   const descriptionJson = description?.json;
-  const categoryId = decodeCommerceCategoryId(
-    "product_category" in data ? data.product_category : undefined
-  );
+  /*{% if enabled.category %}*/
+  /*{% echo slots.category | prepend: 'const categoryId = ' | append: '(data.product_category);' %}*/
 
   if (Option.isNone(categoryId)) {
     return null;
   }
+  /*{% endif %}*/
+  // Provisioning loads the fragment outside Next.js. Load the server-only grid at render time.
+  const { ProductCollectionGrid } =
+    await import("@repo/commerce-core/product/product-collection");
 
   return (
     <ArchitectureBoundary
@@ -52,7 +71,9 @@ export function DynamicProductCollection(
         <ArchitectureBoundary name="Product collection" streaming>
           <Suspense fallback={<ProductCatalogSkeleton />}>
             <ProductCollectionGrid
+              /*{% if enabled.category %}*/
               categoryId={categoryId.value}
+              /*{% endif %}*/
               limit={data.limit ?? 3}
               locale={locale}
             />

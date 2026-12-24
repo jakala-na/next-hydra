@@ -44,13 +44,13 @@ const fixture = () => {
       };
     }
   >();
-  let companyCreates = 0,
-    failCreateResponse = false,
-    failLookupResponse = false,
-    hideSearch = false,
-    linkedContact = false,
-    locationCreates = 0,
-    roleAssignments = 0;
+  let companyCreates = 0;
+  let failCreateResponse = false;
+  let failLookupResponse = false;
+  let hideSearch = false;
+  let linkedContact = false;
+  let locationCreates = 0;
+  let roleAssignments = 0;
   const roles = new Set<string>();
   const fetcher: typeof fetch = async (request, init) => {
     const input = Schema.decodeSync(requestSchema)(

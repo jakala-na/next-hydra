@@ -7,7 +7,7 @@ import type { ComponentProps, ReactNode } from "react";
 import type { ResultOf } from "../../graphql";
 import type { Inspector } from "../../lib/utils/live-preview-helper";
 import { imageProps } from "../image-props";
-import type { FeaturedArticlesBlock } from "./featured-articles-fragment";
+import type { FeaturedArticlesBlock } from "./featured-articles";
 
 export interface FeaturedArticlesViewProps {
   data: ResultOf<typeof FeaturedArticlesBlock>;

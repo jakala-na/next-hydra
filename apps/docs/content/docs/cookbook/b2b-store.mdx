@@ -1,25 +1,23 @@
 ---
-title: B2B store
-description: Create a store where companies register, get approved, and buy at their own prices.
+title: commercetools B2B store
+description: Set up a commercetools store where buyers register and place orders for a company.
 ---
 
-You’ll try this store twice. First you’ll ask to open an account for your company. Then you’ll switch to the staff app, choose the company’s pricing group and approve the request. The test is complete when you can accept the invitation and place an order on the company’s behalf.
-
-We’re using Contentstack and WorkOS here to show how a hosted CMS and two sign-in environments fit together. You can also build a B2B store with Drupal or Clerk. For Shopify’s hosted checkout, [start with Shopify Plus](/docs/cookbook/shopify-store#selling-to-companies).
+Buyers apply for a company account on the storefront. Staff review applications and assign pricing groups in the Admin app.
 
 ## Before you begin
 
 | Service | Used for |
 | --- | --- |
 | [commercetools](https://commercetools.com/free-trial) | Products, companies and orders |
-| [Contentstack](https://www.contentstack.com/try-for-free) | Pages |
+| [Your CMS](/docs/getting-started#before-you-begin) | Pages and product placement |
 | [WorkOS](https://workos.com) | Sign-in |
 | [Stripe](https://stripe.com) | Card payments |
 | [Resend](https://resend.com) | Emails about registration |
 
-Use Node.js 24 and pnpm. Start with an empty commercetools project and an empty Contentstack stack. You’ll also need a way for WorkOS to reach your local API, such as an ngrok tunnel.
+Start with an empty commercetools project. WorkOS needs a public HTTPS address for the local API, such as an ngrok tunnel.
 
-In WorkOS, use **two** separate environments: one for customers, and one for your staff. A customer account can then never open the staff app.
+Create separate WorkOS environments for customers and staff. The Admin app uses the staff environment.
 
 ## 1. Create the project
 
@@ -27,38 +25,23 @@ In WorkOS, use **two** separate environments: one for customers, and one for you
 pnpm create next-hydra@latest my-store
 ```
 
-Choose these answers:
+Select your CMS, then **commercetools**, **WorkOS**, **None** for search and **B2B**. The CLI selects custom checkout. Choose **Admin app** for staff and **Demo catalog and data import** for sample companies and pricing groups.
 
-<Terminal>
+Run `cd my-store`. The project includes three applications.
 
-```text
-✔ Which CMS will you use? … Contentstack
-✔ Which commerce platform will you use? … commercetools
-✔ How will people sign in? … WorkOS
-✔ Which search service will you use? … None
-✔ Who will buy from this storefront? … B2B (company buyers)
-Selected Custom checkout (in your storefront) (required).
-✔ Which admin app will staff use? … Admin app
-✔ Which add-ons do you want? (optional) … Demo catalog and data import
-```
-
-</Terminal>
-
-Switch to the new project with `cd my-store`. Three applications work together to handle a company request.
-
-| Application  | Who uses it                            |
-| ------------ | -------------------------------------- |
-| `apps/web`   | Your customers                         |
-| `apps/admin` | Your staff, who approve companies      |
-| `apps/api`   | The other two, to handle registrations |
+| Application  | Role in registration                 |
+| ------------ | ------------------------------------ |
+| `apps/web`   | Company registration form            |
+| `apps/admin` | Staff review and approval            |
+| `apps/api`   | Registration records and invitations |
 
 ## 2. Set up the services
 
-Open your [setup guide](/docs/operate/setup-guide) and work through the service configuration. Save the customer webhook for step 4, when you have a public API address.
+Follow the [setup guide](/docs/operate/setup-guide) for each service. Wait until step 4 to register the customer webhook.
 
-- **Contentstack.** Run `cms provision` for the content model, then import the sample pages using the content step in your guide.
-- **commercetools.** Add `--keep-bootstrap-client` to `commerce project provision`, so you can use the same API client for the import.
-- **WorkOS.** Add these redirect addresses, the first to the customer environment and the second to the staff environment:
+- For your **CMS**, follow [steps 2 and 3 of Getting started](/docs/getting-started#set-up-your-cms) with `my-store` as the project name.
+- For **commercetools**, add `--keep-bootstrap-client` to `commerce project provision` to retain the API client for the import.
+- In **WorkOS**, register the `web` callback URL for customers and the `admin` URL for staff.
 
 ```text
 https://web.my-store.localhost/api/auth/callback
@@ -67,7 +50,7 @@ https://admin.my-store.localhost/api/auth/callback
 
 ### Import the companies and their prices
 
-The sample data uses keys such as `gold-dealers` to link each company to a pricing group. Check `packages/commerce-commercetools/provisioning/catalog-bindings.example.json` against the channels and customer groups in your project. The sample memberships also need Associate Roles named `admin` and `buyer` in commercetools.
+A key such as `gold-dealers` links each sample company to a pricing group. Match the entries in `packages/commerce-commercetools/provisioning/catalog-bindings.example.json` to the channels and customer groups in your project. In commercetools, create the `admin` and `buyer` Associate Roles if they don’t already exist.
 
 Put the commercetools import credentials, store and channel settings, and customer WorkOS credentials in `.env.bootstrap.local`. See **Provider configuration and behavior** in `packages/commerce-data/README.md` for the full list. Preview the import first.
 
@@ -78,27 +61,28 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
   --state-directory "$PWD/.migrate" --plan
 ```
 
-Check the planned companies and assignments. Rerun without `--plan` to import them. Keep the same state directory if you need to retry. Complete the setup guide’s role claims, shipping, tax, payment and email steps before testing an order.
+Check the companies and assignments in the plan. Rerun without `--plan` to import them. Keep the same state directory if you need to retry.
+
+Before placing an order, complete the steps in the setup guide for role claims, shipping, tax, payments and email.
 
 ## 3. Add your settings
 
-Each application has an example file. Copy all three:
+Your CMS settings are already in `apps/web/.env.local`. Create files for the API and Admin app.
 
 ```bash
-cp -n apps/web/.env.example apps/web/.env.local
 cp -n apps/api/.env.example apps/api/.env.local
 cp -n apps/admin/.env.example apps/admin/.env.local
 ```
 
-Fill in the values from the setup commands. [Environment variables](/docs/operate/environment-variables) explains which application needs which values.
+Enter the values from the setup commands. [Environment variables](/docs/operate/environment-variables) lists the settings for each application.
 
-## 4. Let WorkOS reach your API
+## 4. Configure the WorkOS webhook [#4-let-workos-reach-your-api]
 
-When a new buyer accepts an invitation, WorkOS sends an event to the API. Set that up now so the buyer can finish registration on the first try.
+WorkOS sends an event to the API when a buyer accepts an invitation. The API uses that event to complete registration.
 
 Reserve a stable HTTPS address for the API in your tunneling service. Register that address with the **customer** WorkOS environment using the **Register the customer webhook** step in your setup guide. Put the resulting `WORKOS_WEBHOOK_SECRET` in `apps/api/.env.local` before starting the API.
 
-Run `pnpm exec portless trust` once, then `pnpm dev`. Forward your reserved address to `https://api.my-store.localhost`. A local address works in your browser, but WorkOS needs a public address to deliver events. If the tunnel address changes, update the webhook destination too.
+[Start the site, API and Admin app](/docs/operate/local-development#start-the-project). Forward the public HTTPS address to `https://api.my-store.localhost`. Update the webhook destination if the tunnel address changes.
 
 | Application | Address                                      |
 | ----------- | -------------------------------------------- |
@@ -108,23 +92,23 @@ Run `pnpm exec portless trust` once, then `pnpm dev`. Forward your reserved addr
 
 ## 5. Register a company
 
-1. Open the site and go to `/register`. Fill in the form with an email address you can read.
-2. Open the Admin app and sign in with a staff account. The registration is in the list.
-3. Open it, choose the prices for this company, and approve it.
-4. Open the invitation email and create the account.
+1. Open `/register` on the storefront while signed out. Submit the application with an email address you can access.
+2. Sign in to the Admin app with a staff account and open the application.
+3. Select the company’s pricing group and approve the application.
+4. Accept the invitation by email and create the buyer account.
 
-Back on the storefront, look for your company’s name in the header. If the invitation was accepted but the company never appears, check the webhook delivery in WorkOS and the API terminal before submitting a second registration.
+Verify the company name in the storefront header. If it is missing, check the webhook delivery in WorkOS and the API logs before submitting another application.
 
-## 6. Try the company features
+## 6. Verify company access [#6-try-the-company-features]
 
-- Invite a colleague under **Account → Members**, and give them the buyer role.
-- Place an order by card.
-- Sign in as the colleague, and look at the company's orders.
+- Under **Account → Members**, invite a second test user and assign the buyer role.
+- Place a test order by card with the original account.
+- Sign in as the second buyer and verify that the order appears in the company’s history.
 
-## Use Shopify instead
+## Shopify Plus [#use-shopify-instead]
 
-The [Shopify Plus guide](/docs/cookbook/shopify-store) explains hosted checkout and the Postgres setup for registrations.
+For company registration with hosted checkout, see [Shopify Plus for companies](/docs/cookbook/shopify-store#selling-to-companies).
 
-## Use Merchant Center instead of the Admin app
+## Review registrations in Merchant Center [#use-merchant-center-instead-of-the-admin-app]
 
-With commercetools, your staff can review registrations inside Merchant Center. Choose **Merchant Center** when the command asks which admin app they will use. `apps/ct-admin/README.md` explains how to install it.
+Select **Merchant Center** as the staff interface during project creation. See `apps/ct-admin/README.md` for installation instructions.

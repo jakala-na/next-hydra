@@ -58,6 +58,12 @@ const maintainerLintConfig = defineConfig({
         "typescript/strict-boolean-expressions": "off",
       },
     },
+    {
+      // The CLI program is generated during composition. Without it, the
+      // source checkout sees an unknown service requirement at runMain.
+      files: ["apps/cli/src/index.ts"],
+      rules: { "effecttsgo/missing-effect-context": "off" },
+    },
   ],
 });
 

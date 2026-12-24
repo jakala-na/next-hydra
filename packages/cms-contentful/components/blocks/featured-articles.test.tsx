@@ -6,7 +6,7 @@ import {
   entryLivePreview,
   inspectorFor,
 } from "../../lib/utils/live-preview-helper";
-import type { FeaturedArticlesBlock } from "./featured-articles-fragment";
+import type { FeaturedArticlesBlock } from "./featured-articles";
 import { FeaturedArticlesView } from "./featured-articles-view";
 
 const data: ResultOf<typeof FeaturedArticlesBlock> = {

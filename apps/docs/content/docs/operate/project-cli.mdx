@@ -1,56 +1,55 @@
 ---
 title: Project CLI
-description: Commands inside your project that set up your services and keep your code in step with them.
+description: Manage the services in an existing project.
 ---
 
-You’ve changed an article field in the CMS. How does the Next.js app learn its new name? Run the project’s `cms generate` command. It’s part of `apps/cli`, a tool built from the services you chose when you created this project.
+The CLI in `apps/cli` includes commands for the services in your project. List them from the project root.
 
 ```bash
 pnpm --filter cli cli --help
 ```
 
-Run these commands from the project root. Use `create-next-hydra` to start a new project or reopen its setup guide. Use `pnpm --filter cli cli` to work on the project in front of you.
+`--filter cli` selects the workspace package named `cli`. The second `cli` runs its script.
+
+To create a new project or reopen its setup guide, use [`create-next-hydra`](/docs/operate/create-next-hydra).
 
 ## Commands
 
-| Command | What it does | Comes with |
+| Command | Purpose | Availability |
 | --- | --- | --- |
 | `cms provision` | Sets up the CMS for the project | Any CMS |
-| `cms generate` | Updates the code after you change content types | Any CMS |
-| `cms migrate` | Applies changes to the content types | Contentful or Contentstack |
-| `cms preview` | Helps configure the preview address for editors | Contentful or Contentstack |
+| `cms generate` | Refreshes the GraphQL schema and generated types | Any CMS |
+| `cms migrate` | Applies content model changes | Contentful or Contentstack |
+| `cms preview` | Prints the preview URL template for Contentful or configures Contentstack preview URLs | Contentful or Contentstack |
 | `cms webhooks` | Previews webhook changes and applies them with `--apply` | Contentful |
 | `cms data` | Checks and imports pages from JSON files | Any CMS |
 | `commerce project provision` | Sets up the commerce platform | Any commerce provider |
-| `commerce data setup` | Imports products and customers | The demo catalog add-on |
-| `auth provision` | Registers the webhook of your sign-in service | Any sign-in service |
-| `auth claims provision` | Adds the details that the site needs to the session of a customer | Any sign-in service |
+| `commerce data setup` | Imports products and customers | Demo catalog and data import add-on |
+| `auth provision` | Registers the sign-in provider’s webhook | Sign-in provider |
+| `auth claims provision` | Configures customer session claims | Sign-in provider |
 | `payments provision` | Sets up card payments in a Stripe test account | Custom checkout |
 | `search provision` | Creates the search indexes and keys | A search provider |
 | `search reindex` | [Indexes published articles and landing pages](/docs/learn/search#index-contentful-articles-and-landing-pages) without republishing them | Contentful with Algolia |
 
-These are the ones you need most. Add `--help` to any command to see its options and the commands under it.
+Add `--help` to a command to list its options and subcommands.
 
-## Use keys from a file
+## Credential files [#use-keys-from-a-file]
 
-A command reads its keys from `apps/cli/.env`. To use another file, put `--env-file` before the command. This example provisions a commercetools project and writes the storefront credentials to a Git-ignored file.
+The CLI reads `apps/cli/.env` by default. Pass `--env-file` to use another file. Values in that file take precedence over shell variables. Each command checks only the settings it needs.
+
+Paths are relative to `apps/cli`. Use `$PWD` for files at the project root. To regenerate the GraphQL types from your CMS, use the web app’s settings.
 
 ```bash
-pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
-  commerce project provision --output "$PWD/.env.commerce.local"
+pnpm --filter cli cli --env-file "$PWD/apps/web/.env.local" cms generate
 ```
 
-Use `$PWD` for files in the root of the project. Without it, the path starts in `apps/cli`.
+## Saving credentials [#save-the-result]
 
-Keys in a file that you name win over keys in your shell. A command checks only the keys it needs, so you can set up one service at a time.
+Check `--help` to see where a command can save the credentials it creates.
 
-## Save the result
-
-Commands that create keys save them in one of two places:
-
-- `--output <file>` writes a new file on your computer. The file must not exist yet.
-- `--store vercel` adds them to your linked Vercel projects. Choose where with `--environment`. Existing values stay as they are, unless you add `--overwrite`.
+- `--output <file>` writes credentials to a new file. Choose a path that doesn’t already exist.
+- `--store vercel` writes credentials to linked Vercel projects. Select the deployment environment with `--environment`. Existing values are preserved unless you pass `--overwrite`.
 
 ## Add your own command
 
-Write the command in its own package, and export a function that creates it. Then add that function to the list in `apps/cli/src/program.ts`. The existing commands in that file are good examples. They use [Effect CLI](https://effect.website).
+Export a command factory from the package that implements the feature. In `apps/cli/src/program.ts`, call it with `configProvider` and add the result to `Command.withSubcommands` alongside the other [Effect CLI](https://effect.website) commands.

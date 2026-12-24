@@ -7,8 +7,8 @@ import {
   inspectorFor,
 } from "../../lib/utils/live-preview-helper";
 import { productGridProps } from "./dynamic-product-collection";
+import type { ProductCollectionBlock } from "./dynamic-product-collection";
 import { PreviewProductCollection } from "./preview-product-collection";
-import type { ProductCollectionBlock } from "./product-collection-fragment";
 
 const data: ResultOf<typeof ProductCollectionBlock> = {
   __typename: "DynamicProductCollection",

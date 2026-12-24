@@ -84,14 +84,18 @@ describe("generateCanvasComponentTypes", () => {
       ])
     );
 
-    expect(source).toContain("__type: string;");
-    expect(source).toContain("__url: string | null;");
-    expect(source).toContain("id?: number | null;");
-    expect(source).toContain("label?: string | null;");
-    expect(source).toContain("field_image?: {");
-    expect(source).toContain("field_media_image?: {");
-    expect(source).toContain("src?: string | null;");
-    expect(source).toContain("field_read_time?: number | null;");
+    expect(source.split("\n").map((line) => line.trim())).toEqual(
+      expect.arrayContaining([
+        "__type: string;",
+        "__url: string | null;",
+        "id?: number | null;",
+        "label?: string | null;",
+        "field_image?: {",
+        "field_media_image?: {",
+        "src?: string | null;",
+        "field_read_time?: number | null;",
+      ])
+    );
     expect(source).not.toContain("fieldImage");
   });
 

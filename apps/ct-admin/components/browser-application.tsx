@@ -78,7 +78,7 @@ export const CallbackPage = () => {
       );
       router.replace(authentication.complete(hash, projectKey));
     } catch (error) {
-      // oxlint-disable-next-line react/react-compiler -- Report a browser-only OAuth callback failure after processing the URL.
+      // oxlint-disable-next-line react/set-state-in-effect -- Report a browser-only OAuth callback failure after processing the URL.
       setCallbackError(
         error instanceof Error
           ? error.message

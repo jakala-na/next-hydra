@@ -1,17 +1,17 @@
 ---
 title: Your own catalog
-description: Describe your products in JSON, check them on your computer and import them into your commerce platform.
+description: Define product types, validate catalog data and import it into Shopify or commercetools.
 ---
 
-Most stores already manage products in commercetools or Shopify. In that case, you only need to match your product types. Read the first part of this page and skip the import.
+The product model defines the attributes of a product, such as the roast of a coffee blend. The catalog lists the products and each variant’s SKU, price and stock level.
 
-Use the import when you start with an empty platform, move from another system, or want a test catalog you can create again.
+If you already manage your catalog in Shopify or commercetools, follow step 1 to match the model to your product types.
 
-For the import steps, choose **Demo catalog and data import** when you create the project. You can still describe your product types and generate the code in step 1 without it.
+Steps 2 through 4 import products from JSON and require the **Demo catalog and data import** add-on.
 
 ## 1. Describe your product types
 
-Open `packages/commerce-core/product/product-model.json`. It lists your product types and their attributes. This one describes coffee:
+Edit `packages/commerce-core/product/product-model.json`. In this model, customers choose a roast on the product page. The cart shows the roast, and search can filter by roast or altitude.
 
 ```json title="packages/commerce-core/product/product-model.json"
 {
@@ -50,22 +50,22 @@ Open `packages/commerce-core/product/product-model.json`. It lists your product 
 
 | Field | What it does |
 | --- | --- |
-| `attributes` | The facts you store. Types are `text`, `number`, `integer`, `boolean`, `enum` and `product-reference`. |
+| `attributes` | Product fields and their types. Supported types are `text`, `number`, `integer`, `boolean`, `enum` and `product-reference`. |
 | `variantOptions` | What the customer chooses on the product page |
 | `cartSummary` | What the cart shows under the product name |
 | `searchFacets` | Which attributes become search filters |
 
-Then update the types in your code:
+Regenerate the TypeScript types after changing the model.
 
 ```bash
 pnpm --filter @repo/commerce-core product-model generate
 ```
 
-The sample catalogs use the product types that came with the project. Keep those types if you still want to import the samples.
+Keep the original product types if you plan to import the sample catalogs.
 
 ## 2. Write the catalog
 
-Put your products in a JSON file, for example `data/coffee.json`:
+Save this catalog as `data/coffee.json`. The **House blend** product uses the `coffee` type and has one variant, a dark roast.
 
 ```json title="data/coffee.json"
 {
@@ -111,9 +111,9 @@ Put your products in a JSON file, for example `data/coffee.json`:
 }
 ```
 
-Prices are in the smallest unit of the currency, so `1450` is USD 14.50. Keep each `key` and `sku` the same when you edit the file later. The import uses them to find the product again.
+Express prices in the currency’s smallest unit. For USD, `1450` represents $14.50. Keep `key` and `sku` stable so later imports can match existing records.
 
-`packages/commerce-data/demo/b2c.json` is a longer example, with photos, sale prices and translations.
+See `packages/commerce-data/demo/b2c.json` for examples of images, sale prices and translations.
 
 ## 3. Check the file
 
@@ -122,11 +122,11 @@ pnpm --filter @repo/commerce-data catalog validate \
   --catalog "$PWD/data/coffee.json"
 ```
 
-This finds missing fields, wrong values and links to products that do not exist. It needs no account.
+Local validation checks required fields, values and product references without connecting to the commerce platform.
 
-## 4. Import it
+## 4. Import the catalog [#4-import-it]
 
-Copy `packages/commerce-b2c/provisioning` to a folder of your own, such as `data/store`. In its `setup.json`, point to your catalog:
+Copy `packages/commerce-b2c/provisioning` to `data/store`. Set the catalog path in `data/store/setup.json`.
 
 ```json title="data/store/setup.json"
 {
@@ -137,7 +137,7 @@ Copy `packages/commerce-b2c/provisioning` to a folder of your own, such as `data
 
 This example uses the B2C profile. For commercetools, use the credentials and channel IDs from the [sample import](/docs/cookbook/b2c-store#4-import-the-sample-products). For Shopify, use the [Headless publication](/docs/cookbook/shopify-store#2-give-the-storefront-access-to-a-product), inventory location and Admin credentials described in `packages/commerce-shopify/catalog/README.md`.
 
-Preview the plan. Look for `HOUSE-DARK` in the catalog input and confirm the destination before you rerun without `--plan`.
+Preview the import and look for `HOUSE-DARK` in the catalog input. The plan checks local files. Confirm that the credentials point to the intended store before rerunning without `--plan`.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
@@ -146,13 +146,13 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
   --state-directory "$PWD/.migrate" --plan
 ```
 
-Run the same command after you change the file. It updates only what changed. Products that you remove from the file stay in your platform.
+Later imports update matching records. Removing a product from the file leaves it in the store.
 
 <Callout title="Stock">
-  The import sets the stock from `quantity`. If you import a product again after
-  customers bought it, check its stock first.
+  The import writes the stock level from `quantity`. Check current inventory
+  before importing a product that has already sold.
 </Callout>
 
 ## Remove the sample data
 
-When you no longer need the import, `packages/commerce-data/README.md` lists what you can delete.
+See `packages/commerce-data/README.md` for the files and dependencies you can remove after the import.

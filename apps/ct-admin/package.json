@@ -49,10 +49,10 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "dotenv": "^17.0.0",
-    "oxfmt": "0.61.0",
-    "oxlint": "1.78.0",
+    "oxfmt": "catalog:",
+    "oxlint": "catalog:",
     "typescript": "catalog:",
-    "ultracite": "7.10.0",
+    "ultracite": "catalog:",
     "vitest": "catalog:"
   },
   "packageManager": "pnpm@12.16.1"

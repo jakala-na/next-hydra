@@ -51,6 +51,6 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "concurrently": "^9.1.2",
-    "typescript": "catalog:typescript7"
+    "typescript": "catalog:"
   }
 }

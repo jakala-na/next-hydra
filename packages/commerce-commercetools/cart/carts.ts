@@ -1539,12 +1539,10 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           actions: [
             ...clearSelectedDeliveryPlanActions(cart),
             ...clearSelectedPaymentActions(cart),
-            ...deletedIds.map(
-              (id): CartUpdateAction => ({
-                action: "removeDiscountCode",
-                discountCode: { id, typeId: "discount-code" },
-              })
-            ),
+            ...deletedIds.map((id): CartUpdateAction => ({
+              action: "removeDiscountCode",
+              discountCode: { id, typeId: "discount-code" },
+            })),
           ],
           profile: standardCartWrite,
           projectFailure: (cause) => failedWrite(operation, target.id, cause),

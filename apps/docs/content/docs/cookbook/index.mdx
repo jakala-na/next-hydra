@@ -1,9 +1,7 @@
 ---
 title: Cookbook
-description: Work through a feature from the first edit to something you can try in the browser.
+description: Step-by-step instructions for customizing a site, setting up a store or sharing an integration.
 ---
-
-If you’ve just finished [Getting started](/docs/getting-started), you already have everything you need to customize the homepage. The search and store guides start from fresh projects, so you can go straight to the one that matches your plans.
 
 ## Build a content site
 
@@ -11,56 +9,43 @@ If you’ve just finished [Getting started](/docs/getting-started), you already 
   <Card
     title="Customize the homepage hero"
     href="/docs/cookbook/customize-hero"
-    description="Trace a headline from Drupal to React, then change how it wraps on a small screen."
+    description="Change the shared heading size for any CMS."
   />
   <Card
-    title="Make Drupal articles searchable"
+    title="Index Contentstack pages"
+    href="/docs/cookbook/search-contentstack"
+    description="Connect the Algolia app and sync published landing pages."
+  />
+  <Card
+    title="Index Drupal articles"
     href="/docs/cookbook/search-drupal"
-    description="Index published pages in Algolia and find an article from the header."
+    description="Send articles to Algolia with Drupal Search API."
   />
 </Cards>
 
 ## Build a store
 
-Choose a guide by the experience you want to test. With Shopify you’ll follow a customer to hosted checkout. With commercetools you’ll build a custom checkout or try approving a new company.
+Choose your CMS independently of the commerce platform. The CMS controls which products appear on a page. The commerce platform supplies the catalog, prices, cart and orders.
 
-<Cards>
-  <Card
-    title="Shopify Plus storefront"
-    href="/docs/cookbook/shopify-store"
-    description="Publish a product, connect Clerk and verify that Shopify recognizes the shopper."
-  />
-  <Card
-    title="commercetools B2C store"
-    href="/docs/cookbook/b2c-store"
-    description="Sell to people, with Drupal, commercetools and card payments."
-  />
-  <Card
-    title="commercetools B2B store"
-    href="/docs/cookbook/b2b-store"
-    description="Sell to companies, with registration, approval and company prices."
-  />
-  <Card
-    title="Your own catalog"
-    href="/docs/cookbook/your-own-catalog"
-    description="Describe your products in JSON and import them."
-  />
-</Cards>
+| Customers | Shopify Plus | commercetools |
+| --- | --- | --- |
+| Individuals (B2C) | [Shopify checkout](/docs/cookbook/shopify-store) | [Custom checkout with Stripe](/docs/cookbook/b2c-store) or [hosted checkout](/docs/cookbook/b2c-store#hosted-checkout) |
+| Companies (B2B) | [Company accounts and Shopify checkout](/docs/cookbook/shopify-store#selling-to-companies) | [Company approvals, pricing and custom checkout](/docs/cookbook/b2b-store) |
+
+Each guide starts with a new project. Once the store is connected, you can [import your own catalog](/docs/cookbook/your-own-catalog).
 
 ## Extend Next Hydra
-
-For a change to one site, edit the project directly. If you keep making the same change for different teams, package it once so they can select it when they create a project.
 
 <Cards>
   <Card
     title="Create an add-on"
     href="/docs/cookbook/create-add-on"
-    description="Package a feature and install it in a new project."
+    description="Package an announcement bar for reuse in new projects."
   />
   <Card
     title="Create a provider"
     href="/docs/cookbook/create-provider"
-    description="Connect another CMS, commerce platform, sign-in or search service."
+    description="Adapt an existing CMS integration to another service."
   />
   <Card
     title="Publish your add-ons"

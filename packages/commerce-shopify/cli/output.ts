@@ -1,5 +1,8 @@
 import type { CommandReport } from "@repo/cli-core/output-model";
-import { runtimeEnvironmentReceiptDescription } from "@repo/cli-core/runtime-environment";
+import {
+  RuntimeEnvironmentVariable,
+  runtimeEnvironmentReceiptDescription,
+} from "@repo/cli-core/runtime-environment";
 import { runtimeEnvironmentNextTasks } from "@repo/cli-core/runtime-environment-output";
 import type { Effect } from "effect";
 
@@ -69,11 +72,11 @@ export const shopifyCustomerAccountsReport = (
   summary: "Customer Account runtime configuration published.",
   tasks: [
     ...runtimeEnvironmentNextTasks(result.receipt, [
-      {
+      new RuntimeEnvironmentVariable({
         applications: ["web"],
         key: "SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID",
         sensitive: false,
-      },
+      }),
     ]),
     {
       detail: `Register ${result.callback} as a callback URL and ${result.logoutCallback} as a Logout URI. When using WorkOS, register ${result.signOutContinuation} as its Sign-out URI.`,

@@ -43,7 +43,16 @@ import type {
   Invitation as WorkosInvitation,
   User as WorkosUser,
 } from "@workos-inc/node";
-import { Cause, DateTime, Effect, Exit, Layer, Redacted, Schema } from "effect";
+import {
+  Cause,
+  DateTime,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -801,10 +810,9 @@ describe(makeWorkosInvitationCapabilities, () => {
           })
           .pipe(Effect.exit);
 
-        expect(Exit.isFailure(exit)).toBeTruthy();
-        if (Exit.isFailure(exit)) {
-          expect(exit.cause.toString()).toContain(InvitationConflict.name);
-        }
+        expect(Option.getOrThrow(Exit.getCause(exit)).toString()).toContain(
+          InvitationConflict.name
+        );
       }).pipe(
         Effect.provide(
           makeLayer(
@@ -854,10 +862,9 @@ describe(makeWorkosInvitationCapabilities, () => {
         const invitations = yield* InvitationDeliveries;
         const exit = yield* invitations.get(invitationId).pipe(Effect.exit);
 
-        expect(Exit.isFailure(exit)).toBeTruthy();
-        if (Exit.isFailure(exit)) {
-          expect(exit.cause.toString()).toContain(InvitationNotFound.name);
-        }
+        expect(Option.getOrThrow(Exit.getCause(exit)).toString()).toContain(
+          InvitationNotFound.name
+        );
       }).pipe(
         Effect.provide(
           makeLayer(
@@ -888,12 +895,9 @@ describe(makeWorkosInvitationCapabilities, () => {
           })
           .pipe(Effect.exit);
 
-        expect(Exit.isFailure(exit)).toBeTruthy();
-        if (Exit.isFailure(exit)) {
-          expect(exit.cause.toString()).toContain(
-            InvitationProviderFailure.name
-          );
-        }
+        expect(Option.getOrThrow(Exit.getCause(exit)).toString()).toContain(
+          InvitationProviderFailure.name
+        );
       }).pipe(
         Effect.provide(
           makeLayer(

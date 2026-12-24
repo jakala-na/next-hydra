@@ -1,7 +1,17 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import ts from "typescript";
+import {
+  ScriptKind,
+  ScriptTarget,
+  SyntaxKind,
+  factory,
+  isImportDeclaration,
+  isInterfaceDeclaration,
+  isTypeAliasDeclaration,
+  isVariableStatement,
+} from "typescript/ast";
+import { API, ModuleKind } from "typescript/sync";
 
 import { ALGOLIA_TRANSFORMATION_BINDINGS } from "../connector/commercetools/generated-product";
 
@@ -14,40 +24,38 @@ const forbiddenPatterns: readonly [RegExp, string][] = [
 
 const transformFunctionPattern = /\basync function transform\s*\(/u;
 
-const runtimeSource = (source: string, fileName: string): string => {
-  const sourceFile = ts.createSourceFile(
-    fileName,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TS
-  );
+const runtimeSource = (api: API, source: string, fileName: string): string => {
+  using parsed = api.createSourceFile(fileName, source, {
+    scriptKind: ScriptKind.TS,
+  });
+  const { sourceFile } = parsed;
   const statements = sourceFile.statements.filter(
     (statement) =>
-      !ts.isImportDeclaration(statement) &&
-      !ts.isTypeAliasDeclaration(statement) &&
-      !ts.isInterfaceDeclaration(statement) &&
+      !isImportDeclaration(statement) &&
+      !isTypeAliasDeclaration(statement) &&
+      !isInterfaceDeclaration(statement) &&
       !(
-        ts.isVariableStatement(statement) &&
+        isVariableStatement(statement) &&
         statement.modifiers?.some(
-          (modifier) => modifier.kind === ts.SyntaxKind.DeclareKeyword
+          (modifier) => modifier.kind === SyntaxKind.DeclareKeyword
         )
       )
   );
-  return ts
-    .createPrinter()
-    .printFile(ts.factory.updateSourceFile(sourceFile, statements));
+  return api.printer.printFile(
+    factory.updateSourceFile(sourceFile, statements, sourceFile.endOfFileToken)
+  );
 };
 
 export const buildAlgoliaCommercetoolsTransformationSource = (
   source: string,
   fileName = "transform.ts"
 ): string => {
-  const transpiled = ts.transpileModule(runtimeSource(source, fileName), {
+  using api = new API();
+  const transpiled = api.transpileModule(runtimeSource(api, source, fileName), {
     compilerOptions: {
-      module: ts.ModuleKind.ESNext,
+      module: ModuleKind.ESNext,
       removeComments: true,
-      target: ts.ScriptTarget.ES2022,
+      target: ScriptTarget.ES2022,
     },
     fileName,
   }).outputText;

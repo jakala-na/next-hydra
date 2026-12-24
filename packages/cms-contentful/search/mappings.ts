@@ -4,13 +4,10 @@ import type { ContentWrite } from "@repo/search-algolia/content-indexer";
 import { decodeContentSearchHit } from "@repo/search/contract";
 
 import { imageProps } from "../components/image-props";
-import { ArticleFields } from "../components/pages/article-fragment";
+import { ArticleFields } from "../components/pages/article";
 import { graphql } from "../graphql";
 import type { ResultOf } from "../graphql";
 import { readDocument } from "../lib/fields";
-
-export const contentTypes = ["article", "landingPage"] as const;
-export type ContentType = (typeof contentTypes)[number];
 
 // Select linked fields here. A publication only refreshes the owning record.
 export const searchFields = graphql(

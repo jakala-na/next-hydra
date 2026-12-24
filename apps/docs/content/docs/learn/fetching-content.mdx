@@ -1,0 +1,280 @@
+---
+title: Fetching content
+description: How Next.js loads a page and how components query collections.
+---
+
+Next.js Server Components fetch content through your CMS package. A **page query** loads the page at a given path and locale, including the blocks the editor placed on it.
+
+A **collection query** finds entries that match a set of filters. A block can use one to list the latest articles in the current language.
+
+## How a page loads
+
+The layout in `apps/web/app/[locale]/layout.tsx` calls `getNavigation(locale)` to load the shared header and footer menus. The catch-all route in `[[...url]]/page.tsx` passes the page path and locale to `CmsPage`.
+
+```tsx title="[[...url]]/page.tsx"
+return <CmsPage url={resolveCmsPagePath(url)} locale={locale} />; // [!code highlight]
+```
+
+`CmsPage` comes from `@repo/cms/components/page`, an [alias for your CMS package](/docs/learn/project#how-the-site-finds-its-provider). For pages that use GraphQL, each block declares the fields it needs in a **fragment**. The page query combines those fragments.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+In `packages/cms-contentful/lib/page-query.ts`, the page query looks for a landing page or an article at the requested path. On a landing page, each item in `componentsCollection` is a linked entry.
+
+```graphql title="page-query.ts"
+landingPageCollection(where: { path: $path }, locale: $locale) {
+  items {
+    title
+    componentsCollection(limit: 100) {
+      items {
+        __typename
+        ...PageBlocks
+      }
+    }
+  }
+}
+```
+
+A Contentful entry keeps the same type wherever it appears. The page query and the query for rich text embeds can share the `PageBlocks` fragment.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+In `packages/cms-contentstack/components/pages/landing-page-query.ts`, the page query looks up a landing page by URL. Each modular block sits inside the page’s `components` field.
+
+```graphql title="landing-page-query.ts"
+all_landing_page(where: { url: $url }, locale: $locale, limit: 1) {
+  items {
+    title
+    components {
+      __typename
+      ...HeroSectionBlock
+      ...RichTextBlock
+    }
+  }
+}
+```
+
+Contentstack generates a GraphQL type for each modular blocks field. The fragments here belong to `LandingPageComponents`, so the query includes them directly under `components`.
+
+`HeroSectionBlock` aliases `hero_section` as `HeroSection`. The renderer looks up the React component by that name and passes it the fields inside `HeroSection`.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+In `packages/cms-drupal/components/page.tsx`, `getCanvasPage` checks whether Canvas manages this path. Canvas returns the component tree, props and slots directly. Rendering that tree requires no GraphQL query.
+
+For other paths, the `DrupalRoute` GraphQL query looks up the entity. Its type determines which fragment supplies the page content.
+
+```graphql title="page.tsx"
+route(path: $path, revision: $revision, langcode: $langcode) {
+  ... on RouteInternal {
+    entity {
+      __typename
+      ...DrupalArticlePage
+      ...DrupalLandingPage
+    }
+  }
+}
+```
+
+On a landing page built with Paragraphs, `DrupalLandingPage` includes a fragment for each block type. Each fragment selects the fields its React component needs.
+
+</Tab>
+</Tabs>
+
+## Fetching a collection
+
+To fetch the three latest articles, filter by language, sort newest first and limit the result to three.
+
+[GraphQLSP](/docs/operate/local-development#edit-graphql-in-your-editor) suggests fields as you write the query. gql.tada infers the TypeScript result from your selection. The examples show the types and completions you can see in your editor without running the site.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+`sys_firstPublishedAt_DESC` sorts articles by their first publication date, newest first. `path_exists: true` excludes articles without a path.
+
+You can add this query to `packages/cms-contentful/lib/latest-articles.ts`.
+
+```ts title="latest-articles.ts" twoslash
+// @filename: graphql.ts
+export { graphql } from "@repo/cms-contentful/graphql";
+// @filename: lib/client.ts
+export { query } from "@repo/cms-contentful/lib/client";
+// @filename: lib/latest-articles.ts
+// ---cut---
+import { graphql } from "../graphql";
+import { query } from "./client";
+
+const latestArticles = graphql(`
+  query LatestArticles($locale: String!, $limit: Int!) {
+    articleCollection(
+      locale: $locale
+      where: { path_exists: true }
+      order: [sys_firstPublishedAt_DESC]
+      limit: $limit
+    ) {
+      items {
+        title
+        path
+      }
+    }
+  }
+`);
+
+export async function getArticleLinks(locale: string, limit = 3) {
+  const data = await query(latestArticles, { locale, limit });
+  const items = data.articleCollection?.items ?? [];
+  //    ^?
+  return items.flatMap((article) => {
+    if (!article?.path || !article.title) return [];
+    //            ^|
+    return [{ href: article.path, title: article.title }];
+  });
+}
+```
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+Contentstack uses `created_at_DESC` to sort by creation date. `url_exists: true` excludes articles without a URL.
+
+You can add this query to `packages/cms-contentstack/lib/latest-articles.ts`. It uses the same `transformLocale` helper as the page query.
+
+```ts title="latest-articles.ts" twoslash
+// @filename: graphql.ts
+export { graphql } from "@repo/cms-contentstack/graphql";
+// @filename: client.ts
+export { graphqlClient } from "@repo/cms-contentstack/client";
+// @filename: lib/utils/transform-locale.ts
+export { transformLocale } from "@repo/cms-contentstack/lib/utils/transform-locale";
+// @filename: lib/latest-articles.ts
+// ---cut---
+import type { Locale } from "@repo/i18n";
+
+import { graphqlClient } from "../client";
+import { graphql } from "../graphql";
+import { transformLocale } from "./utils/transform-locale";
+
+const latestArticles = graphql(`
+  query LatestArticles($locale: String!, $limit: Int!) {
+    all_article(
+      locale: $locale
+      where: { url_exists: true }
+      order_by: [created_at_DESC]
+      limit: $limit
+    ) {
+      items {
+        title
+        url
+      }
+    }
+  }
+`);
+
+export async function getArticleLinks(locale: Locale, limit = 3) {
+  const { data, error } = await graphqlClient().query(latestArticles, {
+    locale: transformLocale(locale),
+    limit,
+  });
+  if (error) throw error;
+
+  const items = data?.all_article?.items ?? [];
+  //    ^?
+  return items.flatMap((article) => {
+    if (!article?.url || !article.title) return [];
+    //            ^|
+    return [{ href: article.url, title: article.title }];
+  });
+}
+```
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Canvas supplies the title and limit for **Latest Articles**. The block in `packages/cms-drupal/canvas-components/latest-articles/index.tsx` calls `getLatestArticles(limit, locale)` to fetch the articles with GraphQL.
+
+In `packages/cms-drupal/lib/latest-articles.ts`, `langcode` filters by language. Drupal sorts the articles by creation date, newest first, and returns up to the requested limit.
+
+```ts title="latest-articles.ts"
+import { articleTeaserFragment } from "../components/pages/article-teaser";
+import { graphql } from "../graphql";
+
+export const latestArticlesQuery = graphql(
+  `
+    query DrupalLatestArticles($limit: Int!, $langcode: String) {
+      nodeArticles(
+        first: $limit
+        langcode: $langcode
+        reverse: true
+        sortKey: CREATED_AT
+      ) {
+        nodes {
+          ...DrupalArticleTeaser
+        }
+      }
+    }
+  `,
+  [articleTeaserFragment] // [!code highlight]
+);
+```
+
+`fetchLatestArticles` passes the limit and the Drupal language code to the query.
+
+```ts title="latest-articles.ts"
+const response = await graphqlClient().query(latestArticlesQuery, {
+  langcode: toDrupalLangcode(locale),
+  limit,
+});
+```
+
+The article page and the featured articles block also use `DrupalArticleTeaser`. In `components/pages/article-teaser.ts`, `toArticleTeaser` maps each node to article card props. This excerpt shows the text and link fields.
+
+```ts title="article-teaser.ts" twoslash
+// @filename: graphql.ts
+export { graphql, readFragment } from "@repo/cms-drupal/graphql";
+export type { FragmentOf } from "@repo/cms-drupal/graphql";
+// @filename: lib/content-route.ts
+export { toContentRoute } from "@repo/cms-drupal/lib/content-route";
+// @filename: components/pages/article-teaser.ts
+// ---cut---
+import type { Locale } from "@repo/i18n";
+
+import { graphql, readFragment } from "../../graphql";
+import type { FragmentOf } from "../../graphql";
+import { toContentRoute } from "../../lib/content-route";
+
+export const articleTeaserFragment = graphql(`
+  fragment DrupalArticleTeaser on NodeArticle {
+    id
+    title
+    summary
+    path
+  }
+`);
+
+export function toArticleTeaser(
+  data: FragmentOf<typeof articleTeaserFragment>,
+  locale: Locale
+) {
+  const article = readFragment(articleTeaserFragment, data);
+  //    ^?
+  if (!article.path) return;
+
+  return {
+    href: toContentRoute(article.path, locale),
+    id: article.id,
+    summary: article.summary,
+    //               ^|
+    title: article.title,
+  };
+}
+```
+
+</Tab>
+</Tabs>
+
+## Next
+
+[Adding a component](/docs/learn/add-component) shows how to map CMS fields to the props of a reusable React component.

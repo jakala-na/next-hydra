@@ -1,13 +1,13 @@
 import type { Locale } from "@repo/i18n";
 import type { ComponentProps, ReactNode } from "react";
 
-import { ArticlePage } from "./pages/article";
+import { ArticlePage, articlePageFragment } from "./pages/article";
 import { LandingPage } from "./pages/landing-page";
 
 export const pageMap = {
   NodeArticle: {
     Component: ArticlePage,
-    fragment: ArticlePage.fragment,
+    fragment: articlePageFragment,
     getCacheTags: ArticlePage.getCacheTags,
   },
   NodeLandingPage: {

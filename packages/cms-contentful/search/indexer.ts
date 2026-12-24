@@ -3,8 +3,10 @@ import type { ContentWrite } from "@repo/search-algolia/content-indexer";
 import { graphql } from "../graphql";
 import { fetchGraphql } from "../lib/graphql";
 import type { GraphqlTarget } from "../lib/graphql";
-import { contentTypes, mapEntry, objectID, searchFields } from "./mappings";
-import type { ContentType } from "./mappings";
+import { mapEntry, objectID, searchFields } from "./mappings";
+
+export const contentTypes = ["article", "landingPage"] as const;
+type ContentType = (typeof contentTypes)[number];
 
 const single = graphql(
   `

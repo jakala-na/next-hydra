@@ -136,7 +136,7 @@ describe("registration REST client", () => {
 
     expect(error).toBeInstanceOf(RegistrationHttpResponseError);
     if (!(error instanceof RegistrationHttpResponseError)) {
-      throw new Error("Expected a classified registration response error");
+      throw new TypeError("Expected a classified registration response error");
     }
     expect(Schema.isSchemaError(error.cause)).toBeTruthy();
   });

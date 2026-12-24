@@ -56,8 +56,8 @@ describe("Drupal provision command", () => {
       if (command._tag !== "StandardCommand") {
         return Effect.die("Expected one installer command");
       }
-      commands.push(`${command.command} ${command.args.join(" ")}`);
-      const [, runtimeFile] = command.args;
+      commands.push(`${command.command} ${command.args.map(String).join(" ")}`);
+      const [, runtimeFile] = command.args.map(String);
       if (!runtimeFile) {
         return Effect.die("Expected the private runtime file path");
       }
@@ -75,6 +75,10 @@ describe("Drupal provision command", () => {
           exitCode: Effect.succeed(
             ChildProcessSpawner.ExitCode(installerExitCode)
           ),
+          exitStatus: Effect.succeed({
+            _tag: "Exited",
+            code: ChildProcessSpawner.ExitCode(installerExitCode),
+          }),
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
           isRunning: Effect.succeed(false),

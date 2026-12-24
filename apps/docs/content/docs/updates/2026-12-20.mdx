@@ -1,11 +1,11 @@
 ---
 title: December 20, 2026
-description: Create a Contentful site, choose providers by registry namespace and edit components in Live Preview.
+description: Contentful support, registry namespaces and purchasing options.
 ---
 
 ## Build a site with Contentful
 
-Choose Contentful for an editorial site or a storefront with Shopify or commercetools. The starter homepage includes a hero and hand-picked articles. Storefronts also get a product collection from the connected catalog.
+The Contentful provider supports editorial sites and storefronts with Shopify or commercetools. The starter homepage includes a hero and featured articles. Storefronts also include a product collection.
 
 Create an editorial site with [Algolia search](/docs/learn/search).
 
@@ -14,27 +14,25 @@ pnpm dlx create-next-hydra@latest my-site --yes \
   --cms contentful --search algolia --without auth --without commerce
 ```
 
-Follow the setup guide in your new project to install a Contentful app in an empty environment. Run `cms provision` with the app credentials to create the content types, import the starter entries and generate GraphQL types from your environment.
+Follow the generated setup guide to install a Contentful app in an empty environment. Run `cms provision` with the app credentials to create content types, import starter entries and generate GraphQL types.
 
 ## Edit the homepage
 
-Configure Live Preview using the URL from `cms preview`. Open the homepage in Contentful and select the hero heading to edit its title. You can also reorder featured articles and embed reusable blocks in rich text. Visitors see the published version while you work.
+Configure Live Preview with the URL from `cms preview`. Editors can then select the hero heading to edit it, reorder featured articles and embed blocks in rich text. Visitors continue to see the published page.
 
 ## Choose a registry
 
-Use `--cms contentful` for the default registry or `--cms acme:contentful` for a provider published by a configured `@acme` registry. You can also qualify an add-on, for example `--add-on acme:commerce/reports`. See [CLI choices](/docs/operate/create-next-hydra#choices).
+By default, `--cms contentful` installs the built-in Contentful provider. To use another publisher’s version, prefix the name with its registry namespace, as in `--cms acme:contentful`. Add-ons use the same syntax, such as `--add-on acme:commerce/reports`. See [Other registries](/docs/operate/create-next-hydra#other-registries).
 
 ## Choose how customers buy
 
-Select `commerce.purchasing=b2c` for personal purchases or `commerce.purchasing=b2b` for company purchases. These recipe choices replace the old storefront add-ons. Every store has one purchasing context and one checkout. B2B includes registration and approval, so choose an administration host too.
+The `commerce.purchasing` recipe replaces the previous storefront add-ons. Select `b2c` for personal purchases or `b2b` for company purchases. Each store uses one purchasing model and one checkout. B2B also requires a staff interface for registration approvals.
 
-## Compose shopping lists
+## Shopping lists [#compose-shopping-lists]
 
-commercetools uses native Shopping Lists. Shopify stores lists in PostgreSQL. The purchasing choice selects the authorization policy. The CLI checks that each has exactly one implementation before writing the project.
+The purchasing model determines who can access each list. commercetools stores lists in its Shopping Lists service. Shopify projects use PostgreSQL. The CLI checks storage and access requirements before writing files.
 
-Use `catalog --details` to see which flags supply each capability. Add your provider and recipe flags to see which choices are filled or missing.
-
-Upgrade the CLI when switching to this registry revision. For custom integrations that reference internal recipe or package IDs, run `catalog --graph` and update the references to their new `next-hydra/recipe/` or `next-hydra/package/` paths.
+Run `catalog --details` with your provider and recipe flags to inspect requirements and missing choices.
 
 ## Drupal and Canvas
 
@@ -53,3 +51,7 @@ Published Contentful queries use automatic persisted queries. The frontend cache
 ## Connect publishing to the frontend
 
 Contentstack projects include a private Contentstack Admin app for managing webhooks across branches, environments and frontend URLs. Contentful projects can manage webhooks with `cms webhooks`. Both receivers look up direct parents on publication to refresh pages with previously missing references. Follow the [publishing guide](/docs/learn/content#publishing) to verify delivery before extending the default cache lifetime.
+
+## Migration
+
+Upgrade the CLI before using this version of the registry. If you maintain a custom integration, run `catalog --graph` and update its internal IDs to use the new `next-hydra/recipe/` and `next-hydra/package/` paths.

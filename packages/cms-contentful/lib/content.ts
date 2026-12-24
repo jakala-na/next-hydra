@@ -1,6 +1,6 @@
 import type { PageBlocks } from "../components/block-fragments";
-import type { HeroBlock } from "../components/blocks/hero-fragment";
-import type { RichText } from "../components/blocks/rich-text-fragment";
+import type { HeroBlock } from "../components/blocks/hero";
+import type { RichText } from "../components/blocks/rich-text";
 import type { ResultOf } from "../graphql";
 import type { pageQuery, referencesQuery } from "./page-query";
 

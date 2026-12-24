@@ -5,9 +5,8 @@ import { Config, ConfigProvider, Data, Effect, Option, Redacted } from "effect";
 import { z } from "zod";
 
 import { resourceId } from "../lib/fields";
-import { indexContent } from "../search/indexer";
+import { contentTypes, indexContent } from "../search/indexer";
 import { maxRecordBytes } from "../search/keys";
-import { contentTypes } from "../search/mappings";
 
 class ContentReindexError extends Data.TaggedError("ContentReindexError")<{
   readonly message: string;

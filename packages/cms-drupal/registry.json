@@ -85,7 +85,7 @@
             {
               "source": "packages/cms-drupal/registry/templates/component-registry.template.ts",
               "target": "packages/cms-drupal/components/component-registry.ts",
-              "slots": { "blocks": "members" }
+              "slots": { "blocks": "members", "fragments": "members" }
             },
             {
               "source": "packages/cms-drupal/registry/templates/landing-page-query.template.ts",
@@ -102,6 +102,13 @@
               "order": 20
             },
             {
+              "target": "packages/cms-drupal/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/hero-section",
+              "export": "DrupalHeroSection",
+              "order": 20
+            },
+            {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
               "module": "../blocks/hero-section",
@@ -113,6 +120,13 @@
               "slot": "blocks",
               "module": "./blocks/featured-articles",
               "export": "ParagraphFeaturedArticle",
+              "order": 10
+            },
+            {
+              "target": "packages/cms-drupal/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/featured-articles",
+              "export": "DrupalFeaturedArticles",
               "order": 10
             },
             {
@@ -407,6 +421,11 @@
         {
           "path": "components/page.tsx",
           "target": "~/packages/cms-drupal/components/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/pages/article-teaser.ts",
+          "target": "~/packages/cms-drupal/components/pages/article-teaser.ts",
           "type": "registry:file"
         },
         {
@@ -869,6 +888,13 @@
               "slot": "blocks",
               "module": "./blocks/dynamic-product-collection",
               "export": "ParagraphDynamicProductCollection",
+              "order": 0
+            },
+            {
+              "target": "packages/cms-drupal/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/dynamic-product-collection",
+              "export": "DrupalDynamicProductCollection",
               "order": 0
             },
             {

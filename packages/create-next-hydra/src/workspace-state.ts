@@ -568,9 +568,8 @@ export class WorkspaceState extends Context.Service<
                     ...state,
                     pending: {
                       ...state.pending,
-                      initialization: state.pending.initialization.map(
-                        (file) =>
-                          file.target === target ? { ...file, status } : file
+                      initialization: state.pending.initialization.map((file) =>
+                        file.target === target ? { ...file, status } : file
                       ),
                     },
                     revision: state.revision + 1,

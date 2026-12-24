@@ -4,8 +4,8 @@ import type { Locale } from "@repo/i18n";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
 
+import type { ResultOf } from "../graphql";
 import type {
-  ArticlePage,
   Block,
   Body,
   InlineReference,
@@ -18,7 +18,10 @@ import type { Inspector } from "../lib/utils/live-preview-helper";
 import ComponentRenderer from "./component-renderer";
 import { PreviewBody, PreviewComponents } from "./live-preview";
 import { Article } from "./pages/article";
+import type { ArticleFields } from "./pages/article";
 import { indexReferences, richText } from "./rich-text";
+
+type ArticlePage = ResultOf<typeof ArticleFields>;
 
 interface Context {
   locale: Locale;

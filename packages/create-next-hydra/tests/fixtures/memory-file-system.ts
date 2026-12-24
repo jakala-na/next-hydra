@@ -162,24 +162,22 @@ export const memoryFileSystem = (initial: ReadonlyMap<string, Uint8Array>) =>
           }),
         stat: (target) =>
           lookup("stat", target).pipe(
-            Effect.map(
-              (entry): FileSystem.File.Info => ({
-                atime: Option.none(),
-                birthtime: Option.none(),
-                blksize: Option.none(),
-                blocks: Option.none(),
-                dev: 0n,
-                gid: Option.none(),
-                ino: Option.none(),
-                mode: entry.mode,
-                mtime: Option.none(),
-                nlink: Option.none(),
-                rdev: Option.none(),
-                size: ByteSize.bytes(entry.content?.length ?? 0),
-                type: entry.content ? "File" : "Directory",
-                uid: Option.none(),
-              })
-            )
+            Effect.map((entry): FileSystem.File.Info => ({
+              atime: Option.none(),
+              birthtime: Option.none(),
+              blksize: Option.none(),
+              blocks: Option.none(),
+              dev: 0n,
+              gid: Option.none(),
+              ino: Option.none(),
+              mode: entry.mode,
+              mtime: Option.none(),
+              nlink: Option.none(),
+              rdev: Option.none(),
+              size: ByteSize.bytes(entry.content?.length ?? 0),
+              type: entry.content ? "File" : "Directory",
+              uid: Option.none(),
+            }))
           ),
         writeFile: (target, content, options) =>
           Effect.gen(function* () {

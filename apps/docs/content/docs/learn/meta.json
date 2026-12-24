@@ -6,6 +6,8 @@
     "recipes",
     "add-ons",
     "content",
+    "fetching-content",
+    "add-component",
     "search",
     "stores",
     "catalog",

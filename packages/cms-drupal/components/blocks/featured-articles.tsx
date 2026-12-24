@@ -8,7 +8,7 @@ import {
   articleTeaserFragment,
   getArticleTeaserCacheTags,
   toArticleTeaser,
-} from "../pages/article";
+} from "../pages/article-teaser";
 
 export const DrupalFeaturedArticles = graphql(
   `

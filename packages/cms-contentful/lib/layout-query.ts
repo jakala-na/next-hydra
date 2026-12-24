@@ -1,4 +1,5 @@
-import { callToAction, CallToActionFields } from "../components/call-to-action";
+import { callToAction } from "../components/call-to-action";
+import { CallToActionFields } from "../components/call-to-action-fragment";
 import { graphql } from "../graphql";
 import type { ResultOf } from "../graphql";
 import { menu } from "./fields";

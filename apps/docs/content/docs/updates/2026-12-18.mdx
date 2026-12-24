@@ -1,21 +1,23 @@
 ---
 title: December 18, 2026
-description: Preview the routes in your project and see where shopping, checkout, fulfillment and company registration now live.
+description: Preview application routes and deploy the Storefront and Admin APIs together.
 ---
 
-Open the [stack explorer](/?project=b2b#compose) and look under `web`. With Algolia selected, shoppers can browse `/products` and `/categories`. Turn search off and those pages disappear. The product page at `/products/[slug]` stays, so a link from a CMS article still works.
+The [stack explorer](/?project=b2b#compose) now shows the routes each choice adds to `web`, `admin` and `api`. Every store includes `/products/[slug]` for product details. Selecting Algolia adds `/products` and `/categories` for listings.
 
-Expand `admin` or `api` to see what each app serves. **Copy link** shares your choices. **Copy install command** gives you the provider, recipe and add-on flags to recreate them. If a script uses `--preset`, replace it with the [explicit choices](/docs/operate/create-next-hydra) from that command.
+Use **Copy link** to share a configuration or **Copy install command** to create the project.
 
 ## One API deployment
 
-For a mobile app or another storefront, select `commerce-storefront-api`. This replaces `commerce-shopify-api`, `commerce-commercetools-api` and `commerce-commercetools-checkout-api`. The [checkout operations](/docs/learn/add-ons#storefront-api) depend on your provider and checkout choice.
+The Storefront and Admin APIs now run in `apps/api`. The `commerce-storefront-api` add-on replaces `commerce-shopify-api`, `commerce-commercetools-api` and `commerce-commercetools-checkout-api`. The available [checkout operations](/docs/learn/add-ons#storefront-api) depend on the platform and checkout you choose.
 
-B2B includes company registration even if you skip the shopping and fulfillment add-ons. A buyer submits a request through the Storefront API. Staff review it through the Admin API. Both run in `apps/api`, where the approval workflow starts and resumes.
+B2B stores include company registration even without the shopping and fulfillment add-ons. Buyers submit requests through the Storefront API and staff review them through the Admin API.
 
-## Bringing these changes into an existing project
+## Migration [#bringing-these-changes-into-an-existing-project]
 
-Existing projects keep their current routes. If you adopt the new layout, configure the [API deployment](/docs/operate/deploy) and update clients to use its origin. Keep the path after each prefix.
+In scripts that create projects, replace `--preset` with [provider, recipe and add-on flags](/docs/operate/create-next-hydra).
+
+For an existing store, configure the [API deployment](/docs/operate/deploy) and point clients to its URL. Replace each route prefix as shown below and keep the rest of the path.
 
 | Operation | Previous path | New path |
 | --- | --- | --- |

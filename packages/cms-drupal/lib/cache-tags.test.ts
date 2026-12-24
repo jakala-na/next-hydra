@@ -2,13 +2,13 @@ import { maskFragments } from "gql.tada";
 import { describe, expect, it } from "vitest";
 
 import {
-  ParagraphHero,
   DrupalHeroSection,
+  ParagraphHero,
 } from "../components/blocks/hero-section";
 import {
   articleTeaserFragment,
   getArticleTeaserCacheTags,
-} from "../components/pages/article";
+} from "../components/pages/article-teaser";
 import { getNodeCacheTag } from "./cache-tags";
 
 describe("Drupal media dependencies", () => {

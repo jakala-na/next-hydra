@@ -1,10 +1,54 @@
 import { getTranslations } from "@repo/i18n";
 
+import { graphql } from "../../graphql";
 import type { ResultOf } from "../../graphql";
 import { PreviewFeaturedArticles } from "../live-preview";
 import type { ComponentBaseProps } from "../types";
-import { FeaturedArticlesBlock } from "./featured-articles-fragment";
 import { FeaturedArticlesView } from "./featured-articles-view";
+
+const ArticleTeaserFields = graphql(`
+  fragment ArticleTeaserFields on Article @_unmask {
+    __typename
+    sys {
+      id
+      publishedAt
+    }
+    path
+    title
+    summary
+    image {
+      __typename
+      sys {
+        id
+      }
+      url
+      width
+      height
+      description
+    }
+  }
+`);
+
+export const FeaturedArticlesBlock = graphql(
+  `
+    fragment FeaturedArticlesBlock on FeaturedArticles @_unmask {
+      __typename
+      sys {
+        id
+      }
+      title
+      body {
+        json
+      }
+      articlesCollection(limit: 3) {
+        items {
+          ...ArticleTeaserFields
+        }
+      }
+    }
+  `,
+  [ArticleTeaserFields]
+);
 
 export async function FeaturedArticles({
   data,

@@ -171,9 +171,9 @@ The typecheck includes `gql.tada check --fail-on-warn`. Query variables and resu
 
 The server resolves each block by its Contentful GraphQL `__typename`. The same registry serves landing page components and rich text embeds. Articles use a separate page adapter.
 
-1. Define a `graphql` fragment with `@_unmask` alongside the adapter, as in [hero-fragment.ts](components/blocks/hero-fragment.ts). Select `__typename` and `sys { id }`. Use the same name for the fragment and its export, then infer the adapter data with `ResultOf<typeof HeroBlock>`.
-2. Export a React adapter named after the GraphQL type, as in [hero.tsx](components/blocks/hero.tsx). It can be async and import server-only code. Use `renderRichText(data.body)` for nested blocks and `livePreviewHelper?.getUIProps(...)` to map UI props to Contentful field IDs.
-3. Register the adapter in [componentMap](components/component-registry.ts) and the fragment in the [PageBlocks fragment](components/block-fragments.ts). Both the page query and the reference lookup use those fragments. Allow the new type in the landing page and rich text field validations in your content model.
+1. Export the fragment and its React component from the same file, as in [hero.tsx](components/blocks/hero.tsx). Select `__typename` and `sys { id }` with `@_unmask`. Use the same name for the fragment and its export, then infer the data with `ResultOf<typeof HeroBlock>`.
+2. Name the component after the GraphQL type. Use `renderRichText(data.body)` for nested blocks and `livePreviewHelper?.getUIProps(...)` to map props to Contentful field IDs. The provisioning CLI imports the fragment, so load any server-only dependencies inside the component.
+3. Add the component to `componentMap` and its named fragment to `componentFragments` in the [registry](components/component-registry.ts). Spread the fragment in [PageBlocks](components/block-fragments.ts) and pass it to `graphql()`. Both the page query and reference lookup use that selection. Allow the new type in the landing page and rich text field validations.
 
 The registry stays on the server in draft mode. To preview unsaved changes to an adapter's own fields, wrap its presentation component in a client subscription like `PreviewHero`. Pass serializable fields and rendered children to the client. Keep server clients and adapter functions in the server component.
 

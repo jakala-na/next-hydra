@@ -6,7 +6,7 @@ import type { Locale } from "@repo/i18n";
 import type { ComponentProps } from "react";
 
 import type { ResultOf } from "../../graphql";
-import type { ProductCollectionBlock } from "./product-collection-fragment";
+import type { ProductCollectionBlock } from "./dynamic-product-collection";
 
 // The server supplies the buyer-aware grid. A save refreshes its category and limit.
 export function PreviewProductCollection({

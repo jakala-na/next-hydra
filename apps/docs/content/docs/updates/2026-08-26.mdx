@@ -1,39 +1,29 @@
 ---
 title: August 26, 2026
-description: Compose new next-hydra projects with presets, provider choices, add-ons, and ShadCN registry items.
+description: Provider selection, presets and registry items in create-next-hydra 0.2.0.
 ---
 
-<Callout title="This is the August 2026 release">
-  These examples describe version 0.2.0. The current CLI no longer supports
-  `--preset` or the `add` and `use` commands. See [current project creation
-  options](/docs/operate/create-next-hydra) before running a command.
+<Callout title="Archived CLI examples">
+  These commands use version 0.2.0. The [current
+  CLI](/docs/operate/create-next-hydra) no longer supports `--preset`, `add` or
+  `use`.
 </Callout>
 
-`create-next-hydra` 0.2.0 introduces a composable way to create and maintain next-hydra projects. Instead of receiving one fixed provider stack, you can start from a preset, choose each provider yourself, and include compatible add-ons as the project is created.
-
-The same composition system also gives maintainers a controlled way to change the selected stack and lets teams install additive registry items into projects they already own.
+Version 0.2.0 let you choose the services and add-ons to include in a new project. You could answer prompts, pass individual flags or select a preset.
 
 ## What's new
 
-- **Guided project creation.** Run one command and answer prompts for the destination and each required provider.
-- **Ready-made presets.** Select a complete, compatible stack without choosing every provider individually.
-- **Individual provider choices.** Choose one auth, CMS, and commerce provider for the project.
-- **Add-ons during scaffolding.** Include one or more compatible additions while the workspace is being created.
-- **Maintainer composition changes.** Preview, apply, or verify a provider or preset change in a next-hydra Maintainer Workspace.
-- **Registry items for existing projects.** Inspect and install ordinary ShadCN registry items or next-hydra add-ons without giving up ownership of the generated code.
-- **Compatibility and conflict checks.** The CLI validates provider slots, add-on requirements, package changes, and file targets before it installs the selected composition.
+- The CLI checked dependencies, provider requirements and file conflicts before installing anything.
+- Maintainers could preview and apply provider or preset changes.
+- Existing projects could install shadcn registry items and Next Hydra add-ons.
 
 ## Create a project interactively
-
-Start with the guided flow:
 
 ```bash
 pnpm dlx create-next-hydra@0.2.0 my-project
 ```
 
-The CLI asks you to choose a provider for every required slot and then creates the workspace with the selected code, application routes, package aliases, patches, and setup instructions.
-
-The provider catalog currently includes:
+The CLI asked where to create the project and which providers to use. It generated the application routes, package aliases, patches and setup instructions for those choices.
 
 | Area     | Available providers    |
 | -------- | ---------------------- |
@@ -41,23 +31,21 @@ The provider catalog currently includes:
 | CMS      | Contentstack or Drupal |
 | Commerce | commercetools          |
 
-Choosing Drupal also includes the Drupal backend application and its starter recipe. Choosing Contentstack includes the Contentstack integration and its project tooling.
+Choosing Drupal included the backend application and starter recipe. Choosing Contentstack included the integration and its project tools.
 
 ## Start from a preset
 
-Presets are named, reusable combinations of compatible providers and add-ons. They are useful when a team wants an approved stack to be easy to reproduce.
-
-The initial `standard` preset combines WorkOS, Drupal, and commercetools:
+A preset grouped providers and add-ons under a single name. The `standard` preset selected WorkOS, Drupal and commercetools.
 
 ```bash
 pnpm dlx create-next-hydra@0.2.0 my-project --yes --preset standard
 ```
 
-A preset supplies the complete provider selection. You can add compatible add-ons to it, but you do not combine it with individual `--auth`, `--cms`, or `--commerce` flags.
+You could add compatible add-ons to a preset. To choose providers with `--auth`, `--cms` or `--commerce`, you had to omit `--preset`.
 
 ## Choose providers individually
 
-For automation or a deliberate one-off composition, provide every required provider directly:
+Scripts could supply each required provider as a flag.
 
 ```bash
 pnpm dlx create-next-hydra@0.2.0 my-project --yes \
@@ -66,11 +54,11 @@ pnpm dlx create-next-hydra@0.2.0 my-project --yes \
   --commerce commercetools
 ```
 
-Replace `contentstack` with `drupal` to scaffold the Drupal composition. The application continues to use stable internal provider aliases, while `create-next-hydra` installs the selected implementation and the files it owns.
+Changing `--cms contentstack` to `--cms drupal` selected the Drupal implementation. The application used the same import aliases for both providers.
 
 ## Include add-ons
 
-Add-ons extend a compatible provider stack without becoming another required provider. Pass `--add-on` more than once to include multiple additions:
+Repeating `--add-on` installed multiple compatible items.
 
 ```bash
 pnpm dlx create-next-hydra@0.2.0 my-project --yes \
@@ -78,42 +66,40 @@ pnpm dlx create-next-hydra@0.2.0 my-project --yes \
   --add-on owner/repository/item#ref
 ```
 
-An add-on can declare which providers or other add-ons it requires, what it conflicts with, which files it contributes, and whether it adds package entries or pnpm patches. The CLI resolves the complete dependency graph and rejects incompatible selections or duplicate file targets before changing the workspace.
+Add-ons declared dependencies, conflicts, files, package changes and pnpm patches. The CLI rejected incompatible choices and duplicate file targets before writing files.
 
-Selections can come from an official shorthand, a local registry-item JSON file, a URL, a public GitHub reference such as `owner/repository/item#ref`, or a ShadCN registry configured by the project.
+Supported sources included official names, local registry JSON files, URLs, GitHub references such as `owner/repository/item#ref` and configured shadcn registries.
 
-## Change a Maintainer Workspace
+## Change providers in a maintainer workspace [#change-a-maintainer-workspace]
 
-Teams maintaining next-hydra itself or a distributable variant can use the `use` command in a Maintainer Workspace that contains `next-hydra.json` and the Source Registry.
+The `use` command required a maintainer workspace with `next-hydra.json` and the source registry.
 
-Preview a provider change before writing anything:
+The `--dry-run` flag previewed a provider change.
 
 ```bash
 pnpm dlx create-next-hydra@0.2.0 use --cms drupal --dry-run
 ```
 
-Apply the change after reviewing the plan:
+The `--yes` flag applied the change.
 
 ```bash
 pnpm dlx create-next-hydra@0.2.0 use --cms drupal --yes
 ```
 
-You can also apply a preset, select add-ons, or run `use --check` to verify that the Maintainer Workspace matches the Workspace Selection in `next-hydra.json`. A composition change updates the Workspace Selection, governed package entries, provider-owned application files, patches, and the lockfile. The resulting Git diff remains available for review.
+The command updated `next-hydra.json`, package dependencies, application files, patches and the lockfile. Maintainers could review the Git diff or run `use --check` to verify the selection.
 
 ## Add registry items to an existing project
 
-The new `add` command brings the ShadCN copy-and-own workflow to an existing project:
+The `add` command installed registry items in an existing project.
 
 ```bash
 pnpm dlx create-next-hydra@0.2.0 add owner/repository/item#ref
 ```
 
-Before installation, the CLI shows the files and package entries the item will affect. It creates missing files, skips equivalent files, and asks before replacing changed code or dependencies. Use `--yes` to skip confirmation prompts and `--overwrite` only when replacing changed targets is intentional.
+The CLI listed affected files and dependencies, skipped identical files and prompted before replacing changes. The `--yes` flag skipped prompts. The `--overwrite` flag allowed replacement of changed targets.
 
-`add` accepts ordinary ShadCN registry items as well as compatible next-hydra add-ons. It is additive: it does not switch providers, apply presets, or delete files from the project.
+`add` accepted shadcn registry items and compatible Next Hydra add-ons. It left provider choices, presets and unrelated files intact.
 
-## You still own the result
+## Source ownership [#you-still-own-the-result]
 
-next-hydra copies the selected source into your workspace. Once created or installed, that code belongs to the project and can be changed like any other application code.
-
-Projects created before this update are not rewritten automatically. They can adopt additive registry items with `add`; provider changes in an existing project still require manual reconciliation or a newly scaffolded composition.
+You could edit the generated files directly. To change providers in an existing project, you had to integrate the new provider yourself or generate a new project.

@@ -132,7 +132,24 @@
         "nextHydra": {
           "id": "next-hydra/recipe/workspace/lint",
           "kind": "recipe",
+          "assets": [
+            {
+              "source": ".vscode/extensions.json",
+              "target": ".vscode/extensions.json"
+            },
+            {
+              "source": ".vscode/settings.json",
+              "target": ".vscode/settings.json"
+            },
+            { "source": ".zed/settings.json", "target": ".zed/settings.json" }
+          ],
           "packages": [
+            {
+              "cwd": ".",
+              "section": "devDependencies",
+              "name": "@0no-co/graphqlsp",
+              "specifier": "catalog:"
+            },
             {
               "cwd": ".",
               "section": "devDependencies",

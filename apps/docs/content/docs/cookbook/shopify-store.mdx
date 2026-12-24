@@ -1,28 +1,30 @@
 ---
-title: A Shopify Plus storefront
-description: Connect Contentstack and Clerk to a Shopify Plus store and follow a signed-in shopper through to hosted checkout.
+title: Shopify Plus storefront
+description: Connect Shopify Plus to your CMS and test customer sign-in and hosted checkout.
 ---
 
-There are two useful milestones in this setup. First, get a product from Shopify onto a page your editors control. Then make sure a customer who signs in on your site reaches checkout with the right cart and account. Testing those separately makes it much easier to spot a missing permission or a wrong redirect.
+Editors choose which products to feature in the CMS. Shopify supplies product details and hosts checkout. This guide uses Clerk for customer sign-in.
 
-This guide uses a **Shopify Plus development store**, an empty Contentstack stack and a Clerk application for customers. You’ll need access to manage the shop’s apps and customer accounts, and a stable public HTTPS address for the storefront. Use a test shop throughout.
+## Before you begin
 
-## 1. Create a B2C project
+Follow the [prerequisites for your CMS](/docs/getting-started#before-you-begin). Use a Shopify Plus development store and a Clerk application for customers. You’ll need permission to manage Shopify apps and customer accounts. Choose a stable public HTTPS address for the storefront before configuring sign-in.
 
-Run the command below and select **Contentstack**, **Shopify**, **Clerk**, **None** for search and **B2C** for purchasing. Skip add-ons if you already have a test product. For sample products, select **Demo catalog and data import**.
+## 1. Create the project [#1-create-a-b2c-project]
+
+Choose your CMS, **Shopify**, **Clerk** and **None** for search. Select **B2C** for individual purchases or **B2B** and **Admin app** for [company purchases](#selling-to-companies). Choose **Demo catalog and data import** if you need sample products.
 
 ```bash
 pnpm create next-hydra@latest trail-shop
 cd trail-shop
 ```
 
-Shopify handles checkout, so the CLI selects hosted checkout for you. Keep the [setup guide](/docs/operate/setup-guide) open. The detailed permissions and commands for this combination are in `packages/commerce-shopify/docs/provisioning.md`.
+The CLI selects Shopify’s hosted checkout automatically. Use the [setup guide](/docs/operate/setup-guide) for the project and `packages/commerce-shopify/docs/provisioning.md` for Shopify permissions and commands.
 
-Follow the Contentstack steps to create the content model and import the sample pages. Start the web app’s settings file with `cp -n apps/web/.env.example apps/web/.env.local`.
+Follow [steps 2 and 3 of Getting started](/docs/getting-started#set-up-your-cms) with `trail-shop` as the project name. You’ll add Shopify credentials to the same `apps/web/.env.local` file.
 
 ## 2. Give the storefront access to a product
 
-In your development shop, install the Admin app and the Headless sales channel. You’ll use three different credentials during setup.
+Install the Shopify Admin API app and the Headless sales channel in the development shop.
 
 | Credential | What it does |
 | --- | --- |
@@ -30,25 +32,25 @@ In your development shop, install the Admin app and the Headless sales channel. 
 | Private Storefront API token from Headless | Read the products available to this storefront |
 | Customer Account client ID from Headless | Send shoppers through sign-in and back to the storefront |
 
-Use the permissions listed in `packages/commerce-shopify/README.md`. Check **product listings**, **inventory** and **customer** access on the Headless storefront itself. Publish a test product with a price and inventory to that storefront. A product can be visible in Shopify Admin and still be unavailable to the site.
+In Shopify Admin, open **Headless** and select the storefront that issued your token. Enable **product listings**, **inventory** and **customer** access as described in `packages/commerce-shopify/README.md`. Publish a test product with a price and inventory to this storefront, even if you already published it to the Online Store channel.
 
-Put the shop domain and Admin credentials in `.env.bootstrap.local` in the project root. Review the countries and currencies in `packages/site-config/localization.ts` alongside the Market mappings in `packages/commerce-shopify/store.ts`.
+Save the shop domain and Admin credentials in `.env.bootstrap.local` at the project root. Compare the countries and currencies in `packages/site-config/localization.ts` with the Market mappings in `packages/commerce-shopify/store.ts`.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
   commerce project provision --dry-run
 ```
 
-Check which Markets the command proposes to create or update. Once they match your test shop, rerun without `--dry-run`. If you selected demo data, follow the import steps in `packages/commerce-shopify/catalog/README.md` now. Use the publication ID of the Headless storefront you just configured.
+Review the proposed Market changes. If they match the test shop, rerun without `--dry-run`. For demo data, follow `packages/commerce-shopify/catalog/README.md` and use the publication ID of the configured Headless storefront.
 
 ## 3. Connect customer sign-in
 
-A shopper leaves your site for Shopify, signs in through Clerk and returns through Shopify to your site. There are two callbacks because there are two return trips.
+Shopify customer accounts use two different callback URLs.
 
-1. Add the customer application’s Clerk secret key to `.env.bootstrap.local`. Follow `packages/auth-clerk/docs/shopify-customer-accounts.md` to create the Clerk OAuth application and connect it in Shopify. Register **the callback Shopify gives you** with Clerk, then test and activate that connection in Shopify.
-2. In Headless, configure the public Customer Account client with PKCE and refresh tokens. Register **your storefront’s HTTPS origin** with `/account/authorize` as the callback and `/account/logout/complete` for logout. Use that same origin in Clerk and throughout your browser session.
+1. **Clerk to Shopify.** Add your Clerk secret key to `.env.bootstrap.local`. Follow `packages/auth-clerk/docs/shopify-customer-accounts.md` to create the Clerk OAuth application and connect it to Shopify. Register Shopify’s callback URL in Clerk. Test and activate the connection in Shopify.
+2. **Shopify to your storefront.** In Headless, configure the public Customer Account client with PKCE and refresh tokens. Register `/account/authorize` for the callback and `/account/logout/complete` for logout on the storefront’s public HTTPS domain. Use the same origin in Clerk and your browser.
 
-Generate the web settings with the Headless client ID. Replace both placeholders before running the command.
+Use the Headless Customer Account client ID and the same storefront origin to generate the web settings.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
@@ -56,16 +58,22 @@ pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" \
   --origin "https://<storefront-host>" --output "$PWD/.env.accounts.local"
 ```
 
-Copy the generated settings into `apps/web/.env.local` along with the CMS, Clerk, Storefront and runtime Admin values in the setup guide. Keep the Clerk OAuth client secret in Shopify’s identity provider settings. It doesn’t belong in the web app.
+Copy the generated settings into `apps/web/.env.local` along with the CMS, Clerk, Storefront and runtime Admin values listed in the setup guide. Store the Clerk OAuth client secret only in Shopify’s identity provider settings.
 
-## 4. Check the page, then the handoff
+## 4. Verify the product page and checkout [#4-check-the-page-then-the-handoff]
 
-Finish the redirect theme and catalog webhook steps in the provider guide for your test shop. Configure a shipping rate and test payment method in Shopify. Start the site with `pnpm --filter web dev` and point your HTTPS tunnel at the running site if you’re working locally.
+Complete the redirect theme and catalog webhook steps in the provider guide. Configure a shipping rate and test payment method in Shopify. For B2B, [set up company registration](#selling-to-companies) before testing. [Start the site for your CMS](/docs/operate/local-development#start-the-project) and point your HTTPS tunnel at it.
 
-1. Feature the test product on a page in Contentstack, publish the page and open it at the public storefront address. Check the price and availability. If the product is missing, check its Headless publication and Market first.
+1. Open `/products/<slug>` at the public storefront address using the test product’s handle. You can also link to it from a page in your CMS. Check the price and availability. If the product is missing, check its Headless publication and Market.
 2. Sign in with a verified test email, choose a variant and add it to the cart. Continue to checkout. Check that Shopify shows the same variant, quantity and customer.
-3. Return to the site, sign out and try again in a fresh browser. If sign-in loops, compare the two callback addresses from step 3, including the host and scheme.
+3. Return to the storefront, sign out and repeat the test in a fresh browser session. If sign-in loops, check the scheme, host and path of both callback URLs.
 
 ## Selling to companies
 
-For a new B2B storefront, choose **B2B** and the **Admin app** at creation. Set up Postgres before applying the registration and invitation migrations. Company prices also need the Shopify catalog bindings during import. [Customers and companies](/docs/learn/customers) walks through the approval flow.
+Shopify stores companies, locations and memberships. The API uses PostgreSQL to track applications and invitations.
+
+1. Set the same `DATABASE_URL` in `apps/web/.env.local` and `apps/api/.env.local`. Export it in your shell as well, then run `pnpm --filter @repo/db migrate` from the project root. The migration command reads the shell environment.
+2. Follow **Configure company registration and approval** in your setup guide. Configure the staff account, registration roles, customer webhook and email delivery. Set the web and Admin URLs in the API settings.
+3. [Start the site, API and Admin app](/docs/operate/local-development#start-the-project). Submit an application at `/register` while signed out, approve it in Admin and accept the invitation by email.
+4. In Shopify, check the new company location and assign its catalog. You can also assign prices during approval if you’ve configured purchasing policies. See `packages/commerce-shopify/README.md` for the settings.
+5. Sign in as the buyer, select that location and check the company price on a product page and in Shopify checkout.

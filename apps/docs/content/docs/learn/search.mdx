@@ -1,19 +1,19 @@
 ---
 title: Site search
-description: Help visitors find an article by a few words they remember, or browse a whole product category.
+description: How pages and products appear in autocomplete and search results.
 ---
 
-Try looking for an article you published last year. You may know exactly where you filed it in the CMS. A reader might remember only the name of a lake in the title.
+Algolia searches an **index**, a copy of the fields you want visitors to search.
 
-Choose **Algolia** when you create the project and visitors can start typing in the header on desktop or mobile. The same search works on a content site and on a storefront.
+## Content indexing
 
-## How an article becomes searchable
+Header autocomplete and the results page at `/search` read the same content index. Publishing a page and updating its index record happen separately.
 
-When you publish an article, two things need to happen. The site needs a fresh copy of the page, and Algolia needs a record it can search. The CMS handles these jobs separately.
+If a page opens by URL but searching for its title returns nothing, check its record in Algolia. Each CMS sends records to Algolia differently.
 
-That distinction helps when something goes wrong. If the article opens at its URL but a search for its title returns nothing, check the content index in Algolia. Restarting Next.js won’t put a missing record there.
-
-[Make Drupal articles searchable](/docs/cookbook/search-drupal) walks through the first import. With Contentstack, follow the app installation or manual indexing steps in the **Search · Algolia** section of your [setup guide](/docs/operate/setup-guide).
+- [Contentful](#index-contentful-articles-and-landing-pages) sends signed webhooks when editors publish or unpublish articles and landing pages.
+- [Contentstack](/docs/cookbook/search-contentstack) uses the Algolia app to sync landing pages.
+- [Drupal](/docs/cookbook/search-drupal) uses Search API to index published content, including articles.
 
 ### Index Contentful articles and landing pages
 
@@ -28,19 +28,17 @@ pnpm --filter cli cli search reindex
 
 Use `--type article` for articles only, `--locale fr-FR` for French or `--entry <entry-id>` for a single entry.
 
-## What changes with a store?
+## Product indexing
 
-Picture a shopping guide that recommends a trail jacket. An editor can feature the jacket in the guide even if you skip search. The link opens a product page where the shopper can pick a size and add it to the cart.
+A store has a separate index for products. The site uses it for product listings, categories and filters. Search results can include products alongside articles.
 
-With search, a shopper can also browse all jackets and filter by attributes such as size or color. The search page can return the guide and the product together.
+Individual product pages and CMS product blocks read from the commerce platform directly. They work without Algolia.
 
-Products reach Algolia through a separate connection to your commerce platform. If articles appear but products don’t, check the product source.
+- **Shopify** uses the Algolia AI Search & Discovery app. Publish products to Online Store for indexing and to Headless for display in the storefront.
+- **commercetools** uses a connector configured by the project CLI. Set up the catalog, stores and sales channels before provisioning search.
 
-- **Shopify** uses the Algolia AI Search & Discovery app. Products need to be published to both Online Store for indexing and Headless for the storefront.
-- **commercetools** uses a connector configured by the project CLI. Set up your catalog, stores and sales channels before you provision search.
+When checking prices in search results, select the market where the product is available. For company pricing, compare the result as a visitor and as a signed-in company buyer.
 
-For a store, test a product you know in the market where you sell it. For company pricing, check the same product as a buyer and again after signing out.
+## Next
 
-## Where to go next
-
-[Stores and languages](/docs/learn/stores) explains how to serve the right language and currency to each visitor. [Products and search](/docs/learn/catalog) covers the fields shoppers can filter by.
+[Stores and languages](/docs/learn/stores) explains how the site selects a locale and currency. [Products and search](/docs/learn/catalog) covers product attributes and filters.

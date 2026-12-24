@@ -1,57 +1,56 @@
 ---
 title: Cart and checkout
-description: How a cart belongs to a buyer, and how custom and hosted checkout differ.
+description: How the store calculates a cart total and takes payment.
 ---
 
-A buyer changes the delivery address after choosing a shipping method. Should they still see the same delivery date and price? The answer depends on the new destination, so checkout needs to revisit the choices that depend on it.
+The commerce platform keeps a cart for the active store and calculates discounts, taxes and totals. In B2B, the cart also belongs to a company. Switching companies loads that company’s cart.
 
-With custom checkout, your app handles that conversation. With hosted checkout, Shopify or commercetools takes over once the buyer leaves the cart.
+## Checkout options
 
-## The cart
+With **custom checkout**, you control the checkout steps in your Next.js application. With **hosted checkout**, the commerce platform supplies the checkout page or form.
 
-The **cart** lives in your commerce platform. It belongs to one store and, in a B2B store, to one company. The platform calculates the totals, taxes and discounts, and the site shows them.
+|  | Custom checkout | Hosted checkout |
+| --- | --- | --- |
+| Checkout steps | Defined in the storefront | Managed by the platform |
+| Payment methods | Stripe cards and eligible B2B payment terms | Configured in the platform |
+| Availability | commercetools B2C and B2B | Shopify B2C and B2B, commercetools B2C |
 
-When a person changes the company they buy for, they see that company's cart. The carts are never mixed.
+## Hosted checkout
 
-## Two kinds of checkout
+With [Shopify Plus](/docs/cookbook/shopify-store), the storefront sends the customer to Shopify with their cart and sign-in details. Configure shipping and payment methods in Shopify Admin.
 
-|                | Custom checkout  | Hosted checkout                   |
-| -------------- | ---------------- | --------------------------------- |
-| Where it runs  | On your own site | With your commerce platform       |
-| Who designs it | You, in code     | Mostly the platform               |
-| Payments       | Stripe           | Set up in the platform            |
-| Available with | commercetools    | Shopify, or commercetools for B2C |
+For a B2C store on commercetools, you can embed the platform’s checkout form in the storefront. Use the Checkout application key, Sessions API permissions and payment connector from your [setup guide](/docs/operate/setup-guide).
 
-Choose hosted checkout if you want less to build and maintain. Choose custom checkout if the steps or rules of your purchase are special, or if companies buy with commercetools.
+## Custom checkout steps
 
-## The steps of custom checkout
+With [custom checkout on commercetools](/docs/cookbook/b2c-store), the code in `packages/commerce-checkout` controls which steps a buyer can complete and when.
 
-1. **Contact.** The buyer's name and email.
-2. **Delivery details.** A saved address or a new one.
-3. **Shipping options.** The methods and prices your platform offers for that address.
-4. **Payment options.** Card or terms.
-5. **Review order.** The buyer checks everything and places the order.
+1. The buyer enters a name and email address.
+2. The buyer selects a saved delivery address or enters a new one.
+3. The storefront displays shipping methods and prices for that address.
+4. The buyer selects an available payment method.
+5. The buyer reviews the details and places the order.
 
-Back to that change of address. Checkout reads the updated cart and reopens the steps that depend on the destination. The buyer can pick a shipping option for the new address before placing the order.
+The delivery address determines which shipping methods are available. If the buyer changes the address, checkout asks them to choose a shipping method again.
 
-The code is in `packages/commerce-checkout`.
+### Taxes
 
-## Payment in custom checkout
+Custom checkout requires the commerce platform to calculate tax before payment. Configure tax rates for the delivery destinations the store serves.
 
-**Card** payments go through Stripe. The project reserves the amount first, places the order, and then collects the money. A declined card stops the purchase before there is an order. If the money cannot be collected afterwards, the order is recorded with a failed payment, so check the payment status before you ship.
+### Card payments
 
-**Net terms** let a company pay later, for example within 30 days. The company has a credit limit, and checkout shows how much of it is left. If the order costs more than that, the buyer has to pay by card. Net terms are part of B2B with custom checkout.
+Stripe first authorizes the payment, reserving the amount on the card. After the storefront creates the order, it asks Stripe to collect the money. This second step is called **capture**.
 
-Hosted checkout offers the payment methods you set up in the platform.
+If authorization fails, checkout stops before creating an order. If capture fails, the order exists with a failed payment. Check the payment status before shipping.
 
-## Taxes in custom checkout
+### Net terms
 
-Set up tax rates in your commerce platform. Custom checkout stops before payment if the platform has not calculated the tax. If a buyer gets stuck here, check that a tax rate covers the delivery address.
+B2B custom checkout supports **net terms**, which let a company pay later. Checkout displays the remaining credit. If the order total exceeds the available credit, the buyer must pay by card.
 
-## If custom checkout loses its connection
+### Order recovery
 
-A customer may lose the connection after they place the order. When they return, the checkout looks for the order that was already placed and shows its confirmation. It does not create a second one.
+If a buyer loses their connection after submitting an order, custom checkout looks for that order when they reconnect. If the order went through, the buyer sees the confirmation.
 
 ## Next
 
-[Orders](/docs/learn/orders) covers what happens next.
+[Orders](/docs/learn/orders) covers order history, payment status and fulfillment.

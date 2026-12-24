@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+// oxlint-disable-next-line vitest/no-import-node-test -- The docs package runs this suite with node --test.
 import { test } from "node:test";
 
 import { createStackBuilder, stackUrl } from "../app/(home)/stack-builder.ts";
@@ -74,7 +75,7 @@ const builder = createStackBuilder({
   },
 });
 
-/** @param {string} query Search parameters from the builder URL. */
+/** @param {string} query - Search parameters from the builder URL. */
 const read = (query) => builder.readConfiguration(new URLSearchParams(query));
 
 await test("formats selected providers, disabled slots and every resolved recipe as CLI flags", () => {

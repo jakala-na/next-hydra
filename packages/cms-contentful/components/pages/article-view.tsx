@@ -3,7 +3,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import type { ResultOf } from "../../graphql";
 import { imageProps } from "../image-props";
-import type { ArticleFields } from "./article-fragment";
+import type { ArticleFields } from "./article";
 
 export interface ArticleViewProps {
   data: ResultOf<typeof ArticleFields>;

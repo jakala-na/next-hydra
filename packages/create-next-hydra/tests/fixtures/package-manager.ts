@@ -56,27 +56,30 @@ export const packageManager = (
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     return ChildProcessSpawner.make((command) =>
-      Effect.succeed(
-        ChildProcessSpawner.makeHandle({
-          all: Stream.empty,
-          exitCode:
-            command._tag === "StandardCommand" &&
+      Effect.gen(function* () {
+        const exitCode = yield* Effect.cached(
+          command._tag === "StandardCommand" &&
             command.args.includes("--version")
-              ? Effect.succeed(ChildProcessSpawner.ExitCode(0))
-              : Effect.suspend(() => {
-                  if (
-                    command._tag !== "StandardCommand" ||
-                    !command.options.cwd
-                  ) {
-                    return Effect.die(
-                      "Expected an installer working directory"
-                    );
-                  }
-                  return install(command.options.cwd);
-                }).pipe(
-                  Effect.provideService(FileSystem.FileSystem, fs),
-                  Effect.map(ChildProcessSpawner.ExitCode)
-                ),
+            ? Effect.succeed(ChildProcessSpawner.ExitCode(0))
+            : Effect.suspend(() => {
+                if (
+                  command._tag !== "StandardCommand" ||
+                  !command.options.cwd
+                ) {
+                  return Effect.die("Expected an installer working directory");
+                }
+                return install(command.options.cwd);
+              }).pipe(
+                Effect.provideService(FileSystem.FileSystem, fs),
+                Effect.map(ChildProcessSpawner.ExitCode)
+              )
+        );
+        return ChildProcessSpawner.makeHandle({
+          all: Stream.empty,
+          exitCode,
+          exitStatus: exitCode.pipe(
+            Effect.map((code) => ({ _tag: "Exited", code }))
+          ),
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
           isRunning: Effect.succeed(false),
@@ -86,7 +89,7 @@ export const packageManager = (
           stdin: Sink.drain,
           stdout: Stream.make(new TextEncoder().encode("12.16.1\n")),
           unref: Effect.succeed(Effect.void),
-        })
-      )
+        });
+      })
     );
   });

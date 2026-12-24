@@ -131,6 +131,8 @@ export const applicationManifest = Effect.fn("Composition.applicationManifest")(
       });
     }
     const devDependencies = {
+      // A pinned --ref may supply its root tsc through this alias. Current
+      // sources omit it and JSON serialization leaves the key out.
       "@typescript/native": manifest.devDependencies["@typescript/native"],
       portless: manifest.devDependencies.portless,
       turbo: manifest.devDependencies.turbo,

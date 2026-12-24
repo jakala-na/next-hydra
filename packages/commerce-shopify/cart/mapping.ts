@@ -37,24 +37,19 @@ export const mapCart = (
     customerId,
     discountCodes: cart.discountCodes,
     discounts: cart.discountApplications
-      .map(
-        (discount): CartDiscount => ({
-          amount: mapMoney(discount.totalAllocatedAmount, store),
-          label: discount.label,
-          target:
-            discount.targetType === "SHIPPING_LINE" ? "shipping" : "items",
-        })
-      )
+      .map((discount): CartDiscount => ({
+        amount: mapMoney(discount.totalAllocatedAmount, store),
+        label: discount.label,
+        target: discount.targetType === "SHIPPING_LINE" ? "shipping" : "items",
+      }))
       .filter(({ amount }) => amount.centAmount > 0),
     id: publicCartId(cart.id),
     lineItems: cart.lines.nodes.map((line) => ({
-      discounts: line.discountAllocations.map(
-        (discount): CartDiscount => ({
-          amount: mapMoney(discount.discountedAmount, store),
-          label: discount.sourceDiscountApplication.label,
-          target: "items",
-        })
-      ),
+      discounts: line.discountAllocations.map((discount): CartDiscount => ({
+        amount: mapMoney(discount.discountedAmount, store),
+        label: discount.sourceDiscountApplication.label,
+        target: "items",
+      })),
       id: line.id,
       quantity: line.quantity,
       regularUnitPrice:

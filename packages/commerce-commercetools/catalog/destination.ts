@@ -228,7 +228,7 @@ export const makeCatalogDestination = (
       const assignment = store.productSelections?.find(
         ({ productSelection }) => productSelection.id === selection.id
       );
-      if (assignment === undefined || !assignment.active) {
+      if (!assignment?.active) {
         const action =
           assignment === undefined
             ? "addProductSelection"

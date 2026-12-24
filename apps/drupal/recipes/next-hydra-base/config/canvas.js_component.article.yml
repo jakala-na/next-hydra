@@ -21,7 +21,7 @@ props:
   publishedAt:
     type: string
     format: date
-    title: 'Article date'
+    title: 'Published at'
   image:
     type: object
     $ref: 'json-schema-definitions://canvas.module/image'

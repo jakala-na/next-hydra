@@ -1,39 +1,31 @@
 ---
 title: Content
-description: How pages get from your CMS to the site, and how editors preview and publish them.
+description: How editors build, preview and publish pages.
 ---
 
-In [Getting started](/docs/getting-started), you changed a headline in Drupal and saw the result in Next.js. You didn’t have to find a matching file in the app. So how did the site know which page to show and when to refresh it?
+Editors arrange content in the CMS. Your CMS package reads each page and passes its fields to React components in the design system.
 
-## Pages and addresses
+## Pages and URLs [#pages-and-addresses]
 
-One route in `apps/web` shows every page from the CMS. Store paths without a locale prefix. For example, a French article at `/guides/été` can appear at `/fr-FR/guides/été`. For the homepage, use `/` in Contentful or Contentstack, or select the front page in Drupal’s basic site settings.
+A single Next.js route looks up CMS pages by path and locale. Store paths without a locale prefix. For example, a French article at `/guides/été` can appear at `/fr-FR/guides/été`. For the homepage, use `/` in Contentful or Contentstack, or select the front page in Drupal’s basic site settings.
 
-The sample content has two kinds of page:
+The sample content includes two page types.
 
-- A **landing page** is made of blocks, such as a hero and a list of articles.
-- An **article** has a title, an image and text.
-
-With Drupal, editors can also build pages in Drupal Canvas, with the components from your design system.
+- A **landing page** contains an ordered list of blocks.
+- An **article** has a title, summary, image and body.
 
 ## Blocks
 
-Open a landing page in the CMS. You can move the hero above a list of articles because each section is a separate **block**. Editors control the order and the content. React components control how each block looks. In a Drupal project, this file connects the two.
+A **block** is a section of a page, such as a hero or an article list. Editors choose the blocks and their order. Each CMS stores them differently.
 
-```ts title="packages/cms-drupal/components/component-registry.ts"
-export const componentMap = {
-  ParagraphHero,
-  ParagraphFeaturedArticle,
-  ParagraphDynamicProductCollection,
-} as const;
-```
+| CMS | How the block gets its data |
+| --- | --- |
+| Contentful | The page references entries. GraphQL fragments select the fields for each entry type. |
+| Contentstack | The page stores modular blocks. GraphQL fragments select the fields inside each block. |
+| Drupal Canvas | Canvas supplies the props and slots declared in `component.yml`. |
+| Drupal Paragraphs | The landing page query includes a GraphQL fragment for each paragraph type. |
 
-The third entry appears only in stores. To see the first one in action, [customize the homepage hero](/docs/cookbook/customize-hero). When you’re ready to add a block of your own in Drupal, follow the same path.
-
-1. Create the block type and its fields in the CMS.
-2. Run `pnpm --filter cli cli cms generate --env-file <settings-file>`, so your code knows the new fields.
-3. Write a component in `components/blocks` of the CMS package. Copy `hero-section.tsx` as a start.
-4. Register the component in the list above. Add its fragment to both the query and the fragment list in `components/pages/landing-page-query.ts`.
+[Customize the homepage hero](/docs/cookbook/customize-hero) shows how each CMS supplies the heading to the same React component.
 
 ## Publishing
 
@@ -45,24 +37,26 @@ Next.js caches published content. When an editor publishes a change, a webhook t
 
 Contentstack and Contentful send events to `/api/cms/invalidate`. Follow your project’s setup guide to connect the receiver and verify a publish. The default refresh interval is 15 minutes. Webhooks work immediately in either mode. After verification, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy to extend the fallback to 24 hours. Drupal can set shorter limits.
 
+Publishing and [search indexing](/docs/learn/search) happen separately.
+
 ## Previews
 
-Editors can see a draft before they publish it. The preview opens your real site in draft mode, so it looks exactly like the published page will.
+Draft mode lets editors preview unpublished content on the Next.js site while visitors see the published version.
 
 ## Navigation
 
-The header and footer menus, the site name and the footer text also come from the CMS. Each language has its own menu.
+The site layout loads the site name, header and footer menus, and footer text from the CMS for the current language.
 
 ## Search engines
 
-Each page has a title, a description and links to its translations. Editors change them in the CMS. The site also has a sitemap of all published pages and, with a store, products and categories.
+Page metadata includes a title, description and links to translations. The sitemap lists published pages. Storefronts also include products and categories.
 
-Set `NEXT_PUBLIC_WEB_URL` to your public address in production, because all of these links use it.
+Set `NEXT_PUBLIC_WEB_URL` to the public site URL in production so generated links use the correct domain.
 
-## Bring your own content
+## Importing content
 
-You can write pages as JSON files and import them, for example when you move from another site. `packages/cms-core/README.md` in your project describes the format and the commands.
+The CMS import commands read pages, articles, assets and navigation from JSON files. See `packages/cms-core/README.md` in your project for the file format and commands.
 
 ## Next
 
-If the headline has changed on the page but still appears under its old title in a search result, [site search](/docs/learn/search) explains why.
+[Fetching content](/docs/learn/fetching-content) explains how the CMS package loads pages and queries collections.

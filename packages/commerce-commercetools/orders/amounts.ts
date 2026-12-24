@@ -229,9 +229,10 @@ export const orderAmounts = (order: Order) => {
         money: sum(
           [
             [order.taxedPrice.totalNet, 1],
-            ...netShipping.map(
-              ([money, multiplier]): MoneyTerm => [money, -multiplier]
-            ),
+            ...netShipping.map(([money, multiplier]): MoneyTerm => [
+              money,
+              -multiplier,
+            ]),
           ],
           order.totalPrice
         ),

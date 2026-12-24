@@ -121,6 +121,7 @@ export function CheckoutPlaceOrderForm({
         succeeded: false,
       })
     )
+      // oxlint-disable-next-line promise/always-return -- Both branches only update UI state.
       .then((completion) => {
         if (!completion.succeeded) {
           handledClientToken.current = undefined;
@@ -141,6 +142,7 @@ export function CheckoutPlaceOrderForm({
         setIsCompletingPayment(false);
       });
   }, [
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- A retry can return the same placement object with a new revision.
     actionState.revision,
     completePaymentAction,
     formAction,

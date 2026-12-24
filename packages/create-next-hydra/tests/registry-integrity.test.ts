@@ -5,7 +5,9 @@ import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Path } from "effect";
 import { format } from "oxfmt";
 import { loadRegistry } from "shadcn/registry";
-import ts from "typescript";
+import { isIdentifier, isJsxText, isLiteralExpression } from "typescript/ast";
+import type { Node } from "typescript/ast";
+import { API } from "typescript/sync";
 
 import { runtime } from "../src/runtime.ts";
 import { registryIndex } from "../src/selection.ts";
@@ -68,19 +70,20 @@ it.effect(
 );
 
 function sourceStructure(file: string, code: string) {
-  const parsed = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true);
+  using api = new API();
+  using parsed = api.createSourceFile(file, code);
   const structure: (string | number)[] = [];
-  const visit = (node: ts.Node) => {
+  const visit = (node: Node) => {
     structure.push(node.kind);
-    if (ts.isIdentifier(node) || ts.isLiteralExpression(node)) {
+    if (isIdentifier(node) || isLiteralExpression(node)) {
       structure.push(node.text);
-    } else if (ts.isJsxText(node)) {
+    } else if (isJsxText(node)) {
       structure.push(node.text.replaceAll(/\s*\n\s*/gu, " ").trim());
     }
-    ts.forEachChild(node, visit);
+    node.forEachChild(visit);
     structure.push("end");
   };
-  visit(parsed);
+  visit(parsed.sourceFile);
   return structure;
 }
 

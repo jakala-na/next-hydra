@@ -1,63 +1,54 @@
 ---
 title: Products and search
-description: How products, variants, categories and prices work, and where visitors find them.
+description: How product data determines what customers can select, filter and buy.
 ---
 
-A shopper follows a link from a packing guide, chooses a blue jacket in size L and adds it to their cart. Which part of the site found the jacket? And how does the warehouse know exactly which one to ship?
-
-## Where visitors find products
-
-| Place                                            | Comes with            |
-| ------------------------------------------------ | --------------------- |
-| Product page                                     | Any commerce provider |
-| Product block on a CMS page                      | Any commerce provider |
-| List of all products, category pages and filters | A search provider     |
-| Search box and search page                       | A search provider     |
-
-Without a search provider, visitors reach products through the pages and links that your editors create. If shoppers need to browse a category or narrow a list by size, choose [site search](/docs/learn/search) when you create the store.
+The commerce platform supplies the product details, prices and stock levels shown on product pages and in CMS blocks. Search adds listings and filters.
 
 ## Products and variants
 
-A **product** is what you present, such as a trail jacket. A **variant** is what a customer buys, such as the red jacket in size M. Each variant has its own SKU, price, stock and photos.
+A coffee blend sold in light and dark roasts is one **product** with two **variants**. The storefront shows both on the same product page. Each variant can have its own SKU, price, stock level and images.
 
-**Options** are the choices between variants, such as size and color. The product page shows a control for each option. The address of the page remembers the choice, so a customer can share a link to the blue jacket in size L.
+Customers select an **option**, such as roast, to choose the variant they add to the cart. The URL includes their selection so a shared link opens the same variant.
 
 ## Product types and attributes
 
-An **attribute** is a fact about a product, such as its weight. A **product type** says which attributes a group of products has.
+A **product type** defines which **attributes** you can store. For coffee, you might record roast and altitude. Customers can filter by altitude even if roast is the only option on the product page.
 
-Both commerce providers use one description of your product types:
+For both Shopify and commercetools, `packages/commerce-core/product/product-model.json` specifies which attributes act as variant options or search filters and which appear in the cart.
 
-```text
-packages/commerce-core/product/product-model.json
-```
-
-It also says which attributes are options, which ones appear in the cart, and which ones become search filters. After you change it, update the types in your code:
+After editing the model, regenerate the TypeScript types.
 
 ```bash
 pnpm --filter @repo/commerce-core product-model generate
 ```
 
-[Your own catalog](/docs/cookbook/your-own-catalog) shows the whole process.
+[Your own catalog](/docs/cookbook/your-own-catalog) includes the full product model and import file for coffee.
 
-## Categories
+## Categories and search
 
-A **category** groups products so that visitors can find them. In Shopify, these are collections.
+A **category** groups related products. Shopify uses collections for this purpose.
+
+| Feature | Requires |
+| --- | --- |
+| Product detail pages and CMS product blocks | Commerce provider |
+| All products page, category listings and filters | Commerce and search providers |
+| Header autocomplete and search results | Search provider |
+
+Without [site search](/docs/learn/search), visitors reach products through direct links and CMS pages.
 
 ## Prices
 
-The site shows the price for the visitor's store and currency, with the old price next to it during a sale. The platform calculates discounts and promotion codes in the cart.
+The active store and currency determine the displayed price. A sale price appears alongside the original price. The commerce platform applies discounts and promotion codes in the cart.
 
-In a B2B store, a company can have its own prices. [Customers and companies](/docs/learn/customers) explains how.
+In B2B, a [company’s pricing group](/docs/learn/customers#company-prices) can change the price. The site caches shared product details such as names and images and requests customer prices separately.
 
-The site keeps product names and photos to load pages quickly. It asks for the prices of a signed-in customer on each visit, so one customer never sees the prices of another.
+## Catalog updates
 
-## How changes reach the site
+When a product changes, the commerce platform can tell the storefront to refresh its cached data. Shopify projects include this integration. For commercetools, select the **Catalog cache updates** add-on.
 
-When you change a product, your platform can tell the site to load it again. Shopify projects include this. With commercetools, choose the **Catalog cache updates** add-on.
-
-Search has its own copy of the products. Your search service updates it separately, so a change can take a little longer to appear in search.
+The search provider updates its index separately. Product pages and search results can reflect a change at different times.
 
 ## Next
 
-[Customers and companies](/docs/learn/customers) explains who can buy.
+[Customers and companies](/docs/learn/customers) explains how the purchasing model affects accounts, prices and orders.

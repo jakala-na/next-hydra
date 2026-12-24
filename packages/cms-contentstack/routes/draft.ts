@@ -32,7 +32,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     url.searchParams.delete("originalPathname");
     const destination = new URL(
       `${pathname}?${url.searchParams.toString()}`,
-      url
+      url.href
     );
     if (destination.origin === url.origin) {
       return NextResponse.redirect(destination);

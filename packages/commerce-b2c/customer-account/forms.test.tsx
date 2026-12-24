@@ -62,7 +62,7 @@ const readForm = (container: HTMLElement) => {
   const field = (name: string) => {
     const input = container.querySelector(`input[name="${name}"]`);
     if (!(input instanceof HTMLInputElement)) {
-      throw new Error(`Expected ${name}`);
+      throw new TypeError(`Expected ${name}`);
     }
     return input;
   };

@@ -2,9 +2,15 @@ import { stringifyDocument } from "@urql/core";
 import { describe, expect, it } from "vitest";
 
 import { pageQuery, referencesQuery } from "../lib/page-query";
-import { componentMap } from "./component-renderer";
+import { componentFragments, componentMap } from "./component-registry";
 
 describe("Contentful component registry", () => {
+  it("lists each adapter's fragment in registry order", () => {
+    expect(componentFragments).toEqual(
+      Object.values(componentMap).map((adapter) => adapter.fragment)
+    );
+  });
+
   it("includes each registered fragment in both page and embed lookups", () => {
     for (const [type, adapter] of Object.entries(componentMap)) {
       const [definition] = adapter.fragment.definitions;

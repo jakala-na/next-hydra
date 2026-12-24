@@ -1,27 +1,13 @@
 import { Announcement as AnnouncementView } from "@repo/design-system/components/cms/announcement";
 import type { Locale } from "@repo/i18n";
-import { gql } from "@urql/core";
 
 import { graphqlClient } from "../client";
+import { graphql } from "../graphql";
 import { cacheContent } from "../lib/cache-tags";
 import { getLivePreviewHash } from "../lib/live-preview";
 import { transformLocale } from "../lib/utils/transform-locale";
 
-type AnnouncementQuery = {
-  all_announcement?: {
-    items?:
-      | {
-          system?: { uid?: string | null } | null;
-          enabled?: boolean | null;
-          message?: string | null;
-          link_label?: string | null;
-          link_url?: string | null;
-        }[]
-      | null;
-  } | null;
-};
-
-const announcementQuery = gql`
+const announcementQuery = graphql(`
   query SiteAnnouncement($locale: String!) {
     all_announcement(locale: $locale, fallback_locale: true, limit: 1) {
       items {
@@ -35,13 +21,12 @@ const announcementQuery = gql`
       }
     }
   }
-`;
+`);
 
 async function loadAnnouncement(locale: Locale, livePreviewHash?: string) {
-  const result = await graphqlClient(livePreviewHash).query<AnnouncementQuery>(
-    announcementQuery,
-    { locale: transformLocale(locale) }
-  );
+  const result = await graphqlClient(livePreviewHash).query(announcementQuery, {
+    locale: transformLocale(locale),
+  });
   if (result.error) {
     throw result.error;
   }

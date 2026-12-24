@@ -1,8 +1,8 @@
 import { graphql } from "../graphql";
-import { FeaturedArticlesBlock } from "./blocks/featured-articles-fragment";
-import { HeroBlock } from "./blocks/hero-fragment";
-import { ProductCollectionBlock } from "./blocks/product-collection-fragment";
-import { RichText } from "./blocks/rich-text-fragment";
+import { ProductCollectionBlock } from "./blocks/dynamic-product-collection";
+import { FeaturedArticlesBlock } from "./blocks/featured-articles";
+import { HeroBlock } from "./blocks/hero";
+import { RichText } from "./blocks/rich-text";
 
 export const PageBlocks = graphql(
   `

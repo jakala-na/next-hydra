@@ -211,7 +211,7 @@ describe("dependency synchronization", () => {
             "pnpm_config_catalog",
             JSON.stringify({
               next: "16.3.1",
-              typescript: "npm:@typescript/typescript6@6.0.2",
+              typescript: "7.1.2",
             })
           );
           vi.stubEnv(

@@ -68,12 +68,13 @@ const keywordLabel = (
 ): string =>
   item.__exactQuery === true ? `Search for "${item.query}"` : item.query;
 
-const sectionHeading = (label: string, html: HTMLTemplate) => html`<h2
-  class="${styles.sectionHeading}"
-  data-autocomplete-section="${label}"
->
-  ${label}
-</h2>`;
+const sectionHeading = (label: string, html: HTMLTemplate) =>
+  html`<h2
+    class="${styles.sectionHeading}"
+    data-autocomplete-section="${label}"
+  >
+    ${label}
+  </h2>`;
 
 export function SearchAutocomplete({
   endpoint,
@@ -107,20 +108,23 @@ export function SearchAutocomplete({
         templates: {
           ...source.templates,
           header: ({ html }) => sectionHeading("Search results", html),
-          item: ({ html, item }) => html`<a
-            class="${styles.resultLink}"
-            data-autocomplete-result-section="Search results"
-            href="${autocompleteSearchHref(item.query, routes)}"
-          >
-            <span
-              class="${styles.resultIcon} ${fieldStyles.searchIcon}"
-              aria-hidden="true"
-            ></span>
-            <span class="${styles.resultBody}">
-              <span class="${styles.resultTitle}"> ${keywordLabel(item)} </span>
-              <span class="${styles.resultMeta}">Search all results</span>
-            </span>
-          </a>`,
+          item: ({ html, item }) =>
+            html`<a
+              class="${styles.resultLink}"
+              data-autocomplete-result-section="Search results"
+              href="${autocompleteSearchHref(item.query, routes)}"
+            >
+              <span
+                class="${styles.resultIcon} ${fieldStyles.searchIcon}"
+                aria-hidden="true"
+              ></span>
+              <span class="${styles.resultBody}">
+                <span class="${styles.resultTitle}">
+                  ${keywordLabel(item)}
+                </span>
+                <span class="${styles.resultMeta}">Search all results</span>
+              </span>
+            </a>`,
         },
       }),
     });

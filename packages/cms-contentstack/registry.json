@@ -62,7 +62,7 @@
             {
               "source": "packages/cms-contentstack/registry/templates/component-registry.template.ts",
               "target": "packages/cms-contentstack/components/component-registry.ts",
-              "slots": { "blocks": "members" }
+              "slots": { "blocks": "members", "fragments": "members" }
             },
             {
               "source": "packages/cms-contentstack/registry/templates/landing-page-query.template.ts",
@@ -79,9 +79,16 @@
               "order": 5
             },
             {
+              "target": "packages/cms-contentstack/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/hero-section",
+              "export": "HeroSectionBlock",
+              "order": 5
+            },
+            {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/hero-section-fragment",
+              "module": "../blocks/hero-section",
               "export": "HeroSectionBlock",
               "order": 0
             },
@@ -93,9 +100,16 @@
               "order": 10
             },
             {
+              "target": "packages/cms-contentstack/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/rich-text",
+              "export": "RichTextBlock",
+              "order": 10
+            },
+            {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/rich-text-fragment",
+              "module": "../blocks/rich-text",
               "export": "RichTextBlock",
               "order": 5
             }
@@ -300,18 +314,8 @@
           "type": "registry:file"
         },
         {
-          "path": "components/blocks/hero-section-fragment.ts",
-          "target": "~/packages/cms-contentstack/components/blocks/hero-section-fragment.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "components/blocks/hero-section.tsx",
           "target": "~/packages/cms-contentstack/components/blocks/hero-section.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/blocks/rich-text-fragment.ts",
-          "target": "~/packages/cms-contentstack/components/blocks/rich-text-fragment.ts",
           "type": "registry:file"
         },
         {
@@ -778,11 +782,25 @@
               "order": 0
             },
             {
+              "target": "packages/cms-contentstack/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/dynamic-product-collection",
+              "export": "ProductCollectionBlock",
+              "order": 0
+            },
+            {
               "target": "packages/cms-contentstack/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
-              "module": "../blocks/product-collection-fragment",
+              "module": "../blocks/dynamic-product-collection",
               "export": "ProductCollectionBlock",
               "order": 10
+            }
+          ],
+          "templates": [
+            {
+              "source": "packages/cms-contentstack/registry/templates/dynamic-product-collection.template.tsx",
+              "target": "packages/cms-contentstack/components/blocks/dynamic-product-collection.tsx",
+              "slots": { "category": "members" }
             }
           ]
         }
@@ -791,11 +809,6 @@
         {
           "path": "cli/provisioning/block-recipes.test.ts",
           "target": "~/packages/cms-contentstack/cli/provisioning/block-recipes.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "components/blocks/dynamic-product-collection.tsx",
-          "target": "~/packages/cms-contentstack/components/blocks/dynamic-product-collection.tsx",
           "type": "registry:file"
         },
         {
@@ -840,11 +853,6 @@
       "registryDependencies": ["cms-contentstack-commerce"],
       "files": [
         {
-          "path": "registry/shopify/product-collection-fragment.ts",
-          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "registry/shopify/product-collection.json",
           "target": "~/packages/cms-contentstack/recipe/recipes/product-collection.json",
           "type": "registry:file"
@@ -866,15 +874,21 @@
               "next-hydra/recipe/cms-contentstack-commerce"
             ]
           }
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/cms-contentstack/components/blocks/dynamic-product-collection.tsx",
+              "slot": "category",
+              "module": "../../lib/commerce-category",
+              "export": "decodeCommerceCategoryId",
+              "order": 0
+            }
+          ]
         }
       },
       "registryDependencies": ["cms-contentstack-commerce"],
       "files": [
-        {
-          "path": "components/blocks/product-collection-fragment.ts",
-          "target": "~/packages/cms-contentstack/components/blocks/product-collection-fragment.ts",
-          "type": "registry:file"
-        },
         {
           "path": "recipe/recipes/product-collection.json",
           "target": "~/packages/cms-contentstack/recipe/recipes/product-collection.json",
