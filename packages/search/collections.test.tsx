@@ -8,8 +8,32 @@ import { createCombinedSearchStateMapping } from "./combined-search-routing";
 import { getCombinedSearchServerState } from "./combined-search-server";
 import { contentCollection } from "./content-collection";
 import type { ContentSearchHit, SearchBatch, SearchProvider } from "./contract";
+import { toSearchResourceCardPresentation } from "./resource-card";
 
 describe("composed Search collections", () => {
+  it("displays publication dates in the reader’s locale and preserves editorial labels", () => {
+    const locale = routing.defaultLocale;
+    const display = (publishedAt: string) =>
+      toSearchResourceCardPresentation(
+        {
+          contentCard: {
+            id: "guide",
+            title: "Guide",
+            summary: "",
+            path: "/guide",
+            publishedAt,
+          },
+          objectID: "guide",
+        },
+        locale
+      ).publishedAt;
+    const label = display("2026-09-28T23:30:00-05:00");
+    expect(label).toBe(display("2026-09-29"));
+    expect(label).not.toBe(display("2026-09-28"));
+    expect(label).not.toBe("2026-09-29");
+    expect(display("Autumn edition")).toBe("Autumn edition");
+  });
+
   it.each(["/", "/guides/été"])(
     "passes the decoded CMS path %s to the supplied link builder",
     (path) => {
