@@ -1,5 +1,15 @@
 # create-next-hydra
 
+## 0.8.1
+
+### Patch Changes
+
+- dbdba59: The CLI now accepts `catalog:` for a patched dependency when the default pnpm catalog pins the exact version required by the patch.
+
+  Workspace composition now skips generated `.canvas/` directories and excludes them from Turbo task inputs. New projects also ignore `.canvas/` and `next-env.d.ts` in Git.
+
+- e13b356: Use TypeScript 7.1.2 when validating templates and transforming source during composition. The CLI now uses the native compiler for these steps and reports its diagnostics for invalid templates.
+
 ## 0.8.0
 
 ### Minor Changes
