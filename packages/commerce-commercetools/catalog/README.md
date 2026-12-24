@@ -4,6 +4,24 @@ Migrate SDK reads `commerce-data/demo/b2b.json` or `b2c.json`, validates the dom
 
 `@migrate-sdk/commercetools` applies and journals product, inventory, Product Selection, Store and Business Unit changes. Where the destination has no capability, the importer uses the platform SDK and records acknowledged writes in the same migration journal.
 
+## Add a demo Store to an existing catalog
+
+With the Commerce Data add-on installed, the Effect CLI reads the named workspace's storefront configuration and the native source Store. Use a private bootstrap environment with `CTP_*` project credentials. The command below contacts the project and prints a read-only plan. Append `--apply` to execute it, then rerun the plan to check for outstanding changes.
+
+```sh
+pnpm --filter cli cli --env-file "$PWD/.env.bootstrap.local" commerce data storefront \
+  --source-store default-store --store canada
+```
+
+The command adds missing project languages, countries and currencies. It shares the source Store's active Product Selections, distribution channel and warehouses. Existing incompatible target Stores stop the operation. It does not rotate API clients, replace stock or assign Business Units. Run this after importing the source catalog. The company Stores in the B2B assignment fixture are independent of the public storefront.
+
+Two optional flags populate the catalog. These write to the underlying shared project, so review their effects on all Stores using the same channels and products.
+
+- `--copy-locale en-CA=en-US --copy-locale fr-CA=fr-FR` fills missing names, slugs and descriptions on selected products and their categories and ancestors. Existing translations are preserved.
+- `--price-percent 135` fills missing base prices at 135% of the source minor units, rounded to cents. This is an illustrative demo ratio. It supports embedded and standalone base prices with two-decimal currencies. Recurring, customer-specific, country-specific and date-limited prices are excluded. Discounts are not copied.
+
+The optional catalog steps require published whole products in inclusive selections and refuse edits to products with staged changes. They check for a complete snapshot before writing (up to 500 members per selection, 500 categories and 500 matching channel prices). Native writes are individually committed. After an interruption, review the plan and retry to fill remaining gaps. Configure tax, shipping and checkout separately.
+
 ## Target setup
 
 Copy `.env.example` to `.env` in this directory. Existing shell environment values take precedence. Use a development project and a provisioning API client; the example uses `manage_project:PROJECT_KEY`. Keep these credentials separate from the storefront runtime client.

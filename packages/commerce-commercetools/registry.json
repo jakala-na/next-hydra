@@ -1335,6 +1335,16 @@
           "type": "registry:file"
         },
         {
+          "path": "provisioning/storefront.test.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/storefront.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "provisioning/storefront.ts",
+          "target": "~/packages/commerce-commercetools/provisioning/storefront.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "provisioning/tax-config.example.json",
           "target": "~/packages/commerce-commercetools/provisioning/tax-config.example.json",
           "type": "registry:file"
