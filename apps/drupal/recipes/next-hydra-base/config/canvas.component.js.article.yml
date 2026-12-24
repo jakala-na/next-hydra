@@ -11,7 +11,7 @@ dependencies:
     - file
     - media
     - media_library
-active_version: c41a1fa7b92a7383
+active_version: 8790398d81415727
 versioned_properties:
   active:
     settings:
@@ -66,6 +66,10 @@ versioned_properties:
       slot_definitions:
         body:
           title: Body
+          description: Rich text.
+        additionalContent:
+          title: Additional content
+          description: Optional components shown after the article body.
 label: Article
 id: js.article
 provider: null

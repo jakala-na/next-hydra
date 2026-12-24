@@ -3,9 +3,14 @@ import { SignIn as ClerkSignIn } from "@clerk/nextjs";
 export interface SignInProps {
   readonly fallbackRedirectUrl?: string;
   readonly path?: string;
+  readonly signUpUrl?: string;
 }
 
-export const SignIn = ({ fallbackRedirectUrl, path }: SignInProps) => (
+export const SignIn = ({
+  fallbackRedirectUrl,
+  path,
+  signUpUrl,
+}: SignInProps) => (
   <ClerkSignIn
     appearance={{
       elements: {
@@ -14,6 +19,7 @@ export const SignIn = ({ fallbackRedirectUrl, path }: SignInProps) => (
       },
     }}
     fallbackRedirectUrl={fallbackRedirectUrl}
+    signUpUrl={signUpUrl}
     {...(path ? { path, routing: "path" } : { routing: "hash" })}
   />
 );

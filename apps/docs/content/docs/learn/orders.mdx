@@ -1,0 +1,43 @@
+---
+title: Orders
+description: How customers find past orders and staff track payment and shipping.
+---
+
+An order keeps the items, quantities and prices from checkout, even if the catalog changes later.
+
+## Order history
+
+Signed-in customers can filter orders by date, order number and status at `/account/orders`.
+
+- **B2C** customers see their personal orders.
+- **B2B** buyers with [permission to read orders](/docs/learn/permissions) see orders for the active company, including orders placed by colleagues.
+
+## Order status
+
+An order tracks payment, fulfillment and cancellation separately. An order on [net terms](/docs/learn/checkout#net-terms), for example, can ship before payment is due.
+
+| Status       | What it tracks                 |
+| ------------ | ------------------------------ |
+| Payment      | Collection and refund of funds |
+| Fulfillment  | Packing and shipment of items  |
+| Cancellation | Whether the order was canceled |
+
+## Order workflows
+
+The **Order workflows** add-on sends order and shipping confirmations. It closes the order once the items have shipped and payment is complete.
+
+The workflow saves its progress so it can retry a failed step. You can add your own steps, such as sending the order to your company’s ERP system.
+
+If the workflow sends Shopify order notifications, disable the corresponding Shopify emails to prevent duplicates.
+
+## Fulfillment in Admin
+
+With the **Fulfillment in Admin** add-on for commercetools, staff can open `/fulfillment` in the Admin app to pack part of an order, record shipments and enter tracking numbers. Staff still book shipments and buy labels through the carrier.
+
+To connect the Admin app to the Fulfillment API in `apps/api`, configure the Admin token verifier on the API server. Set `FULFILLMENT_API_URL` in `apps/admin` to `https://api.example.com/api/admin/fulfillment`, replacing `api.example.com` with your API host.
+
+Grant staff `fulfillment.read` to view orders and `fulfillment.manage` to record changes.
+
+## Next
+
+Place a test order with [Shopify Plus](/docs/cookbook/shopify-store) or commercetools, either [as an individual](/docs/cookbook/b2c-store) or [on behalf of a company](/docs/cookbook/b2b-store).

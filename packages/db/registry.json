@@ -1,0 +1,137 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "name": "db",
+  "items": [
+    {
+      "name": "db",
+      "type": "registry:item",
+      "title": "Shared Effect Postgres database",
+      "meta": {
+        "nextHydra": { "id": "next-hydra/package/db", "kind": "package" },
+        "setup": {
+          "group": "database",
+          "title": "Database · Postgres",
+          "order": 35,
+          "steps": [
+            {
+              "id": "database.connection",
+              "title": "Configure the shared database",
+              "order": 0,
+              "detail": "Set the same server-only DATABASE_URL in applications using SQL persistence. DATABASE_POOL_SIZE defaults to 5 connections per runtime. For local development, copy packages/db/.env.example to packages/db/.env, then run pnpm --filter @repo/db postgres:up. DB commands load this private file; shell variables take precedence. The example uses local Docker Postgres. Keep credentials outside source control. See packages/db/README.md."
+            },
+            {
+              "id": "database.vercel",
+              "title": "Connect hosted Postgres on Vercel",
+              "order": 5,
+              "detail": "For Vercel, connect a hosted Postgres database such as Neon from the Vercel Marketplace, or use an existing Postgres host. Set the server-only DATABASE_URL in the target environment of each project or Services group that uses SQL. Use a pooled TLS URL for the apps and a direct TLS connection for migrations when the host provides one. Apply the installed migrations before the first deployment that uses the database. See packages/db/README.md."
+            },
+            {
+              "id": "database.migrations",
+              "title": "Apply installed feature migrations",
+              "order": 10,
+              "detail": "From the workspace root, run pnpm --filter @repo/db migrate against the target database before starting or deploying applications. Drizzle discovers package-qualified SQL folders in db/migrations and tracks them in its standard single migration history table. It loads packages/db/.env by default; shell/deployment values take precedence. Application env files can be selected explicitly using Node --env-file."
+            },
+            {
+              "id": "database.studio",
+              "title": "Inspect development records",
+              "order": 20,
+              "detail": "Optionally run pnpm --filter @repo/db studio after configuring packages/db/.env or DATABASE_URL in the environment. Open https://local.drizzle.studio to inspect installed database tables. Direct edits bypass application validation and workflows."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": ".env.example",
+          "target": "~/packages/db/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli.ts",
+          "target": "~/packages/db/cli.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "compose.yaml",
+          "target": "~/packages/db/compose.yaml",
+          "type": "registry:file"
+        },
+        {
+          "path": "drizzle.config.ts",
+          "target": "~/packages/db/drizzle.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "drizzle.studio.config.ts",
+          "target": "~/packages/db/drizzle.studio.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "generation.test.ts",
+          "target": "~/packages/db/generation.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "generation.ts",
+          "target": "~/packages/db/generation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "index.ts",
+          "target": "~/packages/db/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations.test.ts",
+          "target": "~/packages/db/migrations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations.ts",
+          "target": "~/packages/db/migrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "orm.ts",
+          "target": "~/packages/db/orm.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/db/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "pg-core.ts",
+          "target": "~/packages/db/pg-core.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/db/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "schemas.test.ts",
+          "target": "~/packages/db/schemas.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "schemas.ts",
+          "target": "~/packages/db/schemas.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/db/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/db/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

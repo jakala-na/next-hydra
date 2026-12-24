@@ -1,0 +1,49 @@
+{
+  "web": {
+    "orderHistory": {
+      "description": "Je aankopen en bezorgupdates.",
+      "detailDescription": "Gekochte artikelen, bedragen, levering en tracking.",
+      "account": "Account",
+      "date": "Datum",
+      "allStores": "Alle winkels",
+      "apply": "Toepassen",
+      "unattributed": "Niet vastgelegd",
+      "payment": "Betaling",
+      "fulfillment": "Afhandeling",
+      "cancellation": "Annulering",
+      "empty": "Nog geen bestellingen",
+      "emptyPage": "Nog geen overeenkomende bestellingen gevonden. Zoek verder.",
+      "nextPage": "Volgende pagina",
+      "firstPage": "Nieuwste bestellingen",
+      "back": "Terug naar bestellingen",
+      "discounts": "Kortingen",
+      "shipments": "Zendingen",
+      "orderNumberFilter": "Bestelnummer",
+      "purchaseOrderFilter": "Inkoopordernummer",
+      "dateFrom": "Vanaf",
+      "dateTo": "Tot en met",
+      "anyStatus": "Alle statussen",
+      "clearFilters": "Filters wissen",
+      "continueSearch": "Verder zoeken",
+      "emptyDescription": "Je bestellingen verschijnen hier na je eerste aankoop.",
+      "noMatches": "Geen overeenkomende bestellingen",
+      "noMatchesDescription": "Probeer een ander bestelnummer of pas je filters aan.",
+      "continueShopping": "Verder winkelen",
+      "search": "Zoeken",
+      "searchPlaceholder": "Voer bestelnummer in",
+      "filters": "Filters",
+      "statusLabel": "Status",
+      "viewOrder": "Bestelling bekijken",
+      "pagination": "Bestelpagina’s",
+      "retry": "Opnieuw proberen",
+      "historyLimit": "Bestellingen van de afgelopen {days, number} dagen worden getoond. Oudere bestellingen zijn hier niet beschikbaar.",
+      "emptyRecent": "Geen recente bestellingen",
+      "emptyRecentDescription": "Je hebt geen bestellingen in de beschikbare bestelgeschiedenis."
+    },
+    "customerArea": {
+      "navigation": {
+        "orders": "Bestellingen"
+      }
+    }
+  }
+}

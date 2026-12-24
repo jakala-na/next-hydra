@@ -1,6 +1,9 @@
-import type { CanvasComponentTreeElement } from "@drupal-canvas/headless";
-import { CanvasComponentTree as ReactCanvasComponentTree } from "@drupal-canvas/headless-react";
-import type { CanvasComponentRegistry } from "@drupal-canvas/headless-react";
+import type {
+  CanvasComponentTree as CanvasContent,
+  CanvasContext,
+} from "@drupal-canvas/headless";
+import { CanvasComponentTree as ServerCanvasComponentTree } from "@drupal-canvas/headless-react/server";
+import type { CanvasComponentRegistry } from "@drupal-canvas/headless-react/server";
 
 import generatedCanvasComponents from "../.canvas/components";
 import CanvasArticleCardNextAdapter from "../canvas-components/article-card/next";
@@ -14,17 +17,28 @@ const canvasComponents = {
 
 type CanvasComponentTreeProps = {
   components?: CanvasComponentRegistry;
-  tree: CanvasComponentTreeElement | null;
+  /** The routed page's context, for `usePageContext()` and `useSiteContext()`. */
+  context?: CanvasContext;
+  /** Whether Canvas editor boundaries and empty drop areas render. */
+  preview?: boolean;
+  tree: CanvasContent | null;
 };
 
 /**
  * Resolves the generated Canvas registry in the Server Component graph.
- * Individual registry entries can still opt into a client boundary.
+ * Individual registry entries can still opt into a client boundary; only the
+ * SDK's page-context and JSON:API providers are client components.
  */
 export const CanvasComponentTree = ({
   components,
+  context,
+  preview = false,
   tree,
-}: CanvasComponentTreeProps) => {
-  const props = { components: { ...canvasComponents, ...components }, tree };
-  return <ReactCanvasComponentTree {...props} />;
-};
+}: CanvasComponentTreeProps) => (
+  <ServerCanvasComponentTree
+    components={{ ...canvasComponents, ...components }}
+    context={context}
+    preview={preview}
+    tree={tree}
+  />
+);

@@ -1,0 +1,56 @@
+---
+title: Cart and checkout
+description: How the store calculates a cart total and takes payment.
+---
+
+The commerce platform keeps a cart for the active store and calculates discounts, taxes and totals. In B2B, the cart also belongs to a company. Switching companies loads that company’s cart.
+
+## Checkout options
+
+With **custom checkout**, you control the checkout steps in your Next.js application. With **hosted checkout**, the commerce platform supplies the checkout page or form.
+
+|  | Custom checkout | Hosted checkout |
+| --- | --- | --- |
+| Checkout steps | Defined in the storefront | Managed by the platform |
+| Payment methods | Stripe cards and eligible B2B payment terms | Configured in the platform |
+| Availability | commercetools B2C and B2B | Shopify B2C and B2B, commercetools B2C |
+
+## Hosted checkout
+
+With [Shopify Plus](/docs/cookbook/shopify-store), the storefront sends the customer to Shopify with their cart and sign-in details. Configure shipping and payment methods in Shopify Admin.
+
+For a B2C store on commercetools, you can embed the platform’s checkout form in the storefront. Use the Checkout application key, Sessions API permissions and payment connector from your [setup guide](/docs/operate/setup-guide).
+
+## Custom checkout steps
+
+With [custom checkout on commercetools](/docs/cookbook/b2c-store), the code in `packages/commerce-checkout` controls which steps a buyer can complete and when.
+
+1. The buyer enters a name and email address.
+2. The buyer selects a saved delivery address or enters a new one.
+3. The storefront displays shipping methods and prices for that address.
+4. The buyer selects an available payment method.
+5. The buyer reviews the details and places the order.
+
+The delivery address determines which shipping methods are available. If the buyer changes the address, checkout asks them to choose a shipping method again.
+
+### Taxes
+
+Custom checkout requires the commerce platform to calculate tax before payment. Configure tax rates for the delivery destinations the store serves.
+
+### Card payments
+
+Stripe first authorizes the payment, reserving the amount on the card. After the storefront creates the order, it asks Stripe to collect the money. This second step is called **capture**.
+
+If authorization fails, checkout stops before creating an order. If capture fails, the order exists with a failed payment. Check the payment status before shipping.
+
+### Net terms
+
+B2B custom checkout supports **net terms**, which let a company pay later. Checkout displays the remaining credit. If the order total exceeds the available credit, the buyer must pay by card.
+
+### Order recovery
+
+If a buyer loses their connection after submitting an order, custom checkout looks for that order when they reconnect. If the order went through, the buyer sees the confirmation.
+
+## Next
+
+[Orders](/docs/learn/orders) covers order history, payment status and fulfillment.

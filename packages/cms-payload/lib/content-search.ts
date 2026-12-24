@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { setTimeout as wait } from "node:timers/promises";
 
 import type { Locale } from "@repo/i18n";
-import { locales } from "@repo/i18n/config";
+import { defaultLocale, locales } from "@repo/i18n/config";
 import { createContentIndexer } from "@repo/search-algolia/content-indexer";
 import type { ContentIndexer } from "@repo/search/content-indexer";
 import type {
@@ -14,7 +14,7 @@ import type {
 import type { getCms } from "../client";
 import type { Page } from "../payload-types";
 import { imageProps } from "./media";
-import { contentPath } from "./paths";
+import { pagePath } from "./paths";
 
 type MutableContentSearchCard = {
   -readonly [K in keyof ContentSearchCard]: ContentSearchCard[K];
@@ -40,7 +40,7 @@ export function toContentSearchDocument(
     contentType: page.kind,
     id: String(page.id),
     // Search UI applies the audience locale exactly once.
-    path: contentPath(page.slug, "en-US"),
+    path: pagePath(page.slug),
     summary: page.summary ?? "",
     title: page.title,
   };
@@ -134,7 +134,7 @@ export async function readPublishedPages(
     collection: "pages",
     depth: 1,
     draft: false,
-    fallbackLocale: "en-US",
+    fallbackLocale: defaultLocale,
     limit: documentIds.length,
     locale,
     overrideAccess: false,

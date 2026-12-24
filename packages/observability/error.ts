@@ -1,4 +1,5 @@
 import { captureException as captureSentryException } from "@sentry/nextjs";
+import { z } from "zod";
 
 import { log } from "./log";
 
@@ -6,17 +7,11 @@ export const captureException = (error: unknown): void => {
   captureSentryException(error);
 };
 
-export const parseError = (error: unknown): string => {
-  let message = "An error occurred";
+const errorWithMessage = z.object({ message: z.string() });
 
-  if (error instanceof Error) {
-    ({ message } = error);
-  } else if (error !== null && typeof error === "object" && "message" in error) {
-    const { message: errorMessage } = error;
-    message = errorMessage as string;
-  } else {
-    message = String(error);
-  }
+export const parseError = (error: unknown): string => {
+  const parsed = errorWithMessage.safeParse(error);
+  const message = parsed.success ? parsed.data.message : String(error);
 
   try {
     captureException(error);

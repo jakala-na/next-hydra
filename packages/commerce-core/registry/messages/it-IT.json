@@ -1,0 +1,165 @@
+{
+  "web": {
+    "product": {
+      "addToCart": "Aggiungi al carrello",
+      "quoteRequest": "Richiedi un preventivo",
+      "priceStartsAt": "Prezzo a partire da {price}",
+      "errorLoadingProduct": "Errore nel caricamento del prodotto",
+      "inStock": "Disponibile",
+      "outOfStock": "Esaurito",
+      "currentlyOutOfStock": "Attualmente esaurito",
+      "unitsAvailable": "{count, plural, one {# unità disponibile} other {# unità disponibili}}",
+      "quantity": "Quantità",
+      "loading": "Caricamento...",
+      "selectedConfiguration": "Configurazione selezionata:",
+      "units": "{count, plural, one {unità} other {unità}}",
+      "outOfStockSuffix": "(Esaurito)",
+      "productHasNoVariants": "Il prodotto non ha varianti",
+      "viewDetails": "Visualizza dettagli",
+      "combinationUnavailable": "Questa combinazione non è disponibile"
+    },
+    "cart": {
+      "addedToCartAlert": "Aggiunto {quantity} {variantLabel} al carrello a {price} ciascuno.\nStato disponibilità: {stockStatus}",
+      "stockIn": "Disponibile",
+      "stockOut": "Esaurito",
+      "toast": {
+        "addedToCart": "Aggiunto al carrello",
+        "removedFromCart": "Rimosso dal carrello",
+        "updatedQuantity": "Quantità aggiornata",
+        "failedToAdd": "Impossibile aggiungere al carrello",
+        "failedToRemove": "Impossibile rimuovere l'elemento",
+        "failedToUpdate": "Impossibile aggiornare la quantità"
+      },
+      "title": "Carrello ({count})",
+      "empty": {
+        "heading": "Il tuo carrello è vuoto",
+        "description": "Aggiungi della macchina pesante per iniziare",
+        "actions": {
+          "browseProducts": "Sfoglia Prodotti"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Subtotale"
+        },
+        "shipping": {
+          "label": "Spedizione",
+          "description": "Calcolato al momento del pagamento"
+        },
+        "total": {
+          "label": "Totale",
+          "estimated": "Totale stimato"
+        },
+        "taxesAndShippingNotice": "Il totale viene confermato al pagamento.",
+        "tax": {
+          "label": "Imposte",
+          "included": "Imposte (incluse)",
+          "unknown": "Calcolate al pagamento",
+          "estimated": "Stima"
+        }
+      },
+      "actions": {
+        "checkout": "Procedi al pagamento",
+        "continueShopping": "Continua a fare acquisti",
+        "viewCart": "Vedi carrello"
+      },
+      "pageTitle": "Carrello",
+      "promotions": {
+        "code": "Codice sconto",
+        "apply": "Applica",
+        "remove": "Rimuovi {code}",
+        "removeButton": "Rimuovi",
+        "inapplicable": "Questo codice non si applica al carrello attuale.",
+        "failed": "Impossibile aggiornare il codice. Riprova.",
+        "discount": "Sconto"
+      }
+    },
+    "orderHistory": {
+      "title": "Ordini",
+      "order": "Ordine",
+      "store": "Negozio",
+      "delivery": "Consegna",
+      "total": "Totale",
+      "accessDenied": "Non hai accesso a questa cronologia. Accedi o seleziona un’azienda autorizzata.",
+      "configuration": "La cronologia degli ordini non è temporaneamente disponibile. Riprova più tardi.",
+      "invalidCursor": "Questa pagina non è più disponibile. Torna ai tuoi ordini recenti.",
+      "unavailable": "Impossibile caricare gli ordini. Riprova.",
+      "purchaseOrder": "Riferimento d’acquisto",
+      "items": "Articoli acquistati",
+      "sku": "SKU",
+      "quantity": "Quantità ordinata",
+      "quantityShort": "Qtà",
+      "currentQuantity": "Quantità attuale",
+      "each": "ciascuno",
+      "subtotal": "Subtotale",
+      "shipping": "Spedizione",
+      "tax": "Imposte",
+      "adjustments": "Rettifiche",
+      "discountsApplied": "Sconti già applicati",
+      "taxIncluded": "Imposte incluse",
+      "refunded": "Rimborsato",
+      "outstanding": "Importo residuo",
+      "shippingAddress": "Indirizzo di consegna",
+      "billingAddress": "Indirizzo di fatturazione",
+      "tracking": "Tracciamento",
+      "track": "Traccia la spedizione",
+      "status": {
+        "notCancelled": "Non annullato",
+        "cancelled": "Annullato",
+        "unknown": "Sconosciuto",
+        "notRequired": "Non necessario",
+        "pending": "In attesa",
+        "ready": "Pronto",
+        "inTransit": "In transito",
+        "partiallyDelivered": "Consegnato parzialmente",
+        "delivered": "Consegnato",
+        "delayed": "In ritardo",
+        "backordered": "In riassortimento",
+        "failed": "Non riuscito",
+        "unfulfilled": "Non evaso",
+        "inProgress": "In corso",
+        "partiallyFulfilled": "Evaso parzialmente",
+        "fulfilled": "Evaso",
+        "onHold": "Sospeso",
+        "scheduled": "Programmato",
+        "balanceDue": "Saldo dovuto",
+        "authorized": "Autorizzato",
+        "partiallyPaid": "Pagato parzialmente",
+        "paid": "Pagato",
+        "partiallyRefunded": "Rimborsato parzialmente",
+        "refunded": "Rimborsato",
+        "creditOwed": "Credito dovuto",
+        "voided": "Revocato",
+        "expired": "Scaduto"
+      },
+      "invalidFilter": "Controlla i filtri e l’intervallo di date, poi riprova.",
+      "statusUnavailable": "Stato non disponibile",
+      "errorTitle": "Impossibile caricare i tuoi ordini"
+    },
+    "categories": {
+      "title": "Categorie",
+      "description": "Esplora i prodotti per categoria.",
+      "empty": "Nessuna categoria ancora disponibile.",
+      "allCategories": "Tutte le categorie"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Gestione account",
+        "addresses": "Indirizzi",
+        "comingSoon": "Prossimamente",
+        "overview": "Panoramica"
+      },
+      "overview": {
+        "account": "Il mio account",
+        "title": "Panoramica",
+        "description": "Il tuo account e i tuoi acquisti.",
+        "details": "I tuoi dati"
+      }
+    },
+    "navigation": {
+      "home": "Home",
+      "products": "Prodotti",
+      "categoryFallback": "Categoria"
+    }
+  }
+}

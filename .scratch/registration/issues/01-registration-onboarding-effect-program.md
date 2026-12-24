@@ -1,5 +1,7 @@
 # Build the registration onboarding Effect program
 
+Status: superseded
+
 ## Parent
 
 `.scratch/registration/PRD.md`

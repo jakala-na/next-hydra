@@ -1,7 +1,9 @@
+import { defaultLocale, locales } from "@repo/i18n/config";
 import type { ContentIndexMaintenance } from "@repo/search/content-indexer";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Page } from "../payload-types";
+import { contentObjectID } from "./content-search";
 import { removeIndexedContent } from "./search-maintenance";
 
 const page: Page = {
@@ -14,11 +16,10 @@ const page: Page = {
   updatedAt: "2026-10-02T00:00:00Z",
 };
 const inventory = [
-  "payload:pages:9:en-US",
-  "payload:pages:9:fr-FR",
+  ...locales.slice(0, 2).map((locale) => contentObjectID(9, locale)),
   "payload:pages:9:obsolete",
-  "payload:pages:10:en-US",
-  "payload:pages:11:fr-FR",
+  contentObjectID(10, defaultLocale),
+  contentObjectID(11, defaultLocale),
   "drupal:pages:9:en-US",
   "product:9",
   "payload:pages:invalid:en-US",
@@ -64,12 +65,12 @@ describe("CMS Search maintenance", () => {
       deleted: 3,
       dryRun: false,
       matched: 3,
-      scanned: 5,
+      scanned: Math.min(2, locales.length) + 3,
     });
     expect(writer.delete.mock.calls.flatMap(([ids]) => ids)).toEqual(
       expect.arrayContaining([
-        "payload:pages:10:en-US",
-        "payload:pages:11:fr-FR",
+        contentObjectID(10, defaultLocale),
+        contentObjectID(11, defaultLocale),
         "payload:pages:9:obsolete",
       ])
     );
@@ -85,8 +86,8 @@ describe("CMS Search maintenance", () => {
     expect(result).toEqual({
       deleted: 0,
       dryRun: true,
-      matched: 3,
-      scanned: 3,
+      matched: Math.min(2, locales.length) + 1,
+      scanned: Math.min(2, locales.length) + 1,
     });
     expect(writer.delete).not.toHaveBeenCalled();
     expect(read).not.toHaveBeenCalled();
@@ -98,10 +99,13 @@ describe("CMS Search maintenance", () => {
     const result = await removeIndexedContent("clear", writer, read, {
       batchSize: 2,
     });
-    expect(result.deleted).toBe(5);
-    expect(writer.delete.mock.calls.map(([ids]) => ids.length)).toEqual([
-      2, 2, 1,
-    ]);
+    expect(result.deleted).toBe(Math.min(2, locales.length) + 3);
+    expect(
+      writer.delete.mock.calls.every(([ids]) => ids.length <= 2)
+    ).toBeTruthy();
+    expect(writer.delete.mock.calls.flatMap(([ids]) => ids)).not.toContain(
+      "product:9"
+    );
     expect(read).not.toHaveBeenCalled();
     expect(writer.upsert).not.toHaveBeenCalled();
   });

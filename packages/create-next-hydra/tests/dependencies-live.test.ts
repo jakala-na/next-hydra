@@ -11,7 +11,7 @@ import {
   PlatformError,
   Ref,
 } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { describe } from "vitest";
 
 import { Composition } from "../src/composition.ts";

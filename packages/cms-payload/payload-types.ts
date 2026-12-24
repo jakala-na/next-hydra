@@ -7,6 +7,83 @@
  */
 
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "UploadTransforms".
+ */
+export type UploadTransforms = {
+  /**
+   * Time range on the original, in milliseconds. Start inclusive, end exclusive.
+   */
+  clip?: {
+    endMs: number;
+    startMs: number;
+  };
+  /**
+   * Rectangle in original-file pixels, applied before resize and encoding.
+   */
+  crop?: {
+    height: number;
+    width: number;
+    x: number;
+    y: number;
+  };
+  /**
+   * Encoding settings for the output format. Does not select the format.
+   */
+  encoding?: {
+    [k: string]: unknown;
+  };
+  /**
+   * Mirror the image on one or both axes.
+   */
+  flip?: {
+    horizontal?: boolean;
+    vertical?: boolean;
+  };
+  /**
+   * Preferred point as percentages of the original, from 0 to 100.
+   */
+  focalPoint?: {
+    x: number;
+    y: number;
+  };
+  /**
+   * Keep or remove metadata embedded in the output file.
+   */
+  metadataPolicy?: {
+    mode: "preserve" | "strip";
+  };
+  /**
+   * One-based, inclusive page range on the original document.
+   */
+  pageRange?: {
+    endPage: number;
+    startPage: number;
+  };
+  /**
+   * Video frame to use as the poster, in milliseconds on the original.
+   */
+  posterFrame?: {
+    timestampMs: number;
+  };
+  /**
+   * Target size for visual media.
+   */
+  resize?: {
+    fit?: "contain" | "cover" | "fill" | "inside" | "outside";
+    height?: number;
+    width?: number;
+    withoutEnlargement?: boolean;
+  };
+  /**
+   * Clockwise rotation in degrees.
+   */
+  rotate?: {
+    angle: number;
+  };
+  [k: string]: unknown;
+} | null;
+/**
  * Supported timezones in IANA format.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -62,16 +139,16 @@ export type SupportedTimezones =
   | "Pacific/Fiji";
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "LexicalNodes_180C92DA".
+ * via the `definition` "LexicalNodes_A61051A9".
  */
-export type LexicalNodes_180C92DA =
+export type LexicalNodes_A61051A9 =
   | SerializedTextNode
   | SerializedTabNode
   | SerializedLineBreakNode
-  | SerializedParagraphNode<LexicalNodes_180C92DA>
+  | SerializedParagraphNode<LexicalNodes_A61051A9>
   | SerializedHorizontalRuleNode
   | SerializedUploadNode<"media">
-  | SerializedQuoteNode<LexicalNodes_180C92DA>
+  | SerializedQuoteNode<LexicalNodes_A61051A9>
   | SerializedRelationshipNode<
       | "users"
       | "pages"
@@ -80,14 +157,15 @@ export type LexicalNodes_180C92DA =
       | "cache-events"
       | "payload-kv"
       | "payload-locked-documents"
+      | "payload-upload-sessions"
       | "payload-preferences"
       | "payload-migrations"
     >
-  | SerializedAutoLinkNode<LexicalNodes_180C92DA, LexicalLinkFields>
-  | SerializedLinkNode<LexicalNodes_180C92DA, LexicalLinkFields>
-  | SerializedListNode<LexicalNodes_180C92DA>
-  | SerializedListItemNode<LexicalNodes_180C92DA>
-  | SerializedHeadingNode<LexicalNodes_180C92DA>;
+  | SerializedAutoLinkNode<LexicalNodes_A61051A9, LexicalLinkFields>
+  | SerializedLinkNode<LexicalNodes_A61051A9, LexicalLinkFields>
+  | SerializedListNode<LexicalNodes_A61051A9>
+  | SerializedListItemNode<LexicalNodes_A61051A9>
+  | SerializedHeadingNode<LexicalNodes_A61051A9>;
 /**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "LexicalNodes_3DE324E4".
@@ -115,6 +193,7 @@ export interface Config {
     "cache-events": CacheEvent;
     "payload-kv": PayloadKv;
     "payload-locked-documents": PayloadLockedDocument;
+    "payload-upload-sessions": PayloadUploadSession;
     "payload-preferences": PayloadPreference;
     "payload-migrations": PayloadMigration;
     "payload-llm-instructions": PayloadLlmInstruction;
@@ -131,6 +210,9 @@ export interface Config {
     "payload-locked-documents":
       | PayloadLockedDocumentsSelect<false>
       | PayloadLockedDocumentsSelect<true>;
+    "payload-upload-sessions":
+      | PayloadUploadSessionsSelect<false>
+      | PayloadUploadSessionsSelect<true>;
     "payload-preferences":
       | PayloadPreferencesSelect<false>
       | PayloadPreferencesSelect<true>;
@@ -145,40 +227,12 @@ export interface Config {
     defaultIDType: number;
   };
   fallbackLocale:
-    | ("false" | "none" | "null")
     | false
-    | null
-    | (
-        | "en-US"
-        | "en-GB"
-        | "es-ES"
-        | "fr-FR"
-        | "de-DE"
-        | "it-IT"
-        | "pt-PT"
-        | "nl-NL"
-      )
-    | (
-        | "en-US"
-        | "en-GB"
-        | "es-ES"
-        | "fr-FR"
-        | "de-DE"
-        | "it-IT"
-        | "pt-PT"
-        | "nl-NL"
-      )[];
+    | import("@repo/i18n").Locale
+    | import("@repo/i18n").Locale[];
   globals: {};
   globalsSelect: {};
-  locale:
-    | "en-US"
-    | "en-GB"
-    | "es-ES"
-    | "fr-FR"
-    | "de-DE"
-    | "it-IT"
-    | "pt-PT"
-    | "nl-NL";
+  locale: import("@repo/i18n").Locale;
   widgets: {
     welcome: WelcomeWidget;
     collections: CollectionsWidget;
@@ -232,6 +286,13 @@ export interface User {
         id: string;
         createdAt?: string | null;
         expiresAt: string;
+        refreshCount?: number | null;
+        refreshedAt?: string | null;
+        label?: string | null;
+        type?: string | null;
+        metadata?: {
+          [k: string]: unknown;
+        } | null;
       }[]
     | null;
   password?: string | null;
@@ -255,6 +316,8 @@ export interface Media {
   filesize?: number | null;
   width?: number | null;
   height?: number | null;
+  _stored?: boolean | null;
+  _transforms?: UploadTransforms;
   original?: {
     filename?: string | null;
     url?: string | null;
@@ -264,6 +327,7 @@ export interface Media {
     height?: number | null;
     prefix?: string | null;
     _objectKey?: string | null;
+    _stored?: boolean | null;
   };
   focalX?: number | null;
   focalY?: number | null;
@@ -277,6 +341,7 @@ export interface Media {
       filename?: string | null;
       prefix?: string | null;
       _objectKey?: string | null;
+      _stored?: boolean | null;
     };
   };
 }
@@ -292,7 +357,7 @@ export interface Page {
   slug: string;
   kind: "landing" | "article";
   summary?: string | null;
-  body?: LexicalRichText<LexicalNodes_180C92DA> | null;
+  body?: LexicalRichText<LexicalNodes_A61051A9> | null;
   image?: (number | null) | Media;
   publishedAt?: string | null;
   seo?: {
@@ -337,7 +402,7 @@ export interface Hero {
  * via the `definition` "RichText".
  */
 export interface RichText {
-  content: LexicalRichText<LexicalNodes_180C92DA>;
+  content: LexicalRichText<LexicalNodes_A61051A9>;
   id?: string | null;
   blockName?: string | null;
   blockType: "richText";
@@ -388,6 +453,15 @@ export interface ProductCollection {
 export interface SiteSetting {
   id: number;
   name: string;
+  brandName: string;
+  footerDescription?: string | null;
+  footerItems?:
+    | {
+        title: string;
+        href: string;
+        id?: string | null;
+      }[]
+    | null;
   navigation?:
     | {
         title: string;
@@ -430,6 +504,15 @@ export interface SearchEvent {
 export interface CacheEvent {
   id: number;
   tag: string;
+  paths?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -486,6 +569,80 @@ export interface PayloadLockedDocument {
     relationTo: "users";
     value: number | User;
   };
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-upload-sessions".
+ */
+export interface PayloadUploadSession {
+  id: number;
+  status: "pending" | "active" | "completed" | "failed" | "cancelled";
+  ownerCollection: string;
+  ownerID: string;
+  collectionSlug: string;
+  operation: "create" | "update";
+  targetID?: string | null;
+  reservedFilename?: string | null;
+  reservationKey: string;
+  file:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  storage:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  transfer:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  error?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  intent?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  cancelReason?: ("user" | "expired") | null;
+  documentID?: string | null;
+  expiresAt: string;
+  lastActivityAt: string;
+  finalizingUntil?: string | null;
+  fileReferencesValidUntil?: string | null;
+  storageCompletedAt?: string | null;
+  completedAt?: string | null;
+  cancelledAt?: string | null;
+  cleanupCompletedAt?: string | null;
+  stagingCleanupDueAt?: string | null;
+  stagingCleanupAttempts?: number | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -567,6 +724,11 @@ export interface UsersSelect<T extends boolean = true> {
         id?: T;
         createdAt?: T;
         expiresAt?: T;
+        refreshCount?: T;
+        refreshedAt?: T;
+        label?: T;
+        type?: T;
+        metadata?: T;
       };
 }
 /**
@@ -586,6 +748,8 @@ export interface MediaSelect<T extends boolean = true> {
   filesize?: T;
   width?: T;
   height?: T;
+  _stored?: T;
+  _transforms?: T;
   original?:
     | T
     | {
@@ -597,6 +761,7 @@ export interface MediaSelect<T extends boolean = true> {
         height?: T;
         prefix?: T;
         _objectKey?: T;
+        _stored?: T;
       };
   focalX?: T;
   focalY?: T;
@@ -614,6 +779,7 @@ export interface MediaSelect<T extends boolean = true> {
               filename?: T;
               prefix?: T;
               _objectKey?: T;
+              _stored?: T;
             };
       };
 }
@@ -700,6 +866,15 @@ export interface PagesSelect<T extends boolean = true> {
  */
 export interface SiteSettingsSelect<T extends boolean = true> {
   name?: T;
+  brandName?: T;
+  footerDescription?: T;
+  footerItems?:
+    | T
+    | {
+        title?: T;
+        href?: T;
+        id?: T;
+      };
   navigation?:
     | T
     | {
@@ -742,6 +917,7 @@ export interface SearchEventsSelect<T extends boolean = true> {
  */
 export interface CacheEventsSelect<T extends boolean = true> {
   tag?: T;
+  paths?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -761,6 +937,39 @@ export interface PayloadLockedDocumentsSelect<T extends boolean = true> {
   document?: T;
   globalSlug?: T;
   user?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payload-upload-sessions_select".
+ */
+export interface PayloadUploadSessionsSelect<T extends boolean = true> {
+  status?: T;
+  ownerCollection?: T;
+  ownerID?: T;
+  collectionSlug?: T;
+  operation?: T;
+  targetID?: T;
+  reservedFilename?: T;
+  reservationKey?: T;
+  file?: T;
+  storage?: T;
+  transfer?: T;
+  error?: T;
+  intent?: T;
+  cancelReason?: T;
+  documentID?: T;
+  expiresAt?: T;
+  lastActivityAt?: T;
+  finalizingUntil?: T;
+  fileReferencesValidUntil?: T;
+  storageCompletedAt?: T;
+  completedAt?: T;
+  cancelledAt?: T;
+  cleanupCompletedAt?: T;
+  stagingCleanupDueAt?: T;
+  stagingCleanupAttempts?: T;
   updatedAt?: T;
   createdAt?: T;
 }

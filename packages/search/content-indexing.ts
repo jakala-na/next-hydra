@@ -6,3 +6,10 @@ export type ContentIndexingOperation =
   | "upsert"
   | "delete"
   | "clear";
+
+export interface ContentReindexOptions {
+  readonly dryRun: boolean;
+  readonly entry?: string;
+  readonly locales?: readonly string[];
+  readonly type?: string;
+}

@@ -1,5 +1,5 @@
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
-import { minorAmountFromDecimal } from "@repo/commerce/e2e/checkout-expectations";
+import { minorAmountFromDecimal } from "@repo/commerce-core/e2e/checkout-expectations";
 import {
   CreditProfile,
   DEFAULT_ACCOUNT_CREDIT_STORE_CONTAINER,

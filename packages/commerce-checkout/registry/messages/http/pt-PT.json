@@ -1,0 +1,9 @@
+{
+  "web": {
+    "checkout": {
+      "errors": {
+        "badRequest": "O pedido de checkout não é válido."
+      }
+    }
+  }
+}

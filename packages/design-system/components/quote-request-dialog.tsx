@@ -42,7 +42,7 @@ export function QuoteRequestDialog({
 }: QuoteRequestDialogProps) {
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = (e: React.SyntheticEvent) => {
     e.preventDefault();
     // In real app, this would send data to API
     setSubmitted(true);

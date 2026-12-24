@@ -1,0 +1,91 @@
+---
+title: Customize the homepage hero
+description: Change the heading size on desktop and mobile.
+---
+
+The design system controls the heading size on every page that uses the hero. Editors control the text in the CMS.
+
+## Check the heading at different widths [#give-the-design-some-real-copy]
+
+Use the site from [Getting started](/docs/getting-started). In your CMS, copy the existing heading so you can restore it later.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+Open the homepage and follow its **Hero** reference. Enter a longer **Title** and publish the hero entry.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+Open the **Home** landing page. Change the **Title** in the hero section and publish the page to the environment the site reads.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+From the project root, run `(cd apps/drupal && ddev drush uli)`. Open the sign-in link, go to **Content** and edit the homepage landing page. Enter a longer heading in the hero paragraph and publish the page.
+
+</Tab>
+</Tabs>
+
+Check how the heading wraps on desktop and mobile. If the old heading remains, check [how publishing works](/docs/learn/content#publishing).
+
+## Find the heading prop [#find-the-component-that-draws-the-headline]
+
+The CMS block passes the heading to `HeroSection` as `title`.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+In `packages/cms-contentful/components/blocks/hero.tsx`, `HeroBlock` selects `title` from the linked entry. The view in `hero-view.tsx` passes it to the design system.
+
+```tsx
+title={data.title ?? ""}
+```
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+In `packages/cms-contentstack/components/blocks/hero-section.tsx`, `HeroSectionBlock` selects `title` from the `hero_section` modular block.
+
+```tsx
+title={data.title ?? ""}
+```
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+The starter homepage uses Drupal Paragraphs. In `packages/cms-drupal/components/blocks/hero-section.tsx`, the fragment aliases `heading` as `heroHeading`.
+
+```graphql
+heroHeading: heading
+```
+
+```tsx
+title={data.heroHeading}
+```
+
+</Tab>
+</Tabs>
+
+## Adjust the font size [#try-a-smaller-heading]
+
+In `packages/design-system/components/cms/blocks/hero-section.tsx`, change the heading size from `text-5xl` to `text-4xl` and from `lg:text-7xl` to `lg:text-6xl`. Keep the live preview props on the heading.
+
+```tsx
+<h1
+  className="text-balance font-bold text-4xl tracking-tight lg:text-6xl"
+  {...livePreviewProps?.title}
+>
+  {title}
+</h1>
+```
+
+Compare the line breaks at both widths. Restore the original heading in your CMS and check it again.
+
+To let editors choose the size for each hero, add a size field to the [CMS block](/docs/learn/content#blocks) and map it to a component prop.
+
+## Check your work
+
+Run `pnpm typecheck` from the project root. If you also changed the content model, [regenerate the types](/docs/operate/local-development#after-you-change-content-types) first.
+
+See [Adding a component](/docs/learn/add-component) to create your own block.

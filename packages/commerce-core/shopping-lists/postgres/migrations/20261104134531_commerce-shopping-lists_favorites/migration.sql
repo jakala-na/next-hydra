@@ -1,0 +1,4 @@
+ALTER TABLE "commerce_shopping_lists" ADD COLUMN "purpose" text DEFAULT 'shopping' NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "commerce_shopping_list_favorites_owner_idx" ON "commerce_shopping_lists" ("store_key","customer_id",coalesce("business_unit_id", '')) WHERE "purpose" = 'favorites';--> statement-breakpoint
+ALTER TABLE "commerce_shopping_lists" ADD CONSTRAINT "commerce_shopping_list_purpose_check" CHECK ("purpose" in ('shopping', 'favorites'));--> statement-breakpoint
+ALTER TABLE "commerce_shopping_lists" ADD CONSTRAINT "commerce_shopping_list_favorites_customer_check" CHECK ("purpose" <> 'favorites' or "customer_id" is not null);

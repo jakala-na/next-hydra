@@ -1,0 +1,11 @@
+{
+  "web": {
+    "header": {
+      "account": "Klantenzone",
+      "signUp": "Aanmelden",
+      "signIn": "Aanmelden",
+      "signOut": "Afmelden",
+      "user": "Gebruiker"
+    }
+  }
+}

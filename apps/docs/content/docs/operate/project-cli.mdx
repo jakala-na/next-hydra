@@ -1,0 +1,55 @@
+---
+title: Project CLI
+description: Manage the services in an existing project.
+---
+
+The CLI in `apps/cli` includes commands for the services in your project. List them from the project root.
+
+```bash
+pnpm --filter cli cli --help
+```
+
+`--filter cli` selects the workspace package named `cli`. The second `cli` runs its script.
+
+To create a new project or reopen its setup guide, use [`create-next-hydra`](/docs/operate/create-next-hydra).
+
+## Commands
+
+| Command | Purpose | Availability |
+| --- | --- | --- |
+| `cms provision` | Sets up the CMS for the project | Any CMS |
+| `cms generate` | Refreshes the GraphQL schema and generated types | Any CMS |
+| `cms migrate` | Applies content model changes | Contentful or Contentstack |
+| `cms preview` | Prints the preview URL template for Contentful or configures Contentstack preview URLs | Contentful or Contentstack |
+| `cms webhooks` | Previews webhook changes and applies them with `--apply` | Contentful |
+| `cms data` | Checks and imports pages from JSON files | Any CMS |
+| `commerce project provision` | Sets up the commerce platform | Any commerce provider |
+| `commerce data setup` | Imports products and customers | Demo catalog and data import add-on |
+| `auth provision` | Registers the sign-in provider’s webhook | Sign-in provider |
+| `auth claims provision` | Configures customer session claims | Sign-in provider |
+| `payments provision` | Sets up card payments in a Stripe test account | Custom checkout |
+| `search provision` | Creates the search indexes and keys | A search provider |
+| `search reindex` | [Indexes published articles and landing pages](/docs/learn/search#index-contentful-articles-and-landing-pages) without republishing them | Contentful with Algolia |
+
+Add `--help` to a command to list its options and subcommands.
+
+## Credential files [#use-keys-from-a-file]
+
+The CLI reads `apps/cli/.env` by default. Pass `--env-file` to use another file. Values in that file take precedence over shell variables. Each command checks only the settings it needs.
+
+Paths are relative to `apps/cli`. Use `$PWD` for files at the project root. To regenerate the GraphQL types from your CMS, use the web app’s settings.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/apps/web/.env.local" cms generate
+```
+
+## Saving credentials [#save-the-result]
+
+Check `--help` to see where a command can save the credentials it creates.
+
+- `--output <file>` writes credentials to a new file. Choose a path that doesn’t already exist.
+- `--store vercel` writes credentials to linked Vercel projects. Select the deployment environment with `--environment`. Existing values are preserved unless you pass `--overwrite`.
+
+## Add your own command
+
+Export a command factory from the package that implements the feature. In `apps/cli/src/program.ts`, call it with `configProvider` and add the result to `Command.withSubcommands` alongside the other [Effect CLI](https://effect.website) commands.

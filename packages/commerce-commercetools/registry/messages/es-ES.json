@@ -1,0 +1,19 @@
+{
+  "web": {
+    "checkout": {
+      "title": "Finalizar compra",
+      "start": "Continuar con la compra",
+      "starting": "Cargando…",
+      "startFailed": "No se pudo iniciar la compra. Actualiza la página y revisa el carrito y tu cuenta.",
+      "sessionOutcomeUnknown": "No se pudo confirmar la sesión. Actualiza esta página antes de iniciar otra sesión.",
+      "checkoutFailed": "No se pudo continuar con el pago. Actualiza esta página para reanudar el mismo proceso.",
+      "orderReceived": "Pedido recibido",
+      "orderNumber": "Pedido {number}",
+      "confirmed": "Pago confirmado.",
+      "pending": "La confirmación del pago está pendiente. Actualiza esta página para comprobarlo.",
+      "failed": "El pago ha fallado. Contacta con atención al cliente sobre este pedido.",
+      "refresh": "Actualizar compra",
+      "returnFailed": "No se pudo reanudar el regreso del pago. Contacta con soporte antes de iniciar otro pago."
+    }
+  }
+}

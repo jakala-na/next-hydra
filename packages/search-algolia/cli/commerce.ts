@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 
-import { storeConfiguration } from "@repo/commerce/store";
+import { storeConfiguration } from "@repo/commerce-core/store";
 import { Config, ConfigProvider, Effect } from "effect";
 
 import type { AlgoliaIndexGraph } from "../index-graph";
@@ -38,12 +38,6 @@ export const createCommerceSearch = <E>(source: {
       try: async () => {
         await Promise.all([
           generateAlgoliaCommercetoolsProductTypes({
-            currencies: [
-              ...new Set(storeConfiguration.map(({ currency }) => currency)),
-            ],
-            locales: [
-              ...new Set(storeConfiguration.map(({ locale }) => locale)),
-            ],
             outputFile: GENERATED_CONNECTOR_PRODUCT_FILE,
             schemaDirectory: source.productTypeSchemaDirectory,
           }),

@@ -1,10 +1,10 @@
 import "server-only";
-import { RegistrationId } from "@repo/registration";
-import type { ApproveRegistrationInput } from "@repo/registration/components/admin/registration-view-models";
-import { RegistrationDecisionRequest } from "@repo/registration/http/registration-api";
-import { registrationDecisionOutcomeUnknown } from "@repo/registration/public-errors";
-import type { RegistrationDecisionPublicError } from "@repo/registration/public-errors";
-import { Effect } from "effect";
+import { RegistrationId } from "@repo/company-registration";
+import type { ApproveRegistrationInput } from "@repo/company-registration/components/admin/registration-view-models";
+import { RegistrationDecisionRequest } from "@repo/company-registration/http/registration-api";
+import { registrationDecisionOutcomeUnknown } from "@repo/company-registration/public-errors";
+import type { RegistrationDecisionPublicError } from "@repo/company-registration/public-errors";
+import { Effect, Schema } from "effect";
 
 import type { RegistrationHttpApiClient } from "./registration-rest-client";
 import {
@@ -36,16 +36,20 @@ export const decideAdminRegistrationWithClient = Effect.fn(
     readonly decision: "approved" | "rejected";
   }
 ) {
-  const decisionPayload =
-    input.reason !== undefined && input.reason !== ""
-      ? { reason: input.reason }
-      : {};
+  const decisionPayload = {
+    ...(input.reason ? { reason: input.reason } : {}),
+    ...(input.decision === "approved" && input.purchasingPolicyKey !== undefined
+      ? { purchasingPolicyKey: input.purchasingPolicyKey }
+      : {}),
+  };
 
   const request = {
     params: {
       registrationId: RegistrationId.make(input.registrationId),
     },
-    payload: new RegistrationDecisionRequest(decisionPayload),
+    payload: yield* Schema.decodeEffect(RegistrationDecisionRequest)(
+      decisionPayload
+    ).pipe(Effect.orDie),
   };
   const result = yield* (
     input.decision === "approved"

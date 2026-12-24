@@ -1,0 +1,15 @@
+{
+  "title": "Cookbook",
+  "pages": [
+    "customize-hero",
+    "search-contentstack",
+    "search-drupal",
+    "shopify-store",
+    "b2c-store",
+    "b2b-store",
+    "your-own-catalog",
+    "create-add-on",
+    "create-provider",
+    "publish-add-ons"
+  ]
+}

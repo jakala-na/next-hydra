@@ -3,6 +3,7 @@ status: true
 dependencies:
   config:
     - field.field.node.article.body
+    - field.field.node.article.canvas_slot_additional_content
     - field.field.node.article.field_image
     - field.field.node.article.field_summary
     - node.type.article
@@ -30,6 +31,7 @@ content:
     region: content
 hidden:
   body: true
+  canvas_slot_additional_content: true
   field_image: true
   field_summary: true
   links: true

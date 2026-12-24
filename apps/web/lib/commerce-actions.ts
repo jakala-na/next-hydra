@@ -2,36 +2,36 @@
 
 import { NextServer } from "@repo/actions/next-server";
 import type {
-  AddToCartActionResult,
-  RemoveCartLineItemActionResult,
-  SetCartLineItemQuantityActionResult,
-} from "@repo/commerce/cart";
-import type { AddToCartInput } from "@repo/commerce/cart/add-to-cart";
-import type { ChangeCartItemsQuantityInput } from "@repo/commerce/cart/change-cart-items-quantity";
-import { makeCartProcedures } from "@repo/commerce/cart/procedures";
-import type { RemoveCartItemInput } from "@repo/commerce/cart/remove-cart-item";
-import type {
   PlaceCheckoutOrderActionInput,
   PlaceCheckoutOrderActionResult,
   SaveCheckoutContactAction,
   SaveCheckoutDeliveryDetailsAction,
   SaveCheckoutPaymentOptionsAction,
   SaveCheckoutShippingOptionsAction,
-} from "@repo/commerce/checkout";
-import { makeCheckoutProcedures } from "@repo/commerce/checkout/procedures";
-import { CartId } from "@repo/commerce/domain/cart";
+} from "@repo/commerce-checkout/checkout";
+import { makeCheckoutProcedures } from "@repo/commerce-checkout/checkout/procedures";
 import {
   AnonymousOrderAccessCookie,
   ANONYMOUS_ORDER_ACCESS_COOKIE_NAME,
   ANONYMOUS_ORDER_ACCESS_COOKIE_OPTIONS,
   encodeAnonymousOrderAccessCookie,
-} from "@repo/commerce/lib/order/utils/anonymous-order-access-cookie";
+} from "@repo/commerce-checkout/lib/order/utils/anonymous-order-access-cookie";
 import {
   OrderPlacementRecoveryCookie,
   ORDER_PLACEMENT_RECOVERY_COOKIE_NAME,
   ORDER_PLACEMENT_RECOVERY_COOKIE_OPTIONS,
   encodeOrderPlacementRecoveryCookie,
-} from "@repo/commerce/lib/order/utils/order-placement-recovery-cookie";
+} from "@repo/commerce-checkout/lib/order/utils/order-placement-recovery-cookie";
+import type {
+  AddToCartActionResult,
+  RemoveCartLineItemActionResult,
+  SetCartLineItemQuantityActionResult,
+} from "@repo/commerce-core/cart";
+import type { AddToCartInput } from "@repo/commerce-core/cart/add-to-cart";
+import type { ChangeCartItemsQuantityInput } from "@repo/commerce-core/cart/change-cart-items-quantity";
+import { makeCartProcedures } from "@repo/commerce-core/cart/procedures";
+import type { RemoveCartItemInput } from "@repo/commerce-core/cart/remove-cart-item";
+import { CartId } from "@repo/commerce-core/domain/cart";
 import { getTranslations } from "@repo/i18n";
 import { Effect, Option, Schema } from "effect";
 import { cookies } from "next/headers";

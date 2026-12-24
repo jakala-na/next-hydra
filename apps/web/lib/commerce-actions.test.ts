@@ -1,3 +1,4 @@
+import { NextRequestApi } from "@repo/actions/next-request";
 import { NextServer } from "@repo/actions/next-server";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
@@ -8,7 +9,6 @@ import {
   shouldRevalidatePlaceOrderFailure,
   shouldRevalidateShippingOptions,
 } from "./commerce-action-cache-policy";
-import { NextRequestApi } from "./next-request-api";
 
 describe("Commerce action cache policy", () => {
   it("revalidates Checkout after success and state conflicts", () => {

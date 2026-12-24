@@ -2,6 +2,7 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 
 import {
   PaymentOperationDeclined,
+  PaymentMethodUnavailable,
   PaymentPreparationUnavailable,
   PaymentProviderFailure,
   PaymentProviderTransactionReference,
@@ -15,7 +16,6 @@ import type {
   PaymentAuthorization,
   PaymentBillingAddress,
   PaymentCheckout,
-  PaymentMethodUnavailable,
   PaymentFinalizationStatus,
   PaymentMethodSummary,
   PaymentOperationReference,
@@ -88,10 +88,10 @@ export interface CheckoutPaymentsMemorySeed {
   readonly netTermsPaymentReferenceFor: PaymentRepositoryMemorySeed["netTermsPaymentReferenceFor"];
 }
 
-const paymentMethodsLayer = Layer.merge(
-  CardPaymentMethod.layer,
-  NetTermsPaymentMethod.layer
-);
+interface NetTermsServices {
+  readonly method: NetTermsPaymentMethod["Service"];
+  readonly credit: AccountCredit["Service"];
+}
 
 const operationReferencesFor = (
   payment: PaymentRecord,
@@ -225,297 +225,404 @@ export class CheckoutPayments extends Context.Service<
       CheckoutPayments.pipe(Effect.flatMap((payments) => payments.save(input)))
   );
 
-  static readonly layer = Layer.effect(
-    CheckoutPayments,
-    Effect.gen(function* () {
-      const card = yield* CardPaymentMethod;
-      const netTerms = yield* NetTermsPaymentMethod;
-      const cards = yield* CardPayments;
-      const accountCredit = yield* AccountCredit;
-      const repository = yield* PaymentRepository;
+  private static readonly layerWithNetTerms = <R>(
+    netTermsSource: Effect.Effect<NetTermsServices | null, never, R>
+  ) =>
+    Layer.effect(
+      CheckoutPayments,
+      Effect.gen(function* () {
+        const card = yield* CardPaymentMethod;
+        const netTerms = yield* netTermsSource;
+        const cards = yield* CardPayments;
+        const repository = yield* PaymentRepository;
 
-      const transaction = (
-        input: CheckoutPaymentOperationInput,
-        payment: PaymentRecord,
-        operationReference: PaymentOperationReference,
-        type: PaymentTransactionType,
-        state: PaymentTransactionState,
-        providerReference?: PaymentProviderTransactionReference,
-        paymentMethod?: CardPaymentMethodSummary
-      ) => {
-        const transactionWithoutProvider = {
-          amount: input.checkout.amount,
-          operationReference,
-          paymentReference: payment.paymentReference,
-          state,
-          type,
-        };
-        const transactionWithMethod =
-          paymentMethod === undefined
-            ? transactionWithoutProvider
-            : { ...transactionWithoutProvider, paymentMethod };
-        return repository.recordTransaction(
-          providerReference === undefined
-            ? transactionWithMethod
-            : { ...transactionWithMethod, providerReference }
-        );
-      };
-
-      const completedTransaction = Effect.fn(
-        "CheckoutPayments.completedTransaction"
-      )(
-        (
+        const transaction = (
           input: CheckoutPaymentOperationInput,
           payment: PaymentRecord,
           operationReference: PaymentOperationReference,
-          type: PaymentTransactionType
-        ) =>
-          repository.findTransactions(payment.paymentReference).pipe(
-            Effect.flatMap((transactions) => {
-              const candidates = transactions.filter(
-                (candidate) =>
-                  candidate.operationReference === operationReference
-              );
-              if (
-                candidates.some(
+          type: PaymentTransactionType,
+          state: PaymentTransactionState,
+          providerReference?: PaymentProviderTransactionReference,
+          paymentMethod?: CardPaymentMethodSummary
+        ) => {
+          const transactionWithoutProvider = {
+            amount: input.checkout.amount,
+            operationReference,
+            paymentReference: payment.paymentReference,
+            state,
+            type,
+          };
+          const transactionWithMethod =
+            paymentMethod === undefined
+              ? transactionWithoutProvider
+              : { ...transactionWithoutProvider, paymentMethod };
+          return repository.recordTransaction(
+            providerReference === undefined
+              ? transactionWithMethod
+              : { ...transactionWithMethod, providerReference }
+          );
+        };
+
+        const completedTransaction = Effect.fn(
+          "CheckoutPayments.completedTransaction"
+        )(
+          (
+            input: CheckoutPaymentOperationInput,
+            payment: PaymentRecord,
+            operationReference: PaymentOperationReference,
+            type: PaymentTransactionType
+          ) =>
+            repository.findTransactions(payment.paymentReference).pipe(
+              Effect.flatMap((transactions) => {
+                const candidates = transactions.filter(
                   (candidate) =>
-                    candidate.type !== type ||
-                    candidate.amount.centAmount !==
-                      input.checkout.amount.centAmount ||
-                    candidate.amount.currencyCode !==
-                      input.checkout.amount.currencyCode
-                )
-              ) {
-                return Effect.fail(
+                    candidate.operationReference === operationReference
+                );
+                if (
+                  candidates.some(
+                    (candidate) =>
+                      candidate.type !== type ||
+                      candidate.amount.centAmount !==
+                        input.checkout.amount.centAmount ||
+                      candidate.amount.currencyCode !==
+                        input.checkout.amount.currencyCode
+                  )
+                ) {
+                  return Effect.fail(
+                    new PaymentProviderFailure({
+                      operation: "paymentRepository.findTransactions",
+                      reason: "invalidData",
+                    })
+                  );
+                }
+                return Effect.succeed(
+                  candidates.some((candidate) => candidate.state === "Success")
+                );
+              })
+            )
+        );
+
+        const paymentMethodFor = Effect.fn("CheckoutPayments.paymentMethodFor")(
+          (
+            payment: PaymentRecord
+          ): Effect.Effect<PaymentMethodSummary, PaymentProviderFailure> => {
+            if (payment.method === "netTerms") {
+              return Effect.succeed({
+                method: "netTerms" as const,
+                termsInDays: payment.termsInDays,
+              });
+            }
+            return payment.paymentMethod === undefined
+              ? Effect.fail(
                   new PaymentProviderFailure({
-                    operation: "paymentRepository.findTransactions",
+                    operation: "paymentRepository.findPaymentMethod",
                     reason: "invalidData",
                   })
-                );
-              }
-              return Effect.succeed(
-                candidates.some((candidate) => candidate.state === "Success")
-              );
-            })
-          )
-      );
+                )
+              : Effect.succeed(payment.paymentMethod);
+          }
+        );
 
-      const paymentMethodFor = Effect.fn("CheckoutPayments.paymentMethodFor")((
-        payment: PaymentRecord
-      ): Effect.Effect<PaymentMethodSummary, PaymentProviderFailure> => {
-        if (payment.method === "netTerms") {
-          return Effect.succeed({
-            method: "netTerms" as const,
-            termsInDays: payment.termsInDays,
-          });
-        }
-        return payment.paymentMethod === undefined
-          ? Effect.fail(
-              new PaymentProviderFailure({
-                operation: "paymentRepository.findPaymentMethod",
-                reason: "invalidData",
-              })
-            )
-          : Effect.succeed(payment.paymentMethod);
-      });
+        const authorizationWasReleased = Effect.fn(
+          "CheckoutPayments.authorizationWasReleased"
+        )(
+          (
+            payment: PaymentRecord,
+            cancelReference: PaymentOperationReference
+          ) =>
+            repository
+              .findTransactions(payment.paymentReference)
+              .pipe(
+                Effect.map((transactions) =>
+                  transactions.some(
+                    (candidate) =>
+                      candidate.operationReference === cancelReference &&
+                      candidate.type === "CancelAuthorization" &&
+                      candidate.state === "Success"
+                  )
+                )
+              )
+        );
 
-      const authorizationWasReleased = Effect.fn(
-        "CheckoutPayments.authorizationWasReleased"
-      )((payment: PaymentRecord, cancelReference: PaymentOperationReference) =>
-        repository
-          .findTransactions(payment.paymentReference)
-          .pipe(
-            Effect.map((transactions) =>
-              transactions.some(
-                (candidate) =>
-                  candidate.operationReference === cancelReference &&
-                  candidate.type === "CancelAuthorization" &&
-                  candidate.state === "Success"
+        const recordFailure = <
+          E extends PaymentOperationDeclined | PaymentProviderFailure,
+        >(
+          input: CheckoutPaymentOperationInput,
+          payment: PaymentRecord,
+          operationReference: PaymentOperationReference,
+          type: PaymentTransactionType,
+          error: E,
+          providerReference?: PaymentProviderTransactionReference
+        ) =>
+          Schema.is(PaymentProviderFailure)(error) &&
+          (error.reason === "unavailable" || error.reason === "outcomeUnknown")
+            ? Effect.fail(error)
+            : transaction(
+                input,
+                payment,
+                operationReference,
+                type,
+                "Failure",
+                providerReference
+              ).pipe(Effect.andThen(Effect.fail(error)));
+
+        const cardRecordFor = Effect.fn("CheckoutPayments.cardRecordFor")(
+          (
+            input: CheckoutPaymentOperationInput,
+            expectedPaymentReference?: PreparedPayment["paymentReference"]
+          ) =>
+            repository.findCard(input.checkout.reference).pipe(
+              Effect.flatMap(
+                Option.match({
+                  onNone: () =>
+                    Effect.fail(
+                      new PaymentProviderFailure({
+                        operation: "paymentRepository.findCard",
+                        reason: "invalidData",
+                      })
+                    ),
+                  onSome: (record) =>
+                    (expectedPaymentReference === undefined ||
+                      record.paymentReference === expectedPaymentReference) &&
+                    record.provider === cards.provider
+                      ? Effect.succeed(record)
+                      : Effect.fail(
+                          new PaymentProviderFailure({
+                            operation: "paymentRepository.findCard",
+                            reason: "invalidData",
+                          })
+                        ),
+                })
               )
             )
-          )
-      );
+        );
 
-      const recordFailure = <
-        E extends PaymentOperationDeclined | PaymentProviderFailure,
-      >(
-        input: CheckoutPaymentOperationInput,
-        payment: PaymentRecord,
-        operationReference: PaymentOperationReference,
-        type: PaymentTransactionType,
-        error: E,
-        providerReference?: PaymentProviderTransactionReference
-      ) =>
-        Schema.is(PaymentProviderFailure)(error) &&
-        (error.reason === "unavailable" || error.reason === "outcomeUnknown")
-          ? Effect.fail(error)
-          : transaction(
-              input,
-              payment,
-              operationReference,
-              type,
-              "Failure",
-              providerReference
-            ).pipe(Effect.andThen(Effect.fail(error)));
-
-      const cardRecordFor = Effect.fn("CheckoutPayments.cardRecordFor")(
-        (
-          input: CheckoutPaymentOperationInput,
-          expectedPaymentReference?: PreparedPayment["paymentReference"]
-        ) =>
-          repository.findCard(input.checkout.reference).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () =>
-                  Effect.fail(
-                    new PaymentProviderFailure({
-                      operation: "paymentRepository.findCard",
-                      reason: "invalidData",
-                    })
-                  ),
-                onSome: (record) =>
-                  (expectedPaymentReference === undefined ||
-                    record.paymentReference === expectedPaymentReference) &&
-                  record.provider === cards.provider
-                    ? Effect.succeed(record)
-                    : Effect.fail(
-                        new PaymentProviderFailure({
-                          operation: "paymentRepository.findCard",
-                          reason: "invalidData",
-                        })
-                      ),
-              })
+        const paymentRecordFor = Effect.fn("CheckoutPayments.paymentRecordFor")(
+          (input: CheckoutPaymentOperationInput) =>
+            repository.findByReference(input.paymentReference).pipe(
+              Effect.flatMap(
+                Option.match({
+                  onNone: () =>
+                    Effect.fail(
+                      new PaymentProviderFailure({
+                        operation: "paymentRepository.findByReference",
+                        reason: "invalidData",
+                      })
+                    ),
+                  onSome: Effect.succeed,
+                })
+              )
             )
-          )
-      );
+        );
 
-      const paymentRecordFor = Effect.fn("CheckoutPayments.paymentRecordFor")(
-        (input: CheckoutPaymentOperationInput) =>
-          repository.findByReference(input.paymentReference).pipe(
-            Effect.flatMap(
-              Option.match({
-                onNone: () =>
-                  Effect.fail(
-                    new PaymentProviderFailure({
-                      operation: "paymentRepository.findByReference",
-                      reason: "invalidData",
-                    })
-                  ),
-                onSome: Effect.succeed,
-              })
-            )
-          )
-      );
-
-      const prepare = Effect.fn("CheckoutPayments.live.prepare")(
-        (input: PrepareCheckoutPaymentsInput) =>
-          Effect.gen(function* () {
-            const [cardPreparation, netTermsEligibility] = yield* Effect.all([
-              Effect.result(card.prepare(input.checkout)),
-              Effect.result(netTerms.eligibility(input)),
-            ]);
-            if (
-              cardPreparation._tag === "Failure" &&
-              cardPreparation.failure.reason !== "unavailable"
-            ) {
-              return yield* cardPreparation.failure;
-            }
-            if (
-              netTermsEligibility._tag === "Failure" &&
-              netTermsEligibility.failure.reason !== "unavailable"
-            ) {
-              return yield* netTermsEligibility.failure;
-            }
-
-            const methods: PaymentOptions["methods"][number][] = [];
-            if (cardPreparation._tag === "Success") {
-              methods.push(cardPreparation.success);
-            }
-            if (
-              netTermsEligibility._tag === "Success" &&
-              netTermsEligibility.success._tag === "Eligible"
-            ) {
-              methods.push(netTermsEligibility.success.option);
-            }
-
-            if (
-              !methods.some((method) => method.availability === "available")
-            ) {
-              if (cardPreparation._tag === "Failure") {
+        const prepare = Effect.fn("CheckoutPayments.live.prepare")(
+          (input: PrepareCheckoutPaymentsInput) =>
+            Effect.gen(function* () {
+              const [cardPreparation, netTermsEligibility] = yield* Effect.all([
+                Effect.result(card.prepare(input.checkout)),
+                Effect.result(
+                  netTerms === null
+                    ? Effect.succeed({
+                        _tag: "Ineligible" as const,
+                        reason: "notApplicable" as const,
+                      })
+                    : netTerms.method.eligibility(input)
+                ),
+              ]);
+              if (
+                cardPreparation._tag === "Failure" &&
+                cardPreparation.failure.reason !== "unavailable"
+              ) {
                 return yield* cardPreparation.failure;
               }
-              if (netTermsEligibility._tag === "Failure") {
+              if (
+                netTermsEligibility._tag === "Failure" &&
+                netTermsEligibility.failure.reason !== "unavailable"
+              ) {
                 return yield* netTermsEligibility.failure;
               }
-              return yield* Effect.die(
-                new Error(
-                  "Payment Options produced no available Payment Method"
-                )
-              );
-            }
 
-            if (cardPreparation._tag === "Failure") {
-              yield* Effect.logWarning(
-                "Card is temporarily unavailable; retaining other Payment Methods",
-                cardPreparation.failure
-              );
-            }
-            if (netTermsEligibility._tag === "Failure") {
-              yield* Effect.logWarning(
-                "Net Terms is temporarily unavailable; retaining other Payment Methods",
-                netTermsEligibility.failure
-              );
-            }
+              const methods: PaymentOptions["methods"][number][] = [];
+              if (cardPreparation._tag === "Success") {
+                methods.push(cardPreparation.success);
+              }
+              if (
+                netTermsEligibility._tag === "Success" &&
+                netTermsEligibility.success._tag === "Eligible"
+              ) {
+                methods.push(netTermsEligibility.success.option);
+              }
 
-            return { amount: input.checkout.amount, methods };
-          })
-      );
+              if (
+                !methods.some((method) => method.availability === "available")
+              ) {
+                if (cardPreparation._tag === "Failure") {
+                  return yield* cardPreparation.failure;
+                }
+                if (netTermsEligibility._tag === "Failure") {
+                  return yield* netTermsEligibility.failure;
+                }
+                return yield* Effect.die(
+                  new Error(
+                    "Payment Options produced no available Payment Method"
+                  )
+                );
+              }
 
-      const save = Effect.fn("CheckoutPayments.live.save")(
-        (
+              if (cardPreparation._tag === "Failure") {
+                yield* Effect.logWarning(
+                  "Card is temporarily unavailable; retaining other Payment Methods",
+                  cardPreparation.failure
+                );
+              }
+              if (netTermsEligibility._tag === "Failure") {
+                yield* Effect.logWarning(
+                  "Net Terms is temporarily unavailable; retaining other Payment Methods",
+                  netTermsEligibility.failure
+                );
+              }
+
+              return { amount: input.checkout.amount, methods };
+            })
+        );
+
+        const save = Effect.fn("CheckoutPayments.live.save")((
           input: SaveCheckoutPaymentInput
-        ): Effect.Effect<PreparedPayment, SaveCheckoutPaymentFailure> =>
-          input.selection.method === "card"
-            ? card.save({
-                attemptReference: input.attemptReference,
-                billingAddress: input.billingAddress,
-                checkout: input.checkout,
-                selection: input.selection,
+        ): Effect.Effect<PreparedPayment, SaveCheckoutPaymentFailure> => {
+          if (input.selection.method === "card") {
+            return card.save({
+              attemptReference: input.attemptReference,
+              billingAddress: input.billingAddress,
+              checkout: input.checkout,
+              selection: input.selection,
+            });
+          }
+          if (netTerms === null) {
+            return Effect.fail(
+              new PaymentMethodUnavailable({
+                method: "netTerms",
+                reason: "notEligible",
               })
-            : netTerms.save({
-                attemptReference: input.attemptReference,
-                billingAddress: input.billingAddress,
-                buyer: input.buyer,
-                checkout: input.checkout,
-              })
-      );
+            );
+          }
+          return netTerms.method.save({
+            attemptReference: input.attemptReference,
+            billingAddress: input.billingAddress,
+            buyer: input.buyer,
+            checkout: input.checkout,
+          });
+        });
 
-      const authorize = Effect.fn("CheckoutPayments.live.authorize")(
-        (input: AuthorizeCheckoutPaymentInput) =>
-          Effect.gen(function* () {
-            if (input.payment.method === "card") {
-              const record = yield* cardRecordFor(
-                input,
-                input.payment.paymentReference
-              );
-              const confirmationReference =
-                record.confirmationReference ??
-                (yield* new PaymentPreparationUnavailable({
-                  checkoutReference: input.checkout.reference,
-                  preparationReference: input.payment.preparationReference,
-                  reason: "confirmationUnavailable",
-                }));
+        const authorize = Effect.fn("CheckoutPayments.live.authorize")(
+          (input: AuthorizeCheckoutPaymentInput) =>
+            Effect.gen(function* () {
+              if (input.payment.method === "card") {
+                const record = yield* cardRecordFor(
+                  input,
+                  input.payment.paymentReference
+                );
+                const confirmationReference =
+                  record.confirmationReference ??
+                  (yield* new PaymentPreparationUnavailable({
+                    checkoutReference: input.checkout.reference,
+                    preparationReference: input.payment.preparationReference,
+                    reason: "confirmationUnavailable",
+                  }));
+                const references = yield* operationReferencesFor(
+                  record,
+                  input.payment.attemptReference
+                );
+                if (
+                  yield* authorizationWasReleased(record, references.cancel)
+                ) {
+                  return yield* new PaymentPreparationUnavailable({
+                    checkoutReference: input.checkout.reference,
+                    preparationReference: input.payment.preparationReference,
+                    reason: "authorizationReleased",
+                  });
+                }
+                if (
+                  yield* completedTransaction(
+                    input,
+                    record,
+                    references.authorization,
+                    "Authorization"
+                  )
+                ) {
+                  return {
+                    _tag: "Authorized" as const,
+                    paymentMethod: yield* paymentMethodFor(record),
+                  };
+                }
+                yield* transaction(
+                  input,
+                  record,
+                  references.authorization,
+                  "Authorization",
+                  "Pending"
+                );
+                const authorization = yield* cards
+                  .authorize({
+                    checkout: input.checkout,
+                    confirmationReference,
+                    operationReference: references.authorization,
+                    providerReference: record.providerReference,
+                  })
+                  .pipe(
+                    Effect.catch((error) =>
+                      recordFailure(
+                        input,
+                        record,
+                        references.authorization,
+                        "Authorization",
+                        error
+                      )
+                    )
+                  );
+                if (authorization._tag === "Authorized") {
+                  yield* transaction(
+                    input,
+                    record,
+                    references.authorization,
+                    "Authorization",
+                    "Success",
+                    authorization.providerTransactionReference,
+                    authorization.paymentMethod.method === "card"
+                      ? authorization.paymentMethod
+                      : undefined
+                  );
+                }
+                return authorization;
+              }
+
+              if (input.buyer.type !== "company" || netTerms === null) {
+                return yield* new PaymentOperationDeclined({
+                  message: "Net Terms require a Company account",
+                  operation: "authorize",
+                });
+              }
+              const record = yield* paymentRecordFor(input);
+              if (
+                record.method !== "netTerms" ||
+                record.paymentReference !== input.payment.paymentReference
+              ) {
+                return yield* new PaymentProviderFailure({
+                  operation: "paymentRepository.find",
+                  reason: "invalidData",
+                });
+              }
               const references = yield* operationReferencesFor(
                 record,
                 input.payment.attemptReference
               );
               if (yield* authorizationWasReleased(record, references.cancel)) {
-                return yield* new PaymentPreparationUnavailable({
-                  checkoutReference: input.checkout.reference,
-                  preparationReference: input.payment.preparationReference,
-                  reason: "authorizationReleased",
+                return yield* new PaymentOperationDeclined({
+                  message:
+                    "Credit authorization was released; save Payment Options again",
+                  operation: "authorize",
                 });
               }
+              const paymentMethod = yield* paymentMethodFor(record);
               if (
                 yield* completedTransaction(
                   input,
@@ -524,10 +631,7 @@ export class CheckoutPayments extends Context.Service<
                   "Authorization"
                 )
               ) {
-                return {
-                  _tag: "Authorized" as const,
-                  paymentMethod: yield* paymentMethodFor(record),
-                };
+                return { _tag: "Authorized" as const, paymentMethod };
               }
               yield* transaction(
                 input,
@@ -536,12 +640,11 @@ export class CheckoutPayments extends Context.Service<
                 "Authorization",
                 "Pending"
               );
-              const authorization = yield* cards
+              const authorizationReference = yield* netTerms.credit
                 .authorize({
-                  checkout: input.checkout,
-                  confirmationReference,
+                  accountReference: input.buyer.accountReference,
+                  amount: input.checkout.amount,
                   operationReference: references.authorization,
-                  providerReference: record.providerReference,
                 })
                 .pipe(
                   Effect.catch((error) =>
@@ -554,138 +657,105 @@ export class CheckoutPayments extends Context.Service<
                     )
                   )
                 );
-              if (authorization._tag === "Authorized") {
-                yield* transaction(
-                  input,
-                  record,
-                  references.authorization,
-                  "Authorization",
-                  "Success",
-                  authorization.providerTransactionReference,
-                  authorization.paymentMethod.method === "card"
-                    ? authorization.paymentMethod
-                    : undefined
+              const providerTransactionReference =
+                PaymentProviderTransactionReference.make(
+                  authorizationReference
                 );
-              }
-              return authorization;
-            }
-
-            if (input.buyer.type !== "company") {
-              return yield* new PaymentOperationDeclined({
-                message: "Net Terms require a Company account",
-                operation: "authorize",
-              });
-            }
-            const record = yield* paymentRecordFor(input);
-            if (
-              record.method !== "netTerms" ||
-              record.paymentReference !== input.payment.paymentReference
-            ) {
-              return yield* new PaymentProviderFailure({
-                operation: "paymentRepository.find",
-                reason: "invalidData",
-              });
-            }
-            const references = yield* operationReferencesFor(
-              record,
-              input.payment.attemptReference
-            );
-            if (yield* authorizationWasReleased(record, references.cancel)) {
-              return yield* new PaymentOperationDeclined({
-                message:
-                  "Credit authorization was released; save Payment Options again",
-                operation: "authorize",
-              });
-            }
-            const paymentMethod = yield* paymentMethodFor(record);
-            if (
-              yield* completedTransaction(
+              yield* transaction(
                 input,
                 record,
                 references.authorization,
-                "Authorization"
+                "Authorization",
+                "Success",
+                providerTransactionReference
+              );
+              return {
+                _tag: "Authorized" as const,
+                paymentMethod,
+                providerTransactionReference,
+              };
+            })
+        );
+
+        const cancelAuthorization = Effect.fn(
+          "CheckoutPayments.live.cancelAuthorization"
+        )((input: CheckoutPaymentOperationInput) =>
+          Effect.gen(function* () {
+            const payment = yield* paymentRecordFor(input);
+            const references = yield* operationReferencesFor(payment);
+            if (
+              yield* completedTransaction(
+                input,
+                payment,
+                references.cancel,
+                "CancelAuthorization"
               )
             ) {
-              return { _tag: "Authorized" as const, paymentMethod };
+              return;
+            }
+            if (payment.method === "card") {
+              const record = payment;
+              yield* transaction(
+                input,
+                record,
+                references.cancel,
+                "CancelAuthorization",
+                "Pending"
+              );
+              const cancellation = yield* cards
+                .cancelAuthorization({
+                  checkout: input.checkout,
+                  operationReference: references.cancel,
+                  providerReference: record.providerReference,
+                })
+                .pipe(
+                  Effect.catch((error) =>
+                    recordFailure(
+                      input,
+                      record,
+                      references.cancel,
+                      "CancelAuthorization",
+                      error
+                    )
+                  )
+                );
+              yield* transaction(
+                input,
+                record,
+                references.cancel,
+                "CancelAuthorization",
+                "Success",
+                cancellation.providerTransactionReference
+              );
+              return;
+            }
+            if (input.buyer.type !== "company" || netTerms === null) {
+              return yield* new PaymentProviderFailure({
+                operation: "accountCredit.cancel",
+                reason: "invalidData",
+              });
             }
             yield* transaction(
               input,
-              record,
-              references.authorization,
-              "Authorization",
-              "Pending"
-            );
-            const authorizationReference = yield* accountCredit
-              .authorize({
-                accountReference: input.buyer.accountReference,
-                amount: input.checkout.amount,
-                operationReference: references.authorization,
-              })
-              .pipe(
-                Effect.catch((error) =>
-                  recordFailure(
-                    input,
-                    record,
-                    references.authorization,
-                    "Authorization",
-                    error
-                  )
-                )
-              );
-            const providerTransactionReference =
-              PaymentProviderTransactionReference.make(authorizationReference);
-            yield* transaction(
-              input,
-              record,
-              references.authorization,
-              "Authorization",
-              "Success",
-              providerTransactionReference
-            );
-            return {
-              _tag: "Authorized" as const,
-              paymentMethod,
-              providerTransactionReference,
-            };
-          })
-      );
-
-      const cancelAuthorization = Effect.fn(
-        "CheckoutPayments.live.cancelAuthorization"
-      )((input: CheckoutPaymentOperationInput) =>
-        Effect.gen(function* () {
-          const payment = yield* paymentRecordFor(input);
-          const references = yield* operationReferencesFor(payment);
-          if (
-            yield* completedTransaction(
-              input,
               payment,
-              references.cancel,
-              "CancelAuthorization"
-            )
-          ) {
-            return;
-          }
-          if (payment.method === "card") {
-            const record = payment;
-            yield* transaction(
-              input,
-              record,
               references.cancel,
               "CancelAuthorization",
               "Pending"
             );
-            const cancellation = yield* cards
-              .cancelAuthorization({
-                checkout: input.checkout,
-                operationReference: references.cancel,
-                providerReference: record.providerReference,
+            yield* netTerms.credit
+              .cancel({
+                accountReference: input.buyer.accountReference,
+                authorizationReference: creditAuthorizationReferenceFor({
+                  accountReference: input.buyer.accountReference,
+                  amount: input.checkout.amount,
+                  operationReference: references.authorization,
+                }),
               })
               .pipe(
                 Effect.catch((error) =>
                   recordFailure(
                     input,
-                    record,
+                    payment,
                     references.cancel,
                     "CancelAuthorization",
                     error
@@ -694,63 +764,71 @@ export class CheckoutPayments extends Context.Service<
               );
             yield* transaction(
               input,
-              record,
+              payment,
               references.cancel,
               "CancelAuthorization",
-              "Success",
-              cancellation.providerTransactionReference
+              "Success"
             );
-            return;
-          }
-          if (input.buyer.type !== "company") {
-            return yield* new PaymentProviderFailure({
-              operation: "accountCredit.cancel",
-              reason: "invalidData",
-            });
-          }
-          yield* transaction(
-            input,
-            payment,
-            references.cancel,
-            "CancelAuthorization",
-            "Pending"
-          );
-          yield* accountCredit
-            .cancel({
-              accountReference: input.buyer.accountReference,
-              authorizationReference: creditAuthorizationReferenceFor({
-                accountReference: input.buyer.accountReference,
-                amount: input.checkout.amount,
-                operationReference: references.authorization,
-              }),
-            })
-            .pipe(
-              Effect.catch((error) =>
-                recordFailure(
-                  input,
-                  payment,
-                  references.cancel,
-                  "CancelAuthorization",
-                  error
-                )
-              )
-            );
-          yield* transaction(
-            input,
-            payment,
-            references.cancel,
-            "CancelAuthorization",
-            "Success"
-          );
-        })
-      );
+          })
+        );
 
-      const finalize = Effect.fn("CheckoutPayments.live.finalize")(
-        (input: FinalizeCheckoutPaymentInput) =>
-          Effect.gen(function* () {
-            const payment = yield* paymentRecordFor(input);
-            const references = yield* operationReferencesFor(payment);
-            if (payment.method === "card") {
+        const finalize = Effect.fn("CheckoutPayments.live.finalize")(
+          (input: FinalizeCheckoutPaymentInput) =>
+            Effect.gen(function* () {
+              const payment = yield* paymentRecordFor(input);
+              const references = yield* operationReferencesFor(payment);
+              if (payment.method === "card") {
+                if (
+                  yield* completedTransaction(
+                    input,
+                    payment,
+                    references.finalize,
+                    "Charge"
+                  )
+                ) {
+                  return;
+                }
+                const record = payment;
+                yield* transaction(
+                  input,
+                  record,
+                  references.finalize,
+                  "Charge",
+                  "Pending"
+                );
+                const capture = yield* cards
+                  .capture({
+                    checkout: input.checkout,
+                    operationReference: references.finalize,
+                    providerReference: record.providerReference,
+                  })
+                  .pipe(
+                    Effect.catch((error) =>
+                      recordFailure(
+                        input,
+                        record,
+                        references.finalize,
+                        "Charge",
+                        error
+                      )
+                    )
+                  );
+                yield* transaction(
+                  input,
+                  record,
+                  references.finalize,
+                  "Charge",
+                  "Success",
+                  capture.providerTransactionReference
+                );
+                return;
+              }
+              if (input.buyer.type !== "company" || netTerms === null) {
+                return yield* new PaymentProviderFailure({
+                  operation: "accountCredit.commit",
+                  reason: "invalidData",
+                });
+              }
               if (
                 yield* completedTransaction(
                   input,
@@ -761,25 +839,28 @@ export class CheckoutPayments extends Context.Service<
               ) {
                 return;
               }
-              const record = payment;
               yield* transaction(
                 input,
-                record,
+                payment,
                 references.finalize,
                 "Charge",
                 "Pending"
               );
-              const capture = yield* cards
-                .capture({
-                  checkout: input.checkout,
-                  operationReference: references.finalize,
-                  providerReference: record.providerReference,
+              yield* netTerms.credit
+                .commit({
+                  accountReference: input.buyer.accountReference,
+                  authorizationReference: creditAuthorizationReferenceFor({
+                    accountReference: input.buyer.accountReference,
+                    amount: input.checkout.amount,
+                    operationReference: references.authorization,
+                  }),
+                  orderReference: input.orderReference,
                 })
                 .pipe(
                   Effect.catch((error) =>
                     recordFailure(
                       input,
-                      record,
+                      payment,
                       references.finalize,
                       "Charge",
                       error
@@ -788,115 +869,75 @@ export class CheckoutPayments extends Context.Service<
                 );
               yield* transaction(
                 input,
-                record,
-                references.finalize,
-                "Charge",
-                "Success",
-                capture.providerTransactionReference
-              );
-              return;
-            }
-            if (input.buyer.type !== "company") {
-              return yield* new PaymentProviderFailure({
-                operation: "accountCredit.commit",
-                reason: "invalidData",
-              });
-            }
-            if (
-              yield* completedTransaction(
-                input,
                 payment,
                 references.finalize,
-                "Charge"
-              )
-            ) {
-              return;
-            }
-            yield* transaction(
-              input,
-              payment,
-              references.finalize,
-              "Charge",
-              "Pending"
-            );
-            yield* accountCredit
-              .commit({
-                accountReference: input.buyer.accountReference,
-                authorizationReference: creditAuthorizationReferenceFor({
-                  accountReference: input.buyer.accountReference,
-                  amount: input.checkout.amount,
-                  operationReference: references.authorization,
-                }),
-                orderReference: input.orderReference,
-              })
-              .pipe(
-                Effect.catch((error) =>
-                  recordFailure(
-                    input,
-                    payment,
-                    references.finalize,
-                    "Charge",
-                    error
-                  )
-                )
+                "Charge",
+                "Success"
               );
-            yield* transaction(
-              input,
-              payment,
-              references.finalize,
-              "Charge",
-              "Success"
-            );
-          })
-      );
+            })
+        );
 
-      const getFinalizationStatus = Effect.fn(
-        "CheckoutPayments.live.getFinalizationStatus"
-      )((paymentReference: PaymentReference) =>
-        repository
-          .findTransactions(paymentReference)
-          .pipe(
-            Effect.map((transactions) =>
-              transactions.some(
-                (candidate) =>
-                  candidate.type === "Charge" && candidate.state === "Success"
+        const getFinalizationStatus = Effect.fn(
+          "CheckoutPayments.live.getFinalizationStatus"
+        )((paymentReference: PaymentReference) =>
+          repository
+            .findTransactions(paymentReference)
+            .pipe(
+              Effect.map((transactions) =>
+                transactions.some(
+                  (candidate) =>
+                    candidate.type === "Charge" && candidate.state === "Success"
+                )
+                  ? ("confirmed" as const)
+                  : ("pending" as const)
               )
-                ? ("confirmed" as const)
-                : ("pending" as const)
+            )
+        );
+
+        const getPaymentMethod = Effect.fn(
+          "CheckoutPayments.live.getPaymentMethod"
+        )((paymentReference: PaymentReference) =>
+          repository.findByReference(paymentReference).pipe(
+            Effect.flatMap(
+              Option.match({
+                onNone: () =>
+                  Effect.fail(
+                    new PaymentProviderFailure({
+                      operation: "paymentRepository.findByReference",
+                      reason: "invalidData",
+                    })
+                  ),
+                onSome: paymentMethodFor,
+              })
             )
           )
-      );
+        );
 
-      const getPaymentMethod = Effect.fn(
-        "CheckoutPayments.live.getPaymentMethod"
-      )((paymentReference: PaymentReference) =>
-        repository.findByReference(paymentReference).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                Effect.fail(
-                  new PaymentProviderFailure({
-                    operation: "paymentRepository.findByReference",
-                    reason: "invalidData",
-                  })
-                ),
-              onSome: paymentMethodFor,
-            })
-          )
-        )
-      );
+        return CheckoutPayments.of({
+          authorize,
+          cancelAuthorization,
+          finalize,
+          getFinalizationStatus,
+          getPaymentMethod,
+          prepare,
+          save,
+        });
+      })
+    ).pipe(Layer.provide(CardPaymentMethod.layer));
 
-      return CheckoutPayments.of({
-        authorize,
-        cancelAuthorization,
-        finalize,
-        getFinalizationStatus,
-        getPaymentMethod,
-        prepare,
-        save,
-      });
+  /** Card checkout has no dependency on company credit or Net Terms. */
+  static readonly cardOnlyLayer = CheckoutPayments.layerWithNetTerms(
+    Effect.succeed(null)
+  );
+
+  static readonly layer = CheckoutPayments.layerWithNetTerms(
+    Effect.gen(function* () {
+      return {
+        credit: yield* AccountCredit,
+        method: yield* NetTermsPaymentMethod,
+      };
     })
-  ).pipe(Layer.provide(paymentMethodsLayer));
+  ).pipe(Layer.provide(NetTermsPaymentMethod.layer));
 
   static readonly layerMemory = (seed: CheckoutPaymentsMemorySeed) => {
     const profiles = new Map(

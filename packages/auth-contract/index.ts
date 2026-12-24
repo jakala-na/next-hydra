@@ -10,6 +10,23 @@ export {
 export { AuthProviderCapabilities } from "./capabilities.js";
 export { IdentityMembershipProjectionFailure } from "./identity-memberships.js";
 export {
+  PermissionAdapter,
+  PermissionCheckFailure,
+  PermissionContext,
+  PermissionGrant,
+  PermissionGrants,
+  PermissionScope,
+  Permissions,
+  defineAuthorization,
+  organizationPermissionsLayer,
+  permissionAdapterFromGrants,
+  permissionGrantFromDocument,
+} from "./permissions.js";
+export type {
+  PermissionAdapterValue,
+  ResolvePermissionGrant,
+} from "./permissions.js";
+export {
   CompanyMemberInvitationNotFound,
   CompanyMemberInvitationPersistenceFailure,
   CompanyMemberInvitationRecordConflict,

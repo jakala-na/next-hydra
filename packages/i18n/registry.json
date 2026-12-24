@@ -1,0 +1,83 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "i18n-messages",
+      "type": "registry:item",
+      "title": "Translation catalogs",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/package/i18n/messages",
+          "kind": "package"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/i18n/catalog.template.ts",
+              "target": "packages/i18n/catalog.ts",
+              "slots": {}
+            },
+            {
+              "source": "packages/i18n/messages/de-DE.json",
+              "target": "packages/i18n/messages/de-DE.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            },
+            {
+              "source": "packages/i18n/messages/en-GB.json",
+              "target": "packages/i18n/messages/en-GB.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            },
+            {
+              "source": "packages/i18n/messages/en-US.json",
+              "target": "packages/i18n/messages/en-US.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            },
+            {
+              "source": "packages/i18n/messages/es-ES.json",
+              "target": "packages/i18n/messages/es-ES.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            },
+            {
+              "source": "packages/i18n/messages/fr-FR.json",
+              "target": "packages/i18n/messages/fr-FR.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            },
+            {
+              "source": "packages/i18n/messages/it-IT.json",
+              "target": "packages/i18n/messages/it-IT.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            },
+            {
+              "source": "packages/i18n/messages/nl-NL.json",
+              "target": "packages/i18n/messages/nl-NL.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            },
+            {
+              "source": "packages/i18n/messages/pt-PT.json",
+              "target": "packages/i18n/messages/pt-PT.json",
+              "slots": {
+                "messages": "json-object"
+              }
+            }
+          ]
+        }
+      },
+      "files": []
+    }
+  ]
+}

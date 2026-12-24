@@ -1,4 +1,6 @@
-/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unknown-parameters, anti-slop/no-unsafe-dictionary-type, eslint/require-await -- Algolia executes this generated transformation without imports, requires an async transform entry point, and supplies untyped connector records and JSON configuration. */
+/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unsafe-dictionary-type, eslint/require-await -- Algolia executes this generated transformation without imports, requires an async transform entry point, and supplies untyped connector records and JSON configuration. */
+
+import type { ProductAttributeDefinition } from "@repo/commerce-core/product/product-model";
 
 import type {
   AlgoliaCommercetoolsRawPriceValue,
@@ -16,7 +18,18 @@ import {
 } from "./generated-product";
 
 export interface AlgoliaCommercetoolsTransformationConfiguration {
+  readonly attributeFacets?: readonly AlgoliaCommercetoolsAttributeFacet[];
+  readonly defaultLocale?: string;
   readonly priceCustomerGroupIds: readonly string[];
+  /** Only these Store channels can contribute to public/native Customer Group prices. */
+  readonly publicPriceChannelIds?: readonly string[];
+}
+
+export interface AlgoliaCommercetoolsAttributeFacet {
+  readonly key: string;
+  readonly type: ProductAttributeDefinition["type"];
+  readonly list: boolean;
+  readonly enumKeys: readonly string[];
 }
 
 interface AlgoliaTransformationHelper {
@@ -27,7 +40,7 @@ interface AlgoliaTransformationHelper {
 
 export const ALGOLIA_COMMERCETOOLS_CONFIGURATION_SECRET_NAME = "CONFIGURATION";
 
-const ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION = 4;
+const ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION = 7;
 
 export const serializeAlgoliaCommercetoolsTransformationConfiguration = (
   configuration: AlgoliaCommercetoolsTransformationConfiguration
@@ -35,16 +48,24 @@ export const serializeAlgoliaCommercetoolsTransformationConfiguration = (
   JSON.stringify({
     version: ALGOLIA_COMMERCETOOLS_CONFIGURATION_VERSION,
     ...configuration,
+    attributeFacets: configuration.attributeFacets ?? [],
+    defaultLocale: configuration.defaultLocale ?? ALGOLIA_CONNECTOR_LOCALES[0],
+    publicPriceChannelIds: configuration.publicPriceChannelIds ?? [],
   });
 
 interface PriceCandidate {
   centAmount: number;
+  regularCentAmount?: number;
   customerGroupID?: string;
+  channelID?: string;
 }
 
 interface PriceSlice {
   readonly audienceIds: string[];
   readonly price: Partial<Record<AlgoliaConnectorCurrency, number>>;
+  readonly regularStartingPrice: Partial<
+    Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
+  >;
   readonly startingPrice: Partial<
     Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
   >;
@@ -56,6 +77,121 @@ interface LocalizedProductCategories {
 }
 
 const publicAudience = "public";
+
+const isConfiguredObject = (
+  value: unknown
+): value is Readonly<Record<string, unknown>> =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+type AttributeFacetValue = boolean | number | string;
+
+const attributeScalar = (
+  value: unknown,
+  attribute: AlgoliaCommercetoolsAttributeFacet,
+  locale: string,
+  defaultLocale: string
+): AttributeFacetValue | undefined => {
+  switch (attribute.type) {
+    case "integer":
+    case "number": {
+      if (
+        typeof value === "number" &&
+        Number.isFinite(value) &&
+        (attribute.type !== "integer" || Number.isSafeInteger(value))
+      ) {
+        return value;
+      }
+      break;
+    }
+    case "boolean": {
+      if (typeof value === "boolean") {
+        return value;
+      }
+      break;
+    }
+    case "text": {
+      const text = isConfiguredObject(value)
+        ? (value[locale] ?? value[defaultLocale])
+        : value;
+      if (text === undefined || typeof text === "string") {
+        return text;
+      }
+      break;
+    }
+    case "enum": {
+      const key = isConfiguredObject(value) ? value.key : value;
+      if (typeof key === "string" && attribute.enumKeys.includes(key)) {
+        return key;
+      }
+      break;
+    }
+    case "product-reference": {
+      const id = isConfiguredObject(value)
+        ? value.typeId === "product" && value.id
+        : value;
+      if (typeof id === "string" && id.length > 0) {
+        return id;
+      }
+      break;
+    }
+    default: {
+      throw new Error("Unsupported commercetools facet type");
+    }
+  }
+  throw new Error(`Invalid commercetools attribute facet ${attribute.key}`);
+};
+
+const productAttributeValues = (
+  record: AlgoliaCommercetoolsRawProduct,
+  configuration: AlgoliaCommercetoolsTransformationConfiguration
+): AlgoliaProductRecord["attributeFacets"] => {
+  const variants =
+    record.variants.length === 0
+      ? [{ attributes: undefined }]
+      : record.variants;
+  return Object.fromEntries(
+    ALGOLIA_CONNECTOR_LOCALES.map((locale) => {
+      const facets = new Map<string, Set<AttributeFacetValue>>();
+      for (const variant of variants) {
+        const fields = new Map<string, unknown>(
+          Object.entries({ ...record.attributes, ...variant.attributes })
+        );
+        for (const attribute of configuration.attributeFacets ?? []) {
+          const raw = fields.get(attribute.key);
+          if (raw === undefined || raw === null) {
+            continue;
+          }
+          if (attribute.list && !Array.isArray(raw)) {
+            throw new Error(`Expected a list for ${attribute.key}`);
+          }
+          const values = attribute.list && Array.isArray(raw) ? raw : [raw];
+          const selected =
+            facets.get(attribute.key) ?? new Set<AttributeFacetValue>();
+          for (const value of values) {
+            const scalar = attributeScalar(
+              value,
+              attribute,
+              locale,
+              configuration.defaultLocale ?? locale
+            );
+            if (scalar !== undefined) {
+              selected.add(scalar);
+            }
+          }
+          if (selected.size > 0) {
+            facets.set(attribute.key, selected);
+          }
+        }
+      }
+      return [
+        locale,
+        Object.fromEntries(
+          [...facets].map(([key, values]) => [key, [...values]])
+        ),
+      ] as const;
+    })
+  );
+};
 
 const image = (variants: readonly AlgoliaCommercetoolsRawVariant[]) => {
   for (const variant of variants) {
@@ -84,7 +220,11 @@ const priceCandidates = (
     (price: AlgoliaCommercetoolsRawPriceValue) => {
       const candidate: PriceCandidate = {
         centAmount: price.discountedValue ?? price.value,
+        regularCentAmount: price.value,
       };
+      if (price.channelID !== undefined) {
+        candidate.channelID = price.channelID;
+      }
       if (price.customerGroupID !== undefined) {
         candidate.customerGroupID = price.customerGroupID;
       }
@@ -92,24 +232,52 @@ const priceCandidates = (
     }
   );
 
-const priceForAudience = (
-  candidates: readonly PriceCandidate[],
-  audienceID: string | undefined
-): number | undefined => {
-  const audiencePrices = candidates.filter(
-    ({ customerGroupID }) => customerGroupID === audienceID
-  );
-  const fallbackPrices = candidates.filter(
-    ({ customerGroupID }) => customerGroupID === undefined
-  );
-  const selected = audiencePrices.length > 0 ? audiencePrices : fallbackPrices;
-  let lowest: number | undefined;
-  for (const candidate of selected) {
-    if (lowest === undefined || candidate.centAmount < lowest) {
-      lowest = candidate.centAmount;
+const lowestPrice = (
+  candidates: readonly PriceCandidate[]
+): PriceCandidate | undefined => {
+  let lowest: PriceCandidate | undefined;
+  for (const candidate of candidates) {
+    if (
+      !Number.isSafeInteger(candidate.centAmount) ||
+      candidate.centAmount < 0
+    ) {
+      throw new Error("Invalid commercetools search price amount");
+    }
+    if (
+      lowest === undefined ||
+      candidate.centAmount < lowest.centAmount ||
+      (candidate.centAmount === lowest.centAmount &&
+        (candidate.regularCentAmount ?? candidate.centAmount) <
+          (lowest.regularCentAmount ?? lowest.centAmount))
+    ) {
+      lowest = candidate;
     }
   }
   return lowest;
+};
+
+const priceForAudience = (
+  candidates: readonly PriceCandidate[],
+  audienceID: string | undefined,
+  publicPriceChannelIds: readonly string[]
+): PriceCandidate | undefined => {
+  const eligible = candidates.filter(
+    (candidate) =>
+      candidate.channelID === undefined ||
+      publicPriceChannelIds.includes(candidate.channelID)
+  );
+  const audiencePrices = eligible.filter(
+    ({ customerGroupID }) => customerGroupID === audienceID
+  );
+  const fallbackPrices = eligible.filter(
+    ({ customerGroupID }) => customerGroupID === undefined
+  );
+  // Native Customer Group specificity precedes channel specificity.
+  const grouped = audiencePrices.length > 0 ? audiencePrices : fallbackPrices;
+  const channelPrices = grouped.filter(
+    (candidate) => candidate.channelID !== undefined
+  );
+  return lowestPrice(channelPrices.length > 0 ? channelPrices : grouped);
 };
 
 const categoriesFromRecord = (
@@ -133,69 +301,64 @@ const categoriesFromRecord = (
   return { categories: [...categories.values()], category };
 };
 
-const priceBagSignature = (
-  startingPrice: Partial<Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>>
-): string =>
-  JSON.stringify(
-    Object.entries(startingPrice).map(([currency, money]) => [
-      currency,
-      money.currencyCode,
-      money.centAmount,
-    ])
-  );
-
 const priceSlices = (
   variants: readonly AlgoliaCommercetoolsRawVariant[],
   currencies: readonly AlgoliaConnectorCurrency[],
-  priceCustomerGroupIds: readonly string[]
+  configuration: AlgoliaCommercetoolsTransformationConfiguration
 ): PriceSlice[] => {
-  const candidatesByCurrency = new Map<
-    AlgoliaConnectorCurrency,
-    PriceCandidate[][]
-  >();
-  for (const currency of currencies) {
-    candidatesByCurrency.set(
-      currency,
-      variants.map((variant) => priceCandidates(variant, currency))
-    );
-  }
-  const slices = new Map<string, PriceSlice>();
-  const audienceIds = [undefined, ...priceCustomerGroupIds];
-  for (const audienceId of audienceIds) {
+  const audiences = [
+    { customerGroupId: undefined, id: publicAudience },
+    ...configuration.priceCustomerGroupIds.map((id) => ({
+      customerGroupId: id,
+      id: `group:${id}`,
+    })),
+  ];
+  return audiences.map((audience) => {
     const price: Partial<Record<AlgoliaConnectorCurrency, number>> = {};
     const startingPrice: Partial<
       Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
     > = {};
+    const regularStartingPrice: PriceSlice["regularStartingPrice"] = {};
     for (const currency of currencies) {
-      let centAmount: number | undefined;
-      for (const candidates of candidatesByCurrency.get(currency) ?? []) {
-        const variantPrice = priceForAudience(candidates, audienceId);
-        if (
-          variantPrice !== undefined &&
-          (centAmount === undefined || variantPrice < centAmount)
-        ) {
-          centAmount = variantPrice;
+      const candidates: PriceCandidate[] = [];
+      for (const variant of variants) {
+        const amount = priceForAudience(
+          priceCandidates(variant, currency),
+          audience.customerGroupId,
+          configuration.publicPriceChannelIds ?? []
+        );
+        if (amount !== undefined) {
+          candidates.push(amount);
         }
       }
+      const selected = lowestPrice(candidates);
+      const centAmount = selected?.centAmount;
       if (centAmount !== undefined) {
-        price[currency] = centAmount / 100;
+        const digits =
+          new Intl.NumberFormat("en", {
+            currency,
+            style: "currency",
+          }).resolvedOptions().maximumFractionDigits ?? 2;
+        price[currency] = centAmount / 10 ** digits;
         startingPrice[currency] = { centAmount, currencyCode: currency };
+        if (
+          selected?.regularCentAmount !== undefined &&
+          selected.regularCentAmount > centAmount
+        ) {
+          regularStartingPrice[currency] = {
+            centAmount: selected.regularCentAmount,
+            currencyCode: currency,
+          };
+        }
       }
     }
-    const signature = priceBagSignature(startingPrice);
-    const existing = slices.get(signature);
-    const resolvedAudienceId = audienceId ?? publicAudience;
-    if (existing) {
-      existing.audienceIds.push(resolvedAudienceId);
-    } else {
-      slices.set(signature, {
-        audienceIds: [resolvedAudienceId],
-        price,
-        startingPrice,
-      });
-    }
-  }
-  return [...slices.values()];
+    return {
+      audienceIds: [audience.id],
+      price,
+      regularStartingPrice,
+      startingPrice,
+    };
+  });
 };
 
 const transformProduct = (
@@ -211,6 +374,7 @@ const transformProduct = (
   const title = record.name ?? {};
   const slug = record.slug ?? {};
   const { categories, category } = categoriesFromRecord(record);
+  const attributeFacets = productAttributeValues(record, configuration);
   const currencies = ALGOLIA_CONNECTOR_CURRENCIES.filter((currency) =>
     record.variants.some((variant) => variant.prices?.[currency] !== undefined)
   );
@@ -225,49 +389,48 @@ const transformProduct = (
     return sku === undefined ? variantWithKey : { ...variantWithKey, sku };
   });
 
-  return priceSlices(
-    record.variants,
-    currencies,
-    configuration.priceCustomerGroupIds
-  ).map(({ audienceIds, price, startingPrice }) => {
-    const objectID = audienceIds.includes(publicAudience)
-      ? record.objectID
-      : `${record.objectID}--${audienceIds.join("-")}`;
-    const productCardCore = {
-      availableForSale,
-      id: record.objectID,
-      slug,
-      title,
-    };
-    const productCardWithDescription =
-      Object.keys(description).length === 0
-        ? productCardCore
-        : { ...productCardCore, description };
-    const productCardWithImage =
-      featuredImage === undefined
-        ? productCardWithDescription
-        : { ...productCardWithDescription, featuredImage };
-    const productCard =
-      Object.keys(startingPrice).length === 0
-        ? productCardWithImage
-        : { ...productCardWithImage, startingPrice };
-    const productCore = {
-      availability,
-      categories,
-      category,
-      objectID,
-      priceAudienceIds: audienceIds,
-      productCard,
-      variants,
-    };
-    const productWithAttributes =
-      record.attributes === undefined
-        ? productCore
-        : { ...productCore, attributes: record.attributes };
-    return Object.keys(price).length === 0
-      ? productWithAttributes
-      : { ...productWithAttributes, price };
-  });
+  return priceSlices(record.variants, currencies, configuration).map(
+    ({ audienceIds, price, startingPrice, regularStartingPrice }) => {
+      const objectID = audienceIds.includes(publicAudience)
+        ? record.objectID
+        : `${record.objectID}--${encodeURIComponent(audienceIds[0] ?? publicAudience)}`;
+      const productCardCore = {
+        availableForSale,
+        id: record.objectID,
+        slug,
+        title,
+      };
+      const productCardWithDescription =
+        Object.keys(description).length === 0
+          ? productCardCore
+          : { ...productCardCore, description };
+      const productCardWithImage =
+        featuredImage === undefined
+          ? productCardWithDescription
+          : { ...productCardWithDescription, featuredImage };
+      const productCard =
+        Object.keys(startingPrice).length === 0
+          ? productCardWithImage
+          : { ...productCardWithImage, regularStartingPrice, startingPrice };
+      const productCore = {
+        attributeFacets,
+        availability,
+        categories,
+        category,
+        objectID,
+        priceAudienceIds: audienceIds,
+        productCard,
+        variants,
+      };
+      const productWithAttributes =
+        record.attributes === undefined
+          ? productCore
+          : { ...productCore, attributes: record.attributes };
+      return Object.keys(price).length === 0
+        ? productWithAttributes
+        : { ...productWithAttributes, price };
+    }
+  );
 };
 
 const configuredSecret = (
@@ -280,11 +443,6 @@ const configuredSecret = (
   }
   return value;
 };
-
-const isConfiguredObject = (
-  value: unknown
-): value is Readonly<Record<string, unknown>> =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 const configuredObject = (
   value: unknown,
@@ -336,11 +494,58 @@ const transformationConfiguration = (
       `Unsupported Algolia transformation configuration version ${String(configuration.version)}`
     );
   }
+  const priceCustomerGroupIds = configuredIds(
+    configuration.priceCustomerGroupIds,
+    "configuration.priceCustomerGroupIds"
+  );
+  const publicPriceChannelIds = configuredIds(
+    configuration.publicPriceChannelIds,
+    "configuration.publicPriceChannelIds"
+  );
+  const attributeFacets = configuredArray(
+    configuration.attributeFacets,
+    "configuration.attributeFacets"
+  ).map((candidate): AlgoliaCommercetoolsAttributeFacet => {
+    const attribute = configuredObject(candidate, "attribute facet");
+    const facetType = attribute.type;
+    if (
+      (facetType !== "text" &&
+        facetType !== "number" &&
+        facetType !== "integer" &&
+        facetType !== "boolean" &&
+        facetType !== "enum" &&
+        facetType !== "product-reference") ||
+      typeof attribute.list !== "boolean"
+    ) {
+      throw new Error("Invalid Algolia attribute facet definition");
+    }
+    return {
+      enumKeys: configuredIds(attribute.enumKeys, "attribute facet enum keys"),
+      key: configuredString(attribute.key, "attribute facet key"),
+      list: attribute.list,
+      type: facetType,
+    };
+  });
+  const defaultLocale = configuredString(
+    configuration.defaultLocale,
+    "configuration.defaultLocale"
+  );
+  if (
+    publicPriceChannelIds.length > 1 ||
+    new Set(priceCustomerGroupIds).size !== priceCustomerGroupIds.length ||
+    priceCustomerGroupIds.some(
+      (id) => id === publicAudience || id.startsWith("group:")
+    )
+  ) {
+    throw new Error(
+      "Ambiguous Algolia native pricing audience or public channel configuration"
+    );
+  }
   return {
-    priceCustomerGroupIds: configuredIds(
-      configuration.priceCustomerGroupIds,
-      "configuration.priceCustomerGroupIds"
-    ),
+    attributeFacets,
+    defaultLocale,
+    priceCustomerGroupIds,
+    publicPriceChannelIds,
   };
 };
 

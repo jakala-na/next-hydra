@@ -1,4 +1,4 @@
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { defineConfig } from "vite";
 
@@ -11,7 +11,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      "@repo": resolve(__dirname, "../../packages"),
+      "@repo": fileURLToPath(new URL("../../packages", import.meta.url)),
     },
   },
 });

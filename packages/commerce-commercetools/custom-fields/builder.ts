@@ -179,11 +179,10 @@ const planPatch = <Definition extends AnyCustomTypeDefinition>(
         (change): change is CustomFieldChange => change !== undefined
       )
     ),
-    Effect.map(
-      (changes): CustomFieldsWritePlan =>
-        changes.length === 0
-          ? { _tag: "NoChange" }
-          : { _tag: "PatchFields", changes }
+    Effect.map((changes): CustomFieldsWritePlan =>
+      changes.length === 0
+        ? { _tag: "NoChange" }
+        : { _tag: "PatchFields", changes }
     )
   );
 
@@ -296,13 +295,11 @@ export class CustomFieldsBuilder<Definition extends AnyCustomTypeDefinition> {
               });
             }
             return this.toDraft().pipe(
-              Effect.map(
-                (draft): CustomFieldsWritePlan => ({
-                  _tag: "SetType",
-                  fields: draft.fields,
-                  typeKey: draft.typeKey,
-                })
-              )
+              Effect.map((draft): CustomFieldsWritePlan => ({
+                _tag: "SetType",
+                fields: draft.fields,
+                typeKey: draft.typeKey,
+              }))
             );
           },
           onSome: (values) =>

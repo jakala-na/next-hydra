@@ -1,0 +1,19 @@
+{
+  "web": {
+    "checkout": {
+      "title": "Checkout",
+      "start": "Continue to checkout",
+      "starting": "Starting checkout…",
+      "startFailed": "Checkout could not start. Refresh the page and review your cart or account before trying again.",
+      "sessionOutcomeUnknown": "Checkout could not confirm the session. Refresh this page before starting another session.",
+      "checkoutFailed": "Checkout could not continue. Refresh this page to resume the same checkout.",
+      "orderReceived": "Order received",
+      "orderNumber": "Order {number}",
+      "confirmed": "Payment confirmed.",
+      "pending": "Payment confirmation is pending. Refresh this page to check again.",
+      "failed": "Payment failed. Contact support about this order.",
+      "refresh": "Refresh checkout",
+      "returnFailed": "Your payment return could not be resumed. Contact support before starting another payment."
+    }
+  }
+}

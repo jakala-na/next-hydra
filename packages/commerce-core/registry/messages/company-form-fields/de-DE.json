@@ -1,0 +1,22 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Unternehmensname",
+            "placeholder": "Unternehmensname"
+          },
+          "companyPhone": {
+            "label": "Firmentelefon",
+            "placeholder": "Firmentelefon"
+          },
+          "vatId": {
+            "label": "Steuer- / USt-IdNr.",
+            "placeholder": "Steuer- / USt-IdNr."
+          }
+        }
+      }
+    }
+  }
+}

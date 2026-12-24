@@ -1,5 +1,8 @@
 /* oxlint-disable no-await-in-loop -- Committed deliveries run after cache expiration in order. */
-import { revalidateTag } from "next/cache";
+import { isCmsPagePath } from "@repo/cms-core/routing";
+import { internalPaths } from "@repo/i18n/routing";
+import { revalidatePath, revalidateTag } from "next/cache";
+import { z } from "zod";
 
 import { getCms } from "../client";
 import { contentDeliveries } from "../extensions";
@@ -18,6 +21,17 @@ export async function drainInvalidations() {
   const tags = new Set(events.docs.map((event) => event.tag));
   for (const tag of tags) {
     revalidateTag(tag, { expire: 0 });
+  }
+  const paths = new Set(
+    events.docs.flatMap((event) => {
+      const parsed = z.array(z.string()).safeParse(event.paths);
+      return parsed.success
+        ? parsed.data.filter(isCmsPagePath).flatMap(internalPaths)
+        : [];
+    })
+  );
+  for (const path of paths) {
+    revalidatePath(path);
   }
   if (events.docs.length > 0) {
     await cms.delete({

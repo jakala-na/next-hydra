@@ -1,0 +1,31 @@
+---
+title: December 18, 2026
+description: Preview application routes and deploy the Storefront and Admin APIs together.
+---
+
+The [stack explorer](/?project=b2b#compose) now shows the routes each choice adds to `web`, `admin` and `api`. Every store includes `/products/[slug]` for product details. Selecting Algolia adds `/products` and `/categories` for listings.
+
+Use **Copy link** to share a configuration or **Copy install command** to create the project.
+
+## One API deployment
+
+The Storefront and Admin APIs now run in `apps/api`. The `commerce-storefront-api` add-on replaces `commerce-shopify-api`, `commerce-commercetools-api` and `commerce-commercetools-checkout-api`. The available [checkout operations](/docs/learn/add-ons#storefront-api) depend on the platform and checkout you choose.
+
+B2B stores include company registration even without the shopping and fulfillment add-ons. Buyers submit requests through the Storefront API and staff review them through the Admin API.
+
+## Migration [#bringing-these-changes-into-an-existing-project]
+
+In scripts that create projects, replace `--preset` with [provider, recipe and add-on flags](/docs/operate/create-next-hydra).
+
+For an existing store, configure the [API deployment](/docs/operate/deploy) and point clients to its URL. Replace each route prefix as shown below and keep the rest of the path.
+
+| Operation | Previous path | New path |
+| --- | --- | --- |
+| Shopping | `/api/commerce` | `/api/storefront` |
+| commercetools custom checkout | `/api/checkout` or `/checkout` | `/api/storefront/checkout` |
+| Shopify hosted checkout | `/api/commerce/checkout/start` | `/api/storefront/checkout/start` |
+| Fulfillment | `/api/commerce/fulfillment` | `/api/admin/fulfillment` |
+| Submit a company registration | `POST /registrations` | `POST /api/storefront/registrations` |
+| Review registrations and manage invitations | `/registrations` | `/api/admin/registrations` |
+
+Update the web and staff clients together with the API. For fulfillment, set `FULFILLMENT_API_URL` in Admin to the full URL ending in `/api/admin/fulfillment`. Check the operations your project includes at `/api/storefront/openapi.json` and `/api/admin/openapi.json` on the API host.

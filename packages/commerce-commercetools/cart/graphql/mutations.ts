@@ -5,13 +5,14 @@ export const CreateCartMutation = graphql(
   `
     mutation CreateCart(
       $currency: Currency!
+      $shippingMode: ShippingMode!
       $storeKey: String!
       $locale: Locale!
     ) {
       createCart(
         draft: {
           currency: $currency
-          shippingMode: Multiple
+          shippingMode: $shippingMode
           store: { key: $storeKey }
         }
       ) {

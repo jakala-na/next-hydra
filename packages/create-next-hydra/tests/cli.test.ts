@@ -1,7 +1,7 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, Stdio } from "effect";
+import { ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
-import { ChildProcessSpawner } from "effect/unstable/process";
 import { describe } from "vitest";
 
 import { runCommand } from "../src/commands.ts";
@@ -15,6 +15,51 @@ const noProcesses = Layer.succeed(
     Effect.die("Inspection must not execute processes")
   )
 );
+
+describe.each([
+  { mode: "sync", flags: [] },
+  { mode: "check", flags: ["--check"] },
+  { mode: "diff", flags: ["--diff"] },
+  { mode: "explain", flags: ["--explain"] },
+  { mode: "watch", flags: ["--watch"] },
+])("missing workspace preflight: $mode", ({ flags }) => {
+  it.effect("rejects a missing workspace before acquiring its lock", () =>
+    Effect.gen(function* () {
+      const layer = yield* memoryWorkspace("application");
+      yield* Effect.gen(function* () {
+        const fs = yield* FileSystem.FileSystem;
+        for (const name of ["missing-site", "undefined-site"]) {
+          const directory = `/source/workspaces/${name}`;
+          if (name === "undefined-site") {
+            yield* fs.makeDirectory(directory);
+          }
+          expect(
+            yield* runCommand(
+              "/source",
+              ["compose", name, ...flags],
+              "0.3.0"
+            ).pipe(Effect.flip)
+          ).toMatchObject({
+            _tag: "InvalidComposition",
+            message: `Workspace "${name}" does not exist: expected a definition at ${directory}/next-hydra.json.`,
+          });
+          expect(
+            yield* fs.exists(`${directory}/.workspace-composition.lock`)
+          ).toBeFalsy();
+          expect(yield* fs.exists(directory)).toBe(name === "undefined-site");
+        }
+      }).pipe(
+        Effect.provide([
+          layer,
+          noProcesses,
+          terminalInput("cancel"),
+          TestConsole.layer,
+          Stdio.layerTest({}),
+        ])
+      );
+    })
+  );
+});
 
 it.effect(
   "accepts safe existing workspace host names and rejects names that cannot identify one folder",
@@ -62,7 +107,7 @@ describe.each([
           const fs = yield* FileSystem.FileSystem;
           yield* runCommand("/source", args, "0.3.0");
           const output = (yield* TestConsole.logLines).join("\n");
-          expect(output).toContain("/source/layout.tsx.template");
+          expect(output).toContain("/source/layout.template.tsx");
           expect(output).not.toContain("source: /source/controls.tsx");
           expect(
             yield* fs.exists(
@@ -98,7 +143,7 @@ it.effect(
           "0.3.0"
         );
         expect((yield* TestConsole.logLines).join("\n")).toContain(
-          "/source/layout.tsx.template"
+          "/source/layout.template.tsx"
         );
         expect(
           yield* fs.exists(

@@ -1,0 +1,8 @@
+{
+  "web": {
+    "header": {
+      "signingOut": "Déconnexion en cours…",
+      "signOutFailed": "Impossible de vous déconnecter. Veuillez réessayer."
+    }
+  }
+}

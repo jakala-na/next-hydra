@@ -1,11 +1,15 @@
+import { phase } from "@repo/cli-core/command-output";
 import { RuntimeEnvironmentPublisher } from "@repo/cli-core/runtime-environment";
 import type { RuntimeEnvironmentDestination } from "@repo/cli-core/runtime-environment";
-import { Console, Effect } from "effect";
+import { localization } from "@repo/site-config";
+import { Effect } from "effect";
 
 import { applyContentstackMigrations } from "../migrations/migrate";
+import { cmsSteps } from "../output";
 import { ContentstackCli } from "./contentstack-cli";
 import { ContentstackProvisioningReceipt } from "./model";
 import type { ContentstackEnvironment } from "./model";
+import { reconcileContentstackPreviewUrls } from "./preview";
 import { ContentstackRecipe } from "./recipe";
 import { requireSupportedContentstackCliVersion } from "./require-cli-version";
 import {
@@ -19,8 +23,9 @@ export interface ProvisionContentstackOptions {
   readonly localUrl: string;
   readonly managementTokenAlias: string;
   readonly destination: RuntimeEnvironmentDestination;
-  readonly productionUrl: string;
+  readonly productionUrl?: string;
   readonly stackMasterLocale: string;
+  readonly skipBaseline?: boolean;
 }
 
 export const provisionContentstack = Effect.fn(
@@ -31,53 +36,97 @@ export const provisionContentstack = Effect.fn(
   const credentialInput = yield* ContentstackRuntimeCredentialInput;
   const publisher = yield* RuntimeEnvironmentPublisher;
 
-  const preparedDestination = yield* publisher.prepare({
-    destination: options.destination,
-    manifest: contentstackRuntimeEnvironmentManifest,
-  });
-
-  yield* requireSupportedContentstackCliVersion();
-  const endpoints = yield* cli.runtimeEndpoints();
-  const stack = yield* cli.resolveStack(options.managementTokenAlias);
-  const recipeReceipt = yield* Effect.scoped(
-    Effect.gen(function* () {
-      const materialized = yield* recipe.materialize({
-        localUrl: options.localUrl,
-        productionUrl: options.productionUrl,
-        targetMasterLocale: options.stackMasterLocale,
-      });
-      yield* cli.importRecipe({
-        directory: materialized.directory,
-        managementTokenAlias: options.managementTokenAlias,
-      });
-      return materialized;
+  const preparedDestination = yield* phase(
+    cmsSteps.destination,
+    publisher.prepare({
+      destination: options.destination,
+      manifest: contentstackRuntimeEnvironmentManifest,
     })
   );
-  const migrationReceipt = yield* applyContentstackMigrations({
-    region: endpoints.region,
-    stack,
-  });
 
-  yield* Console.log(
-    `Create Delivery and Preview Tokens for the ${options.environment} environment if they are not already present.`
+  const { endpoints, stack } = yield* phase(
+    cmsSteps.access,
+    Effect.gen(function* () {
+      yield* requireSupportedContentstackCliVersion();
+      const resolvedStack = yield* cli.resolveStack(
+        options.managementTokenAlias
+      );
+      const runtimeEndpoints = yield* cli.runtimeEndpoints();
+      return { endpoints: runtimeEndpoints, stack: resolvedStack };
+    })
   );
-  const credentials = yield* credentialInput.acquire(
-    stack.apiKey,
-    options.environment,
-    endpoints
+  const recipeReceipt = yield* phase(
+    options.skipBaseline
+      ? { ...cmsSteps.content, title: "Read the installed recipe metadata" }
+      : cmsSteps.content,
+    Effect.scoped(
+      Effect.gen(function* () {
+        const materialized = yield* recipe.materialize({
+          localUrl: options.localUrl,
+          locales: localization.locales,
+          productionUrl: options.productionUrl ?? options.localUrl,
+          targetMasterLocale: options.stackMasterLocale,
+        });
+        if (!options.skipBaseline) {
+          yield* cli.importRecipe({
+            directory: materialized.directory,
+            managementTokenAlias: options.managementTokenAlias,
+          });
+        }
+        return materialized;
+      })
+    )
   );
-  const publishedCredentials = yield* publisher.publish(
-    preparedDestination,
-    contentstackRuntimeEnvironment(credentials)
+  const migrationReceipt = yield* phase(
+    cmsSteps.migrations,
+    applyContentstackMigrations({
+      region: endpoints.region,
+      stack,
+    })
+  );
+
+  const storefront = options.productionUrl
+    ? URL.parse(options.productionUrl)
+    : null;
+  const previewUrlsConfigured =
+    storefront?.protocol === "https:" &&
+    storefront.href === `${storefront.origin}/` &&
+    storefront.origin !== URL.parse(options.localUrl)?.origin;
+  if (previewUrlsConfigured) {
+    yield* phase(
+      cmsSteps.previewUrls,
+      reconcileContentstackPreviewUrls({
+        environment: options.environment,
+        frontendOrigin: storefront.origin,
+        region: endpoints.region,
+        stack,
+      })
+    );
+  }
+
+  const credentials = yield* phase(
+    cmsSteps.credentials,
+    credentialInput.acquire(stack.apiKey, options.environment, endpoints)
+  );
+  yield* phase(cmsSteps.verify, credentialInput.verify(credentials));
+  const publishedCredentials = yield* phase(
+    cmsSteps.publication,
+    publisher.publish(
+      preparedDestination,
+      contentstackRuntimeEnvironment(credentials)
+    )
   );
 
   return new ContentstackProvisioningReceipt({
     apiKey: stack.apiKey,
     credentials: publishedCredentials,
-    environments: [...recipeReceipt.environments],
-    imported: true,
+    environments: options.skipBaseline
+      ? [options.environment]
+      : [...recipeReceipt.environments],
+    imported: !options.skipBaseline,
     livePreviewConfigurationRequired: true,
     migrationsApplied: migrationReceipt.applied.length,
+    previewUrlsConfigured,
     recipeVersion: recipeReceipt.version,
     region: endpoints.region,
   });

@@ -18,6 +18,11 @@ export type BusinessUnitSwitcherItem = {
 };
 
 export type BusinessUnitSwitcherProps = {
+  readonly alternativeContext?: {
+    readonly label: string;
+    readonly selected: boolean;
+    readonly onSelect: () => void | Promise<void>;
+  };
   readonly currentBusinessUnitId?: string;
   readonly items: readonly BusinessUnitSwitcherItem[];
   readonly label?: string;
@@ -31,19 +36,28 @@ export function BusinessUnitSwitcher({
   items,
   label = "Switch Business Unit",
   onSwitchBusinessUnit,
+  alternativeContext,
 }: BusinessUnitSwitcherProps) {
   const currentBusinessUnit = items.find(
     (unit) => unit.id === currentBusinessUnitId
   );
 
-  if (items.length === 0) {
+  if (items.length === 0 && alternativeContext === undefined) {
     return null;
   }
 
-  if (items.length === 1 && currentBusinessUnit) {
+  if (
+    items.length === 1 &&
+    currentBusinessUnit &&
+    alternativeContext === undefined
+  ) {
     return (
       <fieldset
-        aria-label="Company switcher"
+        aria-label={
+          alternativeContext === undefined
+            ? "Company switcher"
+            : "Purchasing context"
+        }
         className="flex h-8 max-w-[200px] items-center gap-2 rounded-md border bg-background px-2.5 font-medium text-sm shadow-xs"
         title={`Operating as ${currentBusinessUnit.label}`}
       >
@@ -55,7 +69,13 @@ export function BusinessUnitSwitcher({
   }
 
   return (
-    <fieldset aria-label="Company switcher">
+    <fieldset
+      aria-label={
+        alternativeContext === undefined
+          ? "Company switcher"
+          : "Purchasing context"
+      }
+    >
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -65,7 +85,9 @@ export function BusinessUnitSwitcher({
           >
             <Building2 className="h-4 w-4 shrink-0" />
             <span className="truncate">
-              {currentBusinessUnit?.label ?? label}
+              {alternativeContext?.selected
+                ? alternativeContext.label
+                : (currentBusinessUnit?.label ?? label)}
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
           </Button>
@@ -73,6 +95,20 @@ export function BusinessUnitSwitcher({
         <DropdownMenuContent align="start" className="w-[280px]">
           <DropdownMenuLabel>{label}</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {alternativeContext && (
+            <DropdownMenuItem
+              onClick={() => {
+                void alternativeContext.onSelect();
+              }}
+            >
+              <Check
+                className={
+                  alternativeContext.selected ? "h-4 w-4" : "h-4 w-4 opacity-0"
+                }
+              />
+              {alternativeContext.label}
+            </DropdownMenuItem>
+          )}
           {items.map((unit) => (
             <DropdownMenuItem
               key={unit.id}

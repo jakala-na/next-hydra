@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { keys } from "./keys";
 
 const stubValidEnvironment = () => {
+  vi.stubEnv("NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY", undefined);
   vi.stubEnv("STRIPE_PUBLISHABLE_KEY", "pk_test_publishable");
   vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_secret");
 };
@@ -15,14 +16,19 @@ describe("Stripe environment", () => {
     vi.unstubAllEnvs();
   });
 
-  it("loads the provider server environment", () => {
-    stubValidEnvironment();
+  it.each(["STRIPE_PUBLISHABLE_KEY", "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY"])(
+    "loads the publishable key from %s",
+    (name) => {
+      vi.stubEnv("STRIPE_PUBLISHABLE_KEY", "");
+      vi.stubEnv(name, "pk_test_publishable");
+      vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_secret");
 
-    expect(keys()).toStrictEqual({
-      STRIPE_PUBLISHABLE_KEY: "pk_test_publishable",
-      STRIPE_SECRET_KEY: "sk_test_secret",
-    });
-  });
+      expect(keys()).toStrictEqual({
+        STRIPE_PUBLISHABLE_KEY: "pk_test_publishable",
+        STRIPE_SECRET_KEY: "sk_test_secret",
+      });
+    }
+  );
 
   it.each([
     ["STRIPE_PUBLISHABLE_KEY", "sk_test_secret"],

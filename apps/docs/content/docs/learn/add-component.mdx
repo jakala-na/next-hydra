@@ -1,0 +1,393 @@
+---
+title: Adding a component
+description: Build a testimonial component and connect it to Contentful, Contentstack or Drupal Canvas.
+---
+
+Define the testimonial in your design system so you can reuse it across projects. The CMS package maps the fields your editors fill out to the component’s props.
+
+## Define the props and slots
+
+A testimonial needs an author, a quote and an optional company name. Use strings for `author` and `company`. The `quote` slot accepts a `ReactNode` so you can include inline markup.
+
+Create `packages/design-system/components/cms/blocks/testimonial.tsx`.
+
+<include lang="tsx">../../../examples/testimonial/testimonial.tsx</include>
+
+## Define the CMS fields
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+Contentful stores the testimonial as an entry that multiple pages can reference. Create a **Testimonial** content type with API ID `testimonial`.
+
+| Field         | API ID         | Type       | Required |
+| ------------- | -------------- | ---------- | -------- |
+| Quote         | `quote`        | Long text  | Yes      |
+| Customer name | `customerName` | Short text | Yes      |
+| Company       | `company`      | Short text | No       |
+
+Set **Customer name** as the entry title. In **Landing page**, allow **Testimonial** in the **Components** reference field (`landingPage.components`).
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+Contentstack stores the testimonial on the page. In **Landing page** (`landing_page`), add a **Testimonial** block with UID `testimonial` to the **Components** modular blocks field (`components`).
+
+| Field         | UID             | Type                | Required |
+| ------------- | --------------- | ------------------- | -------- |
+| Quote         | `quote`         | Multi Line Textbox  | Yes      |
+| Customer name | `customer_name` | Single Line Textbox | Yes      |
+| Company       | `company`       | Single Line Textbox | No       |
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Drupal Canvas stores the values on each component instance. Define the fields in `packages/cms-drupal/canvas-components/testimonial/component.yml`.
+
+```yaml title="component.yml"
+name: Testimonial
+machineName: testimonial
+status: true
+required: [quote, customerName]
+props:
+  properties:
+    quote:
+      title: Quote
+      type: string
+      examples: ["We finished the job a day early."]
+    customerName:
+      title: Customer name
+      type: string
+      examples: ["Maya Chen"]
+    company:
+      title: Company
+      type: string
+      examples: ["Cedar Ridge"]
+slots: {}
+```
+
+</Tab>
+</Tabs>
+
+## Map CMS fields to props [#where-the-data-comes-from]
+
+Map **Customer name** to `author` in the CMS block. For Contentful and Contentstack, keep the GraphQL fragment in the same `.tsx` file as the component that reads it.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+Refresh the GraphQL schema from the project root.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/apps/web/.env.local" cms generate
+```
+
+Create `packages/cms-contentful/components/blocks/testimonial.tsx`. Include `sys.id` so Live Preview can identify the entry.
+
+```tsx title="testimonial.tsx" twoslash
+// @jsx: react-jsx
+// @filename: graphql.ts
+export { contentful as graphql } from "@/examples/testimonial/graphql";
+export type { ResultOf } from "gql.tada";
+// @filename: components/types.ts
+export type { ComponentBaseProps } from "@repo/cms-contentful/components/types";
+// @filename: components/blocks/testimonial.tsx
+// ---cut---
+import { Testimonial as TestimonialView } from "@repo/design-system/components/cms/blocks/testimonial";
+
+import { graphql } from "../../graphql";
+import type { ResultOf } from "../../graphql";
+import type { ComponentBaseProps } from "../types";
+
+export const TestimonialBlock = graphql(`
+  fragment TestimonialBlock on Testimonial @_unmask {
+    __typename
+    sys {
+      id
+    }
+    quote
+    customerName
+    company
+  }
+`);
+
+export function Testimonial({
+  data,
+  // ^?
+  livePreviewHelper,
+}: ComponentBaseProps<ResultOf<typeof TestimonialBlock>>) {
+  if (!data.quote || !data.customerName) return null;
+
+  return (
+    <TestimonialView
+      author={data.customerName}
+      //           ^|
+      company={data.company ?? undefined}
+      quote={data.quote}
+      livePreviewProps={livePreviewHelper?.getUIProps(
+        { author: "customerName", company: "company", quote: "quote" },
+        "quote"
+      )}
+    />
+  );
+}
+
+Testimonial.fragment = TestimonialBlock;
+```
+
+[GraphQLSP](/docs/operate/local-development#edit-graphql-in-your-editor) suggests fields in the fragment. gql.tada infers the type of `data` from your selection.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+Refresh the GraphQL schema from the project root.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/apps/web/.env.local" cms generate
+```
+
+Create `packages/cms-contentstack/components/blocks/testimonial.tsx`. The renderer uses the alias `Testimonial` to find the component. Visual Builder uses the original UID, `testimonial`, in `contentField`.
+
+```tsx title="testimonial.tsx" twoslash
+// @jsx: react-jsx
+// @filename: graphql.ts
+export { contentstack as graphql } from "@/examples/testimonial/graphql";
+export type { ResultOf } from "gql.tada";
+// @filename: types.ts
+export type { ComponentBaseProps } from "@repo/cms-contentstack/types";
+// @filename: components/blocks/testimonial.tsx
+// ---cut---
+import { Testimonial as TestimonialView } from "@repo/design-system/components/cms/blocks/testimonial";
+
+import { graphql } from "../../graphql";
+import type { ResultOf } from "../../graphql";
+import type { ComponentBaseProps } from "../../types";
+
+export const TestimonialBlock = graphql(`
+  fragment TestimonialBlock on LandingPageComponents @_unmask {
+    ... on LandingPageComponentsTestimonial {
+      Testimonial: testimonial {
+        quote
+        customer_name
+        company
+      }
+    }
+  }
+`);
+
+type TestimonialData = NonNullable<
+  Extract<
+    ResultOf<typeof TestimonialBlock>,
+    { Testimonial: unknown }
+  >["Testimonial"]
+>;
+
+export function Testimonial({
+  data,
+  // ^?
+  livePreviewHelper,
+}: { data: TestimonialData } & ComponentBaseProps) {
+  if (!data.quote || !data.customer_name) return null;
+
+  return (
+    <TestimonialView
+      author={data.customer_name}
+      //           ^|
+      company={data.company ?? undefined}
+      quote={data.quote}
+      livePreviewProps={livePreviewHelper?.getUIProps({
+        author: "customer_name",
+        company: "company",
+        quote: "quote",
+      })}
+    />
+  );
+}
+
+Testimonial.fragment = TestimonialBlock;
+Testimonial.contentField = "testimonial";
+```
+
+[GraphQLSP](/docs/operate/local-development#edit-graphql-in-your-editor) suggests fields in the fragment. gql.tada infers the type of `data` from your selection.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Canvas passes field values directly to React. Create `index.tsx` beside `component.yml`, then generate the prop types from the project root.
+
+```bash
+pnpm --filter @repo/cms-drupal canvas:typegen
+```
+
+Rerun this command when you change `component.yml`. The types live in `packages/cms-drupal/generated/canvas-component-props.ts`.
+
+In `index.tsx`, use the machine name from `component.yml` to select the generated props.
+
+```tsx title="index.tsx"
+"use client";
+
+import { Testimonial } from "@repo/design-system/components/cms/blocks/testimonial";
+
+import type { CanvasComponentProps } from "../../generated/canvas-component-props";
+
+export default function CanvasTestimonial({
+  quote,
+  customerName,
+  company,
+}: CanvasComponentProps<"testimonial">) {
+  return (
+    <Testimonial
+      author={customerName} // [!code highlight]
+      company={company}
+      quote={quote}
+    />
+  );
+}
+```
+
+</Tab>
+</Tabs>
+
+## Add the block to the page
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+The page query already includes `...PageBlocks` on `componentsCollection.items`. Add `TestimonialBlock` to the selection and dependency list in `packages/cms-contentful/components/block-fragments.ts`. Keep any other blocks in your project.
+
+```ts title="block-fragments.ts"
+import { graphql } from "../graphql";
+import { FeaturedArticlesBlock } from "./blocks/featured-articles";
+import { HeroBlock } from "./blocks/hero";
+import { RichText } from "./blocks/rich-text";
+import { TestimonialBlock } from "./blocks/testimonial"; // [!code highlight]
+
+// [!code word:...TestimonialBlock]
+export const PageBlocks = graphql(
+  `
+    fragment PageBlocks on LandingPageComponentsItem @_unmask {
+      __typename
+      ...HeroBlock
+      ...RichText
+      ...FeaturedArticlesBlock
+      ...TestimonialBlock
+    }
+  `,
+  [HeroBlock, RichText, FeaturedArticlesBlock, TestimonialBlock] // [!code highlight]
+);
+```
+
+In `components/component-registry.ts`, register the component under its GraphQL `__typename` and add its fragment to `componentFragments`.
+
+```ts title="component-registry.ts"
+import "server-only";
+import {
+  FeaturedArticles,
+  FeaturedArticlesBlock,
+} from "./blocks/featured-articles";
+import { Hero, HeroBlock } from "./blocks/hero";
+import { RichTextBlock, RichText } from "./blocks/rich-text";
+import { Testimonial, TestimonialBlock } from "./blocks/testimonial"; // [!code highlight]
+
+export const componentMap = {
+  FeaturedArticles,
+  Hero,
+  RichTextBlock,
+  Testimonial, // [!code highlight]
+} as const;
+
+export const componentFragments = [
+  FeaturedArticlesBlock,
+  HeroBlock,
+  RichText,
+  TestimonialBlock, // [!code highlight]
+];
+```
+
+Link a **Testimonial** entry in the landing page’s **Components** field.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+In `packages/cms-contentstack/components/pages/landing-page-query.ts`, spread `...TestimonialBlock` inside `components` and pass the fragment to `graphql()`. Keep any other blocks in your project.
+
+```ts title="landing-page-query.ts"
+import { graphql } from "../../graphql";
+import { HeroSectionBlock } from "../blocks/hero-section";
+import { RichTextBlock } from "../blocks/rich-text";
+import { TestimonialBlock } from "../blocks/testimonial"; // [!code highlight]
+
+// [!code word:...TestimonialBlock]
+export const landingPageQuery = graphql(
+  `
+    query PageQuery($url: String, $locale: String!) {
+      all_landing_page(
+        locale: $locale
+        fallback_locale: true
+        limit: 1
+        where: { url: $url }
+      ) {
+        items {
+          title
+          display_title
+          hide_display_title
+          seo_title
+          seo_description
+          url
+          components {
+            __typename
+            ...HeroSectionBlock
+            ...RichTextBlock
+            ...TestimonialBlock
+          }
+          system {
+            uid
+            content_type_uid
+            locale
+          }
+        }
+      }
+    }
+  `,
+  [HeroSectionBlock, RichTextBlock, TestimonialBlock] // [!code highlight]
+);
+```
+
+In `components/component-registry.ts`, register the component under its alias and add its fragment to `componentFragments`.
+
+```ts title="component-registry.ts"
+import { HeroSection, HeroSectionBlock } from "./blocks/hero-section";
+import { RichText, RichTextBlock } from "./blocks/rich-text";
+import { Testimonial, TestimonialBlock } from "./blocks/testimonial"; // [!code highlight]
+
+export const componentMap = {
+  HeroSection,
+  RichText,
+  Testimonial, // [!code highlight]
+} as const;
+
+export const componentFragments = [
+  HeroSectionBlock,
+  RichTextBlock,
+  TestimonialBlock, // [!code highlight]
+];
+```
+
+Edit a landing page and add a **Testimonial** block in **Components**.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Generate the registry to connect `testimonial` to its React component. Open Workbench to preview it.
+
+```bash
+pnpm --filter @repo/cms-drupal canvas:registry
+pnpm --filter @repo/cms-drupal canvas:workbench
+```
+
+In a second terminal, run `pnpm --filter @repo/drupal dev:web`. In Drupal, open **Homepage (Canvas)** at `/canvas-homepage` and select your local frontend. Canvas loads the registry from `/api/canvas/components`. Add **Testimonial** from the component library.
+
+</Tab>
+</Tabs>
+
+Run `pnpm typecheck` from the project root to check the field mappings, then preview the page in your CMS.

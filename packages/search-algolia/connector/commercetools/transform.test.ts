@@ -1,5 +1,10 @@
+import { localization } from "@repo/site-config";
 import { describe, expect, it } from "vitest";
 
+import {
+  ALGOLIA_CONNECTOR_CURRENCIES,
+  ALGOLIA_CONNECTOR_LOCALES,
+} from "./generated-product";
 import type { AlgoliaCommercetoolsRawProduct } from "./generated-product";
 import {
   ALGOLIA_COMMERCETOOLS_CONFIGURATION_SECRET_NAME,
@@ -8,23 +13,40 @@ import {
 } from "./transform";
 import type { AlgoliaCommercetoolsTransformationConfiguration } from "./transform";
 
+const [{ currency }] = localization.storefronts;
+
+function perLocale<Value>(value: (locale: string) => Value) {
+  return Object.fromEntries(
+    ALGOLIA_CONNECTOR_LOCALES.map((locale) => [locale, value(locale)])
+  );
+}
+
+function perCurrency<Value>(value: (currencyCode: string) => Value) {
+  return Object.fromEntries(
+    ALGOLIA_CONNECTOR_CURRENCIES.map((code) => [code, value(code)])
+  );
+}
+
+function majorUnits(centAmount: number, currencyCode: string): number {
+  const { maximumFractionDigits = 2 } = new Intl.NumberFormat("en", {
+    currency: currencyCode,
+    style: "currency",
+  }).resolvedOptions();
+  return centAmount / 10 ** maximumFractionDigits;
+}
+
+const title = perLocale((locale) => `Excavator ${locale}`);
+const slug = perLocale((locale) => `excavator-${locale.toLowerCase()}`);
+const categoryKeys = perLocale(() => ["equipment"]);
+
 const product = {
   attributes: { capacity: 20 },
-  categories: {
-    "en-US": { lvl0: ["Equipment"] },
-    "es-ES": { lvl0: ["Equipos"] },
-  },
-  categoryKeys: {
-    "en-US": ["equipment"],
-    "es-ES": ["equipment"],
-  },
-  description: {
-    "en-US": "Built for heavy work",
-    "es-ES": "Construida para trabajos pesados",
-  },
-  name: { "en-US": "Excavator", "es-ES": "Excavadora" },
+  categories: perLocale((locale) => ({ lvl0: [`Equipment ${locale}`] })),
+  categoryKeys,
+  description: perLocale((locale) => `Built for heavy work ${locale}`),
+  name: title,
   objectID: "product-1",
-  slug: { "en-US": "excavator", "es-ES": "excavadora" },
+  slug,
   variants: [
     {
       attributes: { model: 100 },
@@ -36,53 +58,36 @@ const product = {
         },
       ],
       isInStock: true,
-      prices: {
-        EUR: {
-          min: 7000,
-          priceValues: [
-            {
-              channelID: "north-america-id",
-              id: "public-price-eur",
-              value: 9000,
-            },
-            {
-              channelID: "north-america-id",
-              customerGroupID: "contractors-id",
-              id: "contractor-price-eur",
-              value: 7000,
-            },
-          ],
-        },
-        USD: {
-          min: 9000,
-          priceValues: [
-            {
-              channelID: "north-america-id",
-              id: "public-price",
-              value: 10_000,
-            },
-            {
-              channelID: "north-america-id",
-              customerGroupID: "contractors-id",
-              discountedValue: 8000,
-              id: "contractor-price",
-              value: 9000,
-            },
-            {
-              channelID: "north-america-id",
-              customerGroupID: "unconfigured-id",
-              id: "unconfigured-price",
-              value: 5000,
-            },
-          ],
-        },
-      },
+      prices: perCurrency(() => ({
+        min: 9000,
+        priceValues: [
+          {
+            channelID: "north-america-id",
+            id: "public-price",
+            value: 10_000,
+          },
+          {
+            channelID: "north-america-id",
+            customerGroupID: "contractors-id",
+            discountedValue: 8000,
+            id: "contractor-price",
+            value: 9000,
+          },
+          {
+            channelID: "north-america-id",
+            customerGroupID: "unconfigured-id",
+            id: "unconfigured-price",
+            value: 5000,
+          },
+        ],
+      })),
     },
   ],
 } satisfies AlgoliaCommercetoolsRawProduct;
 
 const configuration = {
   priceCustomerGroupIds: ["contractors-id"],
+  publicPriceChannelIds: ["north-america-id"],
 } satisfies AlgoliaCommercetoolsTransformationConfiguration;
 
 describe(transform, () => {
@@ -105,37 +110,38 @@ describe(transform, () => {
         categories: [
           {
             key: "equipment",
-            label: { "en-US": "Equipment", "es-ES": "Equipos" },
+            label: perLocale((locale) => `Equipment ${locale}`),
           },
         ],
-        category: {
-          "en-US": ["equipment"],
-          "es-ES": ["equipment"],
-        },
+        category: categoryKeys,
         objectID: "product-1",
-        price: { EUR: 90, USD: 100 },
+        price: perCurrency((code) => majorUnits(10_000, code)),
         priceAudienceIds: ["public"],
         productCard: {
           availableForSale: true,
           id: "product-1",
-          slug: { "en-US": "excavator", "es-ES": "excavadora" },
-          startingPrice: {
-            EUR: { centAmount: 9000, currencyCode: "EUR" },
-            USD: { centAmount: 10_000, currencyCode: "USD" },
-          },
-          title: { "en-US": "Excavator", "es-ES": "Excavadora" },
+          slug,
+          startingPrice: perCurrency((currencyCode) => ({
+            centAmount: 10_000,
+            currencyCode,
+          })),
+          title,
         },
         variants: [{ attributes: { model: 100 }, id: "variant-1" }],
       },
       {
-        objectID: "product-1--contractors-id",
-        price: { EUR: 70, USD: 80 },
-        priceAudienceIds: ["contractors-id"],
+        objectID: "product-1--group%3Acontractors-id",
+        price: perCurrency((code) => majorUnits(8000, code)),
+        priceAudienceIds: ["group:contractors-id"],
         productCard: {
-          startingPrice: {
-            EUR: { centAmount: 7000, currencyCode: "EUR" },
-            USD: { centAmount: 8000, currencyCode: "USD" },
-          },
+          regularStartingPrice: perCurrency((currencyCode) => ({
+            centAmount: 9000,
+            currencyCode,
+          })),
+          startingPrice: perCurrency((currencyCode) => ({
+            centAmount: 8000,
+            currencyCode,
+          })),
         },
       },
     ]);
@@ -149,7 +155,7 @@ describe(transform, () => {
           {
             id: "group-priced-variant",
             prices: {
-              USD: {
+              [currency]: {
                 min: 1000,
                 priceValues: [
                   { id: "public-price", value: 1000 },
@@ -165,7 +171,7 @@ describe(transform, () => {
           {
             id: "public-only-variant",
             prices: {
-              USD: {
+              [currency]: {
                 min: 5000,
                 priceValues: [{ id: "fallback-price", value: 5000 }],
               },
@@ -184,12 +190,17 @@ describe(transform, () => {
     );
 
     expect(documents).toMatchObject([
-      { price: { USD: 10 }, priceAudienceIds: ["public"] },
       {
-        price: { USD: 50 },
-        priceAudienceIds: ["contractors-id"],
+        price: { [currency]: majorUnits(1000, currency) },
+        priceAudienceIds: ["public"],
+      },
+      {
+        price: { [currency]: majorUnits(5000, currency) },
+        priceAudienceIds: ["group:contractors-id"],
         productCard: {
-          startingPrice: { USD: { centAmount: 5000, currencyCode: "USD" } },
+          startingPrice: {
+            [currency]: { centAmount: 5000, currencyCode: currency },
+          },
         },
       },
     ]);

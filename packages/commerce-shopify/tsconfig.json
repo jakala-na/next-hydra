@@ -1,0 +1,39 @@
+{
+  "extends": "@repo/typescript-config/effect-nextjs.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "noUnusedLocals": true,
+    "plugins": [
+      {
+        "name": "next"
+      },
+      {
+        "name": "@effect/language-service",
+        "diagnostics": false,
+        "includeSuggestionsInTsc": false
+      },
+      {
+        "name": "gql.tada/ts-plugin",
+        "schemas": [
+          {
+            "name": "storefront",
+            "schema": "./node_modules/@shopify/hydrogen/dist/storefront.schema.json",
+            "tadaOutputLocation": "./storefront-graphql-env.d.ts"
+          },
+          {
+            "name": "customer-account",
+            "schema": "./node_modules/@shopify/hydrogen/dist/customer-account.schema.json",
+            "tadaOutputLocation": "./customer-account-graphql-env.d.ts"
+          }
+        ],
+        "trackFieldUsage": false
+      }
+    ],
+    "paths": {
+      "@repo/commerce-shopify/*": ["./*"],
+      "@repo/*": ["../*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx"],
+  "exclude": ["node_modules", "registry", "**/*.template.*"]
+}

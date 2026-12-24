@@ -3,6 +3,31 @@ import { Effect } from "effect";
 
 import { eraseDemoInstrumentation } from "../src/demo-instrumentation.ts";
 
+it.effect("preserves Unicode text around erased JSX and imports", () =>
+  Effect.gen(function* () {
+    const source = `
+// Café 🧭
+import { ArchitectureBoundary as Demo } from "@repo/demo-architecture/boundary";
+const view = <main>前<Demo name="案内"><span>🌐</span></Demo>後</main>;
+`;
+    const output = yield* eraseDemoInstrumentation("unicode.tsx", source);
+    expect(output).toContain("// Café 🧭");
+    expect(output).toContain("<main>前<span>🌐</span>後</main>");
+    expect(output).not.toContain("Demo");
+  })
+);
+
+it.effect("rejects malformed JSX before erasing demo boundaries", () =>
+  Effect.gen(function* () {
+    const error = yield* eraseDemoInstrumentation(
+      "broken.tsx",
+      `import { ArchitectureBoundary as Demo } from "@repo/demo-architecture/boundary";
+const view = <Demo><article /></Other>;`
+    ).pipe(Effect.flip);
+    expect(error.message).toContain("Invalid source syntax.");
+  })
+);
+
 it.effect(
   "rejects lowercase aliases so intrinsic HTML elements cannot be erased",
   () =>
@@ -162,6 +187,27 @@ function View() { return <Demo>
       );
       expect(output).toContain("const grouped = <><h1 /><article /></>;");
       expect(output).toContain("return (\n  <article />\n);");
+    })
+);
+
+it.effect(
+  "returns a conditional JSX expression directly when removing a demo boundary",
+  () =>
+    Effect.gen(function* () {
+      const output = yield* eraseDemoInstrumentation(
+        "collection.tsx",
+        `
+import { ArchitectureBoundary as Demo } from "@repo/demo-architecture/boundary";
+function View() {
+  return <Demo>
+    {/* preview */ live ? <Demo><Preview /></Demo> : <Layout />}
+  </Demo>;
+}
+`
+      );
+      expect(output).toContain(
+        "return (/* preview */ live ? (<Preview />) : <Layout />);"
+      );
     })
 );
 

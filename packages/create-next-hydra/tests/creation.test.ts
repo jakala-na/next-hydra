@@ -1,9 +1,9 @@
 import { NodeServices } from "@effect/platform-node";
 import { expect, it } from "@effect/vitest";
-import { Effect, FileSystem, Layer } from "effect";
+import { Effect, FileSystem, Layer, Schema } from "effect";
+import { Command } from "effect/cli";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
 
 import { command } from "../src/commands.ts";
 import { Workspaces } from "../src/workspaces.ts";
@@ -28,7 +28,7 @@ const platform = Layer.effect(
 ).pipe(Layer.provideMerge(NodeServices.layer));
 
 it.live(
-  "creates and installs from the caller's relative repository with a preset and Git opt-out",
+  "creates and installs from the caller's relative repository with explicit add-ons and Git opt-out",
   () =>
     Effect.gen(function* () {
       const fs = yield* FileSystem.FileSystem;
@@ -58,34 +58,59 @@ it.live(
           return yield* Effect.die("Cannot commit authored source");
         }
       }
-      yield* Command.runWith(command(source), { version: "0.3.0" })([
+      yield* Command.runWith(command(source, "0.3.0"), { version: "0.3.0" })([
         destination,
         "--yes",
         "--repo-url",
         ".",
-        "--preset",
-        "example/preset/site",
+        "--without",
+        "cms",
+        "--without",
+        "auth",
+        "--without",
+        "commerce",
+        "--without",
+        "search",
+        "--add-on",
+        "branding",
+        "--add-on",
+        "instrumentation",
         "--skip-git",
       ]);
       expect(
-        yield* fs.exists(`${destination}/apps/web/public/brand.svg`)
-      ).toBeTruthy();
-      expect(
-        yield* fs.exists(
-          `${destination}/apps/web/node_modules/next/package.json`
+        yield* Effect.filter(
+          [
+            "apps/web/public/brand.svg",
+            "apps/web/node_modules/next/package.json",
+            ".git",
+          ],
+          (file) => fs.exists(`${destination}/${file}`)
         )
-      ).toBeTruthy();
-      expect({
-        definition: yield* fs.exists(`${destination}/next-hydra.json`),
-        git: yield* fs.exists(`${destination}/.git`),
-      }).toEqual({ definition: false, git: false });
-      const output = (yield* TestConsole.logLines).join("\n");
-      expect(yield* TestConsole.logLines).toEqual(
-        expect.arrayContaining([
-          "branding:\nUpload the brand assets before publishing.",
-          "app-web:\nConfigure the site URL before starting the application.",
-        ])
+      ).toStrictEqual([
+        "apps/web/public/brand.svg",
+        "apps/web/node_modules/next/package.json",
+      ]);
+      const setup: unknown = JSON.parse(
+        yield* fs.readFileString(`${destination}/setup-steps.json`)
       );
+      expect(setup).toMatchObject({
+        format: "workspace-setup",
+        version: 1,
+        cliVersion: "0.3.0",
+        dependencies: "current",
+      });
+      expect(setup).toHaveProperty("groups[0]");
+      const output = (yield* TestConsole.logLines).join("\n");
+      const missing = [
+        "┌─ branding",
+        "Upload the brand assets before publishing.",
+        "┌─ app-web",
+        "Configure the site URL before starting the application.",
+        "Dependencies installed.",
+        "Follow the setup steps above before starting the app.",
+        "pnpm dlx create-next-hydra@0.3.0 setup .",
+      ].filter((fragment) => !output.includes(fragment));
+      expect(missing).toStrictEqual([]);
       expect(output).not.toContain(
         "Configure the privacy policy before publishing."
       );
@@ -182,3 +207,142 @@ it.live("initializes application Git without committing when requested", () =>
     Effect.provide(liveWorkspace.pipe(Layer.provideMerge(NodeServices.layer)))
   )
 );
+
+for (const scenario of [
+  {
+    name: "explicit registry-owned recipe flags",
+    flags: ["--recipe", "experience=consumer"],
+    fails: false,
+  },
+  { name: "missing required recipe choices", flags: [], fails: true },
+  {
+    name: "an invalid explicit choice",
+    flags: ["--recipe", "experience=missing"],
+    fails: true,
+  },
+]) {
+  it.live(`handles ${scenario.name} before publication`, () =>
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const processes = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const { source, destination } = yield* fixture("application");
+      const { applyEdits, modify } = yield* Effect.promise(
+        async () => await import("jsonc-parser")
+      );
+      const catalog = yield* fs.readFileString(`${source}/registry.json`);
+      const parsed = yield* Schema.decodeEffect(
+        Schema.fromJsonString(
+          Schema.Struct({
+            items: Schema.Array(Schema.Struct({ name: Schema.String })),
+          })
+        )
+      )(catalog);
+      const appIndex = parsed.items.findIndex(
+        (item) => item.name === "app-web"
+      );
+      const withGroup = applyEdits(
+        catalog,
+        modify(
+          catalog,
+          ["items", appIndex, "meta", "nextHydra", "recipeGroups"],
+          [
+            {
+              choices: [
+                {
+                  value: "consumer",
+                  title: "Consumer",
+                  recipe: "consumer-choice",
+                },
+              ],
+              id: "experience",
+              max: 1,
+              min: 1,
+              order: 1,
+              title: "Choose an experience",
+            },
+          ],
+          {}
+        )
+      );
+      const updated = applyEdits(
+        withGroup,
+        modify(
+          withGroup,
+          ["items", -1],
+          {
+            files: [
+              {
+                path: "experience.ts",
+                target: "~/apps/web/experience.ts",
+                type: "registry:file",
+              },
+            ],
+            meta: { nextHydra: { id: "example/consumer", kind: "recipe" } },
+            name: "consumer-choice",
+            type: "registry:item",
+          },
+          {}
+        )
+      );
+      yield* fs.writeFileString(`${source}/registry.json`, updated);
+      yield* fs.writeFileString(
+        `${source}/experience.ts`,
+        'export const experience = "consumer";\n'
+      );
+      for (const args of [
+        ["add", "."],
+        [
+          "-c",
+          "user.name=Example",
+          "-c",
+          "user.email=example@localhost",
+          "-c",
+          "commit.gpgsign=false",
+          "-c",
+          "core.hooksPath=/dev/null",
+          "commit",
+          "-qm",
+          "Authored recipes",
+        ],
+      ]) {
+        const code = yield* processes.exitCode(
+          ChildProcess.make("git", args, { cwd: source })
+        );
+        if (code !== 0) {
+          return yield* Effect.die("Cannot commit authored source");
+        }
+      }
+      const run = Command.runWith(command(source), { version: "0.3.0" })([
+        destination,
+        "--yes",
+        "--skip-git",
+        "--repo-url",
+        ".",
+        "--without",
+        "cms",
+        "--without",
+        "auth",
+        "--without",
+        "commerce",
+        "--without",
+        "search",
+        ...scenario.flags,
+      ]);
+      if (scenario.fails) {
+        const error = yield* run.pipe(Effect.flip);
+        expect(error._tag).toBe("InvalidComposition");
+        expect(yield* fs.exists(destination)).toBeFalsy();
+        return;
+      }
+      yield* run;
+      expect(
+        yield* fs.readFileString(`${destination}/apps/web/experience.ts`)
+      ).toBe('export const experience = "consumer";\n');
+    }).pipe(
+      Effect.provide([
+        liveWorkspace.pipe(Layer.provideMerge(platform)),
+        TestConsole.layer,
+      ])
+    )
+  );
+}

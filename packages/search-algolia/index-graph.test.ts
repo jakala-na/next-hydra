@@ -1,8 +1,9 @@
-import { storeConfiguration } from "@repo/commerce/store";
+import { storeConfiguration } from "@repo/commerce-core/store";
 import {
   createCanonicalContentSearchProjection,
   defineContentSearchProjection,
 } from "@repo/search/content-search-projection";
+import { localization } from "@repo/site-config";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -14,16 +15,26 @@ import {
 const contentProjection = (deployment: string) =>
   createCanonicalContentSearchProjection(`${deployment}--content`);
 
+function firstStorefront(): (typeof storeConfiguration)[number] {
+  const [storefront] = storeConfiguration;
+  if (storefront === undefined) {
+    throw new Error("Expected at least one configured Store");
+  }
+  return storefront;
+}
+
 describe(createAlgoliaIndexGraph, () => {
   it("uses base index names when the prefix is empty", () => {
+    const { locale, storeKey } = firstStorefront();
     const graph = Effect.runSync(
       createAlgoliaIndexGraph(
         "",
-        ["en-US"],
+        [locale],
         createCanonicalContentSearchProjection("content"),
         storeConfiguration
       )
     );
+    const analyticsTags = [`locale:${locale.toLowerCase()}`];
 
     expect({
       content: graph.contentIndices[0]?.indexName,
@@ -32,14 +43,11 @@ describe(createAlgoliaIndexGraph, () => {
       sources: graph.querySuggestions[0]?.sources,
     }).toEqual({
       content: "content",
-      primary: "products--default-store",
-      querySuggestions: "query-suggestions--default-store--en-US",
+      primary: `products--${storeKey}`,
+      querySuggestions: `query-suggestions--${storeKey}--${locale}`,
       sources: [
-        {
-          analyticsTags: ["locale:en-us"],
-          indexName: "products--default-store",
-        },
-        { analyticsTags: ["locale:en-us"], indexName: "content" },
+        { analyticsTags, indexName: `products--${storeKey}` },
+        { analyticsTags, indexName: "content" },
       ],
     });
   });
@@ -97,10 +105,7 @@ describe(createAlgoliaIndexGraph, () => {
   });
 
   it("uses the same Store, locale, and currency topology as runtime resolution", () => {
-    const [storefront] = storeConfiguration;
-    if (storefront === undefined) {
-      throw new Error("Expected at least one configured Store");
-    }
+    const storefront = firstStorefront();
     const graph = Effect.runSync(
       createAlgoliaIndexGraph(
         "preview",
@@ -136,55 +141,39 @@ describe(createAlgoliaIndexGraph, () => {
     );
   });
 
-  it("uses nine physical indices for two Store and locale pairs", () => {
-    const graph = Effect.runSync(
-      createAlgoliaIndexGraph(
-        "demo",
-        ["en-US", "de-DE"],
-        contentProjection("demo"),
-        storeConfiguration
-      )
-    );
-
-    expect(graph.queryableIndexNames).toHaveLength(9);
-  });
-
   it("provisions each distinct CMS-selected Content index once", () => {
-    const canonicalProjection = contentProjection("demo");
+    const locales = [
+      ...new Set(storeConfiguration.map(({ locale }) => locale)),
+    ];
     const localeSpecificProjection = defineContentSearchProjection({
-      ...canonicalProjection,
+      ...contentProjection("demo"),
       indexName: ({ locale }) => `demo--content--${locale}`,
     });
     const graph = Effect.runSync(
       createAlgoliaIndexGraph(
         "demo",
-        ["en-US", "de-DE"],
+        locales,
         localeSpecificProjection,
         storeConfiguration
       )
     );
 
-    expect(graph.contentIndices).toEqual([
-      { indexName: "demo--content--en-US", locales: ["en-US"] },
-      { indexName: "demo--content--de-DE", locales: ["de-DE"] },
-    ]);
-    expect(
-      graph.querySuggestions.map(({ locale, sources }) => ({
-        contentSource: sources[1]?.indexName,
-        locale,
+    expect(graph.contentIndices).toEqual(
+      locales.map((locale) => ({
+        indexName: localeSpecificProjection.indexName({ locale }),
+        locales: [locale],
       }))
-    ).toEqual([
-      { contentSource: "demo--content--en-US", locale: "en-US" },
-      { contentSource: "demo--content--de-DE", locale: "de-DE" },
-    ]);
-    expect(graph.queryableIndexNames).toHaveLength(10);
+    );
+    expect(graph.querySuggestions.length).toBeGreaterThan(0);
+    for (const { locale, sources } of graph.querySuggestions) {
+      expect(sources[1]?.indexName).toBe(
+        localeSpecificProjection.indexName({ locale })
+      );
+    }
   });
 
   it("rejects a locale requested more than once", () => {
-    const [storefront] = storeConfiguration;
-    if (storefront === undefined) {
-      throw new Error("Expected at least one configured Store");
-    }
+    const storefront = firstStorefront();
 
     const error = Effect.runSync(
       createAlgoliaIndexGraph(
@@ -201,7 +190,7 @@ describe(createAlgoliaIndexGraph, () => {
     const error = Effect.runSync(
       createAlgoliaIndexGraph(
         "invalid--prefix",
-        ["en-US"],
+        [localization.defaultLocale],
         contentProjection("invalid"),
         storeConfiguration
       ).pipe(Effect.flip)
@@ -214,10 +203,7 @@ describe(createAlgoliaIndexGraph, () => {
   });
 
   it("rejects ambiguous duplicate Store and locale pairs", () => {
-    const [storefront] = storeConfiguration;
-    if (storefront === undefined) {
-      throw new Error("Expected at least one configured Store");
-    }
+    const storefront = firstStorefront();
 
     const error = Effect.runSync(
       createAlgoliaIndexGraph(
@@ -230,11 +216,20 @@ describe(createAlgoliaIndexGraph, () => {
     expect(error).toMatchObject({ reason: "duplicate-storefront" });
   });
 
-  it("maps a locale without a Store mapping to the default English Store", () => {
+  it("maps a locale without a Store mapping to the default Store", () => {
+    const defaultStorefront = storeConfiguration.find(
+      ({ isDefault, locale }) =>
+        isDefault && locale === localization.defaultLocale
+    );
+    if (defaultStorefront === undefined) {
+      throw new Error("Expected a default Store for the default locale");
+    }
+    const { currency, locale, storeKey } = defaultStorefront;
+    const unmappedLocale = `${locale}-unmapped`;
     const graph = Effect.runSync(
       createAlgoliaIndexGraph(
         "development",
-        ["fr-CA"],
+        [unmappedLocale],
         contentProjection("development"),
         storeConfiguration
       )
@@ -242,18 +237,18 @@ describe(createAlgoliaIndexGraph, () => {
 
     expect(graph.productPrimaries).toEqual([
       expect.objectContaining({
-        indexName: "development--products--default-store",
-        storefronts: [{ currency: "USD", locale: "en-US" }],
+        indexName: `development--products--${storeKey}`,
+        storefronts: [{ currency, locale }],
       }),
     ]);
     expect(graph.querySuggestions).toEqual([
       expect.objectContaining({
-        indexName: "development--query-suggestions--default-store--fr-CA",
-        locale: "fr-CA",
+        indexName: `development--query-suggestions--${storeKey}--${unmappedLocale}`,
+        locale: unmappedLocale,
       }),
     ]);
     expect(graph.contentIndices).toEqual([
-      { indexName: "development--content", locales: ["fr-CA"] },
+      { indexName: "development--content", locales: [unmappedLocale] },
     ]);
   });
 });

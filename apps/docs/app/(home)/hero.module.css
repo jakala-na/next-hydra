@@ -1,0 +1,18 @@
+:global(.light) .hero {
+  --color-fd-primary: #855222;
+  --color-fd-muted-foreground: #494643;
+  --color-fd-card: white;
+  --color-fd-border: #dedbd6;
+  background: linear-gradient(white, var(--color-fd-background));
+}
+
+:global(.light) .rays {
+  opacity: 0.65;
+  mask-image: linear-gradient(black, transparent 85%);
+}
+
+/* Warm the shadows cast by the animated rays without darkening the page. */
+:global(.light) .veil {
+  background: linear-gradient(#ffc06588, #ffdfb7b8 40%, transparent 85%);
+  mix-blend-mode: screen;
+}

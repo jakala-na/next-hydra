@@ -1,0 +1,20 @@
+{
+  "web": {
+    "customerAccount": {
+      "saved": "Saved successfully.",
+      "saving": "Saving...",
+      "errors": {
+        "invalidInput": "Please review your details and complete all required fields.",
+        "unauthenticated": "Sign in before saving your details.",
+        "emailRequired": "Add an email address to your sign-in account before continuing.",
+        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
+        "unavailable": "We could not save your details right now. Please try again.",
+        "addressNotFound": "Dit adres is niet meer beschikbaar. Vernieuw je accountpagina.",
+        "defaultAddressRemoval": "Stel eerst een ander adres in als standaard. Voeg indien nodig een nieuw adres toe.",
+        "addressOutcomeUnknown": "De adreswijziging kon niet worden bevestigd. Vernieuw je accountpagina voordat je het opnieuw probeert.",
+        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "addressRejected": "Het adres is niet geaccepteerd. Controleer het land, de regio, de postcode en de straat."
+      }
+    }
+  }
+}

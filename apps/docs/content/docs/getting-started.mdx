@@ -1,0 +1,228 @@
+---
+title: Getting started
+description: Connect a Next.js site to Contentful, Contentstack or Drupal and publish your first change.
+---
+
+You’ll run Next.js locally and edit the homepage in your CMS. If you’re setting up a store, start with [Build a store](/docs/cookbook#build-a-store) to include commerce when you create the project.
+
+## Before you begin
+
+Install [Node.js 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). Choose your CMS below to see its setup instructions.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+[Create a free Contentful account](https://www.contentful.com/sign-up/) or sign in. Create an empty space on the US infrastructure with **English (United States)** as the default locale. You’ll need permission to create and install an app in the space.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+[Create a free Contentstack account](https://www.contentstack.com/sign-up) or sign in. Create an empty stack with **English (United States)** as its master language. Use an owner or admin account so you can create a management token.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Install [Docker](https://docs.docker.com/get-started/get-docker/) and [DDEV](https://docs.ddev.com/en/stable/users/install/ddev-installation/). Start Docker. DDEV runs Drupal and its database locally.
+
+</Tab>
+</Tabs>
+
+## 1. Create the project
+
+```bash
+pnpm create next-hydra@latest my-site
+```
+
+Select the same CMS in the terminal. Choose **None** for commerce, sign-in and search when prompted. Press **Enter** to skip add-ons.
+
+The CLI installs dependencies and prints a [setup guide](/docs/operate/setup-guide). Run the remaining commands from the project root. If you chose a different directory name, replace `my-site` in the commands and URLs below.
+
+```bash
+cd my-site
+```
+
+## 2. Set up your CMS [#set-up-your-cms]
+
+Use the default language, `en-US`, for this walkthrough. For a store, check [the languages in your project](/docs/learn/stores#languages) before importing content.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+The CLI uses a Contentful app to create content types and publish the sample entries. Keep the app’s credentials outside your project.
+
+```bash
+mkdir -p -m 700 "$HOME/.config/contentful/my-site"
+```
+
+1. In **Organization settings → Apps**, [create an app](https://www.contentful.com/developers/docs/extensibility/app-framework/app-identities-and-events/) and copy its **App definition ID**. Leave the frontend and editor locations empty.
+2. Under **Security**, select **Generate key pair**. Move the downloaded private key to `$HOME/.config/contentful/my-site/app.pem`.
+3. In your space, open **Apps → Custom apps** and install the app in the `master` environment.
+4. Under **Settings → API keys**, create a key for that environment. Copy the space ID and the delivery and preview tokens.
+
+Save these values in `$HOME/.config/contentful/my-site/app.env`. Use the absolute path to the key file.
+
+```dotenv title="app.env"
+CONTENTFUL_SPACE_ID=your-space-id
+CONTENTFUL_ENVIRONMENT=master
+CONTENTFUL_APP_DEFINITION_ID=your-app-definition-id
+CONTENTFUL_APP_PRIVATE_KEY_FILE="/full/path/to/my-site/app.pem"
+CONTENTFUL_DELIVERY_TOKEN=your-delivery-token
+CONTENTFUL_PREVIEW_TOKEN=your-preview-token
+```
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+The CLI uses a management token to create the content types, publishing environments and sample entries in your stack.
+
+1. Copy the stack API key from **Settings** and note the stack’s region.
+2. Under **Settings → Tokens**, [create a management token](https://www.contentstack.com/docs/headless-cms/generate-a-management-token) with read and write access.
+3. Create a private directory for the settings.
+
+```bash
+mkdir -p -m 700 "$HOME/.config/contentstack/my-site"
+```
+
+Save the following values in `$HOME/.config/contentstack/my-site/stack.env`. Use the region of your stack, such as `NA` for AWS North America or `EU` for AWS Europe.
+
+```dotenv title="stack.env"
+CONTENTSTACK_STACK_API_KEY=your-stack-api-key
+CONTENTSTACK_REGION=NA
+CONTENTSTACK_MANAGEMENT_TOKEN=your-management-token
+```
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Install Drupal and the sample content.
+
+```bash
+(cd apps/drupal && ddev install)
+```
+
+Copy the full path to `runtime.env` from the **Drupal runtime credentials** line. The file contains the Drupal URL and credentials. Keep it outside the repository.
+
+During the import, Drupal sends publishing notifications to port 3001. Connection errors on that port are expected until you start Next.js.
+
+</Tab>
+</Tabs>
+
+## 3. Connect Next.js [#connect-nextjs]
+
+The site reads its CMS settings from `apps/web/.env.local`. These commands assume a new project. If the file already exists, write the generated settings to a separate file and merge the values.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+Run `cms provision` to create the content types, publish the sample content and generate the GraphQL types.
+
+```bash
+pnpm --filter cli cli --env-file "$HOME/.config/contentful/my-site/app.env" \
+  cms provision --state-directory "$HOME/.config/contentful/my-site/state" \
+  --output "$PWD/apps/web/.env.local"
+```
+
+Confirm the space and environment when prompted. If the import stops, rerun the command with the same state directory to resume it.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+Replace `YOUR_STACK_API_KEY` with the same key you saved in `stack.env`. Keep the `stack-` prefix. The CLI uses this name to register the token with the Contentstack CLI.
+
+```bash
+pnpm --filter cli cli --env-file "$HOME/.config/contentstack/my-site/stack.env" \
+  cms provision --management-token-alias "stack-YOUR_STACK_API_KEY" \
+  --local-url https://web.my-site.localhost \
+  --output "$PWD/apps/web/.env.local"
+```
+
+After the import, the command asks for delivery and preview tokens. In **Settings → Tokens**, [create a delivery token](https://www.contentstack.com/docs/headless-cms/create-a-delivery-token) for `development` and enable **Create Preview Token**. Paste both tokens at the prompts.
+
+The CLI checks the published homepage and generates the GraphQL types. If the initial import finished and you need to retry the remaining steps, add `--skip-baseline`.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Replace the example path with the path printed by the installer. Generate GraphQL types and copy Drupal’s connection settings into the web app.
+
+```bash
+settings="/full/path/to/runtime.env"
+pnpm --filter cli cli --env-file "$settings" cms generate
+cp -n apps/web/.env.example apps/web/.env.local
+cat "$settings" >> apps/web/.env.local
+```
+
+</Tab>
+</Tabs>
+
+In `apps/web/.env.local`, set `NEXT_PUBLIC_WEB_URL` to the address in `apps/web/.env.example`. For `my-site` it’s `https://web.my-site.localhost`.
+
+## 4. Start the site [#start-the-site]
+
+Trust the local HTTPS certificate once per machine.
+
+```bash
+pnpm exec portless trust
+```
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+```bash
+pnpm --filter web dev
+```
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+```bash
+pnpm --filter web dev
+```
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Use `dev:web` to listen on the port Drupal uses for publishing notifications.
+
+```bash
+pnpm --filter @repo/drupal dev:web
+```
+
+</Tab>
+</Tabs>
+
+Open `https://web.my-site.localhost`. The heading at the top of the homepage comes from a block called **Hero**.
+
+## 5. Publish a change [#publish-a-change]
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+In **Content**, open the landing page with the path `/`. Under **Components**, open the linked **Hero** entry. Change its **Title** and publish the hero entry.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+In **Entries**, open the **Home** landing page. Under **Components**, edit the **Title** of the hero section. Save the page and publish it to `development` in English (United States).
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Run this command in a second terminal from the project root.
+
+```bash
+(cd apps/drupal && ddev drush uli)
+```
+
+Open the sign-in link and go to **Content**. Edit the homepage landing page, change the hero heading and publish the page.
+
+</Tab>
+</Tabs>
+
+Reload the homepage to see the new heading. If the previous heading remains, check the locale and publication status. A hosted CMS needs a [public URL](/docs/operate/local-development#let-a-service-reach-your-computer) to send [publishing webhooks](/docs/learn/content#publishing) to your machine.
+
+## Next steps
+
+- [Customize the homepage hero](/docs/cookbook/customize-hero) in the design system.
+- [See how Next.js fetches content](/docs/learn/fetching-content) from your CMS.
+- [Add a component](/docs/learn/add-component) and make it available to editors.

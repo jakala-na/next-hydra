@@ -1,4 +1,4 @@
 export const commerceAccountLinks = {
   accountHref: "/account",
-  signUpHref: "/register",
+  signUpHref: "/register/personal",
 };

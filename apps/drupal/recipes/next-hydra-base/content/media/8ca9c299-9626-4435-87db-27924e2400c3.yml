@@ -23,3 +23,22 @@ default:
       title: ""
       width: 1600
       height: 1000
+translations:
+  en-ca:
+    name:
+      - value: Excavator selection article
+    field_media_image:
+      - entity: 3f30269c-bd99-43e8-bcd3-60912acf00ac
+        alt: Two compact excavators working at an urban construction site
+        title: ""
+        width: 1600
+        height: 1000
+  fr-ca:
+    name:
+      - value: Article sur le choix d’une pelle
+    field_media_image:
+      - entity: 3f30269c-bd99-43e8-bcd3-60912acf00ac
+        alt: Deux pelles compactes à l’œuvre sur un chantier urbain
+        title: ""
+        width: 1600
+        height: 1000

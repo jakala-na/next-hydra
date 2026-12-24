@@ -1,17 +1,20 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
 import type { EmptyActionContext } from "@repo/actions";
-import { StoreKey } from "@repo/commerce/store";
-import { ErrorIssue, makeInputInvalid } from "@repo/errors";
-import { makeUnexpected } from "@repo/errors/http";
-import type { Locale } from "@repo/i18n/types";
-import { DuplicateRegistrationEmail, RegistrationId } from "@repo/registration";
-import type { RegistrationFormTranslator } from "@repo/registration";
+import { StoreKey } from "@repo/commerce-core/store";
+import {
+  DuplicateRegistrationEmail,
+  RegistrationId,
+} from "@repo/company-registration";
+import type { RegistrationFormTranslator } from "@repo/company-registration";
 import {
   RegistrationApiErrorFailure,
   RegistrationApiValidationErrorFailure,
-} from "@repo/registration/public-errors";
+} from "@repo/company-registration/public-errors";
+import { ErrorIssue, makeInputInvalid } from "@repo/errors";
+import { makeUnexpected } from "@repo/errors/http";
+import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, ManagedRuntime, Schema } from "effect";
-import { HttpClientError, HttpClientRequest } from "effect/unstable/http";
+import { HttpClientError, HttpClientRequest } from "effect/http";
 import { describe, expect, it } from "vitest";
 
 import { makeRegistrationProcedures } from "./registration-procedures";
@@ -23,8 +26,8 @@ import {
 } from "./registration-rest-client";
 
 const AWAITING_APPROVAL_HREF = "/register/awaiting-approval";
-const registrationRequest = HttpClientRequest.get(
-  "https://registration.test/registrations"
+const registrationRequest = HttpClientRequest.post(
+  "https://registration.test/api/storefront/registrations"
 );
 
 const transportFailure = (cause: unknown) =>
@@ -85,14 +88,9 @@ const makeHarness = (options: {
   }) => void;
 }) => {
   const redirects: { href: string; locale: Locale }[] = [];
-  // SAFETY: Test stub supplies only the registrations.create handler exercised by these cases.
   const client: RegistrationHttpApiClient = {
     registrations: {
-      approve: () => Effect.die("unused"),
       create: options.create,
-      get: () => Effect.die("unused"),
-      list: () => Effect.die("unused"),
-      reject: () => Effect.die("unused"),
     },
   };
 

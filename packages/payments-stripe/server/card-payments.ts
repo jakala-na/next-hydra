@@ -25,7 +25,7 @@ import {
   HttpClientError,
   HttpClientRequest,
   HttpClientResponse,
-} from "effect/unstable/http";
+} from "effect/http";
 
 const StripeCharge = Schema.Struct({
   balance_transaction: Schema.optional(
@@ -93,10 +93,16 @@ const stripeFailure = (
   reason: PaymentProviderFailure["reason"]
 ) => new PaymentProviderFailure({ cause, operation, reason });
 
+const publishableKeySchema = Schema.Trim.check(Schema.isNonEmpty());
+
 const loadConfig = Config.all({
   publishableKey: Config.schema(
-    Schema.NonEmptyString,
+    publishableKeySchema,
     "STRIPE_PUBLISHABLE_KEY"
+  ).pipe(
+    Config.orElse(() =>
+      Config.schema(publishableKeySchema, "NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY")
+    )
   ),
   secretKey: Config.schema(
     Schema.Redacted(Schema.NonEmptyString),

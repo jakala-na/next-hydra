@@ -18,7 +18,7 @@ $revalidation_secret = Crypt::randomBytesBase64(32);
 $site->setRevalidateSecret($revalidation_secret);
 $site->save();
 
-$credential_line = 'CMS_REVALIDATION_SECRET=' . $revalidation_secret;
+$credential_line = 'REVALIDATION_SECRET=' . $revalidation_secret;
 
 if (getenv('AH_SITE_ENVIRONMENT')) {
   $private_files_path = Settings::get('file_private_path');

@@ -1,8 +1,9 @@
-import type { CommerceSearchIndexingFailure } from "@repo/commerce/search-indexing";
+import type { CommerceSearchIndexingFailure } from "@repo/commerce-core/search-indexing";
 import type { Effect, Redacted } from "effect";
 
 export interface AlgoliaCommerceConnectorStore {
   readonly storeKey: string;
+  readonly publicPriceChannelIds?: readonly string[];
 }
 
 export interface AlgoliaCommerceConnectorContext {

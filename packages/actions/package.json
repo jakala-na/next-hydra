@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
-    "./next-server": "./next-server.ts"
+    "./next-server": "./next-server.ts",
+    "./next-request": "./next-request.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -20,7 +21,8 @@
     "vitest": "catalog:"
   },
   "dependencies": {
-    "@repo/errors": "workspace:*"
+    "@repo/errors": "workspace:*",
+    "@repo/i18n": "workspace:*"
   },
   "peerDependencies": {
     "effect": "catalog:"

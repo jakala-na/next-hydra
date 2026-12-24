@@ -1,23 +1,24 @@
 // This file is generated. Do not edit it manually.
 // Run `pnpm cli search types generate` to regenerate.
 
-import type { FieldPath } from "@repo/commerce/product";
+import type { FieldPath } from "@repo/commerce-core/product";
+import { localization } from "@repo/site-config";
 
-export const ALGOLIA_CONNECTOR_LOCALES = [
-  "en-US",
-  "en-GB",
-  "es-ES",
-  "fr-FR",
-  "de-DE",
-  "it-IT",
-  "pt-PT",
-  "nl-NL",
-] as const;
-export type AlgoliaConnectorLocale = (typeof ALGOLIA_CONNECTOR_LOCALES)[number];
+type ConfiguredStorefront = (typeof localization.storefronts)[number];
 
-export const ALGOLIA_CONNECTOR_CURRENCIES = ["USD", "GBP", "EUR"] as const;
-export type AlgoliaConnectorCurrency =
-  (typeof ALGOLIA_CONNECTOR_CURRENCIES)[number];
+export type AlgoliaConnectorLocale = ConfiguredStorefront["locale"];
+export const ALGOLIA_CONNECTOR_LOCALES: readonly AlgoliaConnectorLocale[] = [
+  ...new Set(localization.storefronts.map(({ locale }) => locale)),
+];
+
+export type AlgoliaConnectorCurrency = ConfiguredStorefront["currency"];
+export const ALGOLIA_CONNECTOR_CURRENCIES: readonly AlgoliaConnectorCurrency[] =
+  [...new Set(localization.storefronts.map(({ currency }) => currency))];
+
+/** Declares the configured values that the import-free transformation uses. */
+export const ALGOLIA_TRANSFORMATION_BINDINGS = `const ALGOLIA_CONNECTOR_CURRENCIES = ${JSON.stringify(ALGOLIA_CONNECTOR_CURRENCIES)};
+const ALGOLIA_CONNECTOR_LOCALES = ${JSON.stringify(ALGOLIA_CONNECTOR_LOCALES)};
+`;
 
 export const isAlgoliaConnectorCurrency = (
   currency: string
@@ -53,16 +54,46 @@ export type LocalizedStringByAlgoliaConnectorLocale = Partial<
   Record<AlgoliaConnectorLocale, string>
 >;
 
+export interface AlgoliaCommercetoolsEnumValue {
+  readonly key: string;
+  readonly label?: LocalizedStringByAlgoliaConnectorLocale | string;
+}
+
+export interface AlgoliaCommercetoolsProductReference {
+  readonly id: string;
+  readonly typeId: "product";
+}
+
 export interface AlgoliaCommercetoolsRootAttributes {
   readonly capacity?: number;
   readonly iso45001?: boolean;
-  readonly mobility?: string;
-  readonly relatedProducts?: readonly string[];
+  readonly mobility?:
+    | AlgoliaCommercetoolsEnumValue
+    | LocalizedStringByAlgoliaConnectorLocale
+    | string;
+  readonly relatedProducts?: readonly (
+    | AlgoliaCommercetoolsProductReference
+    | string
+  )[];
 }
 
 export interface AlgoliaCommercetoolsVariantAttributes {
-  readonly color?: LocalizedStringByAlgoliaConnectorLocale;
+  readonly capacity?: number;
+  readonly care?: string;
+  readonly color?:
+    | AlgoliaCommercetoolsEnumValue
+    | LocalizedStringByAlgoliaConnectorLocale
+    | string;
+  readonly insulated?: boolean;
+  readonly material?: string;
   readonly model?: number;
+  readonly relatedProducts?: readonly (
+    | AlgoliaCommercetoolsProductReference
+    | string
+  )[];
+  readonly size?: AlgoliaCommercetoolsEnumValue | string;
+  readonly volumeMl?: number;
+  readonly weightGrams?: number;
 }
 
 export interface AlgoliaCommercetoolsRawPriceValue {
@@ -141,6 +172,9 @@ export interface AlgoliaProductCardRecord {
   };
   readonly id: string;
   readonly slug: LocalizedStringByAlgoliaConnectorLocale;
+  readonly regularStartingPrice?: Partial<
+    Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
+  >;
   readonly startingPrice?: Partial<
     Record<AlgoliaConnectorCurrency, AlgoliaProductMoney>
   >;
@@ -156,6 +190,12 @@ export interface AlgoliaProductVariantRecord {
 
 /** Provider record stored once per Product price-audience slice. */
 export interface AlgoliaProductRecord {
+  readonly attributeFacets: Partial<
+    Record<
+      AlgoliaConnectorLocale,
+      Readonly<Record<string, readonly (boolean | number | string)[]>>
+    >
+  >;
   readonly attributes?: AlgoliaCommercetoolsRootAttributes;
   readonly availability: "in-stock" | "out-of-stock";
   readonly categories: readonly AlgoliaProductCategory[];

@@ -246,7 +246,7 @@ When(
     await page.evaluate((productHref) => {
       window.location.assign(productHref);
     }, href);
-    await expect(page).toHaveURL(/\/product\//u);
+    await expect(page).toHaveURL(/\/products\//u);
     await page.goBack();
     await expect(
       page.getByRole("heading", { level: 1, name: "Products" })

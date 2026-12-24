@@ -1,6 +1,6 @@
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { Effect, Schema } from "effect";
-import { Command } from "effect/unstable/cli";
+import { Command } from "effect/cli";
 import { describe, expect, it } from "vitest";
 
 import { createCmsSearchCommand, SearchRequest } from "./search";

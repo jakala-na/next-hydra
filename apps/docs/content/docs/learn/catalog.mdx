@@ -1,0 +1,54 @@
+---
+title: Products and search
+description: How product data determines what customers can select, filter and buy.
+---
+
+The commerce platform supplies the product details, prices and stock levels shown on product pages and in CMS blocks. Search adds listings and filters.
+
+## Products and variants
+
+A coffee blend sold in light and dark roasts is one **product** with two **variants**. The storefront shows both on the same product page. Each variant can have its own SKU, price, stock level and images.
+
+Customers select an **option**, such as roast, to choose the variant they add to the cart. The URL includes their selection so a shared link opens the same variant.
+
+## Product types and attributes
+
+A **product type** defines which **attributes** you can store. For coffee, you might record roast and altitude. Customers can filter by altitude even if roast is the only option on the product page.
+
+For both Shopify and commercetools, `packages/commerce-core/product/product-model.json` specifies which attributes act as variant options or search filters and which appear in the cart.
+
+After editing the model, regenerate the TypeScript types.
+
+```bash
+pnpm --filter @repo/commerce-core product-model generate
+```
+
+[Your own catalog](/docs/cookbook/your-own-catalog) includes the full product model and import file for coffee.
+
+## Categories and search
+
+A **category** groups related products. Shopify uses collections for this purpose.
+
+| Feature | Requires |
+| --- | --- |
+| Product detail pages and CMS product blocks | Commerce provider |
+| All products page, category listings and filters | Commerce and search providers |
+| Header autocomplete and search results | Search provider |
+
+Without [site search](/docs/learn/search), visitors reach products through direct links and CMS pages.
+
+## Prices
+
+The active store and currency determine the displayed price. A sale price appears alongside the original price. The commerce platform applies discounts and promotion codes in the cart.
+
+In B2B, a [company’s pricing group](/docs/learn/customers#company-prices) can change the price. The site caches shared product details such as names and images and requests customer prices separately.
+
+## Catalog updates
+
+When a product changes, the commerce platform can tell the storefront to refresh its cached data. Shopify projects include this integration. For commercetools, select the **Catalog cache updates** add-on.
+
+The search provider updates its index separately. Product pages and search results can reflect a change at different times.
+
+## Next
+
+[Customers and companies](/docs/learn/customers) explains how the purchasing model affects accounts, prices and orders.

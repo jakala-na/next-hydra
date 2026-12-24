@@ -1,7 +1,7 @@
 import "server-only";
-import { ProductDiscovery } from "@repo/commerce/product";
-import { NextCommerce } from "@repo/commerce/runtime";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
+import { NextCommerce } from "@repo/commerce-core/bindings";
+import { ProductDiscovery } from "@repo/commerce-core/product";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { Locale } from "@repo/i18n";
 import { Effect } from "effect";
 

@@ -1,7 +1,7 @@
 import { runMain } from "@effect/platform-node/NodeRuntime";
 import { layer as nodeServicesLayer } from "@effect/platform-node/NodeServices";
 import { Effect } from "effect";
-import { CliConfig, Command } from "effect/unstable/cli";
+import { CliConfig, Command } from "effect/cli";
 
 import { createProgram, workspaceCliConfig } from "./program";
 

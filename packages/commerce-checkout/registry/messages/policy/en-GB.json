@@ -1,0 +1,9 @@
+{
+  "web": {
+    "checkout": {
+      "violations": {
+        "generic": "Checkout cannot continue until this issue is resolved."
+      }
+    }
+  }
+}

@@ -1,5 +1,5 @@
-import { CartProviderFailure } from "@repo/commerce/domain/cart-errors";
-import type { CheckoutContact } from "@repo/commerce/domain/checkout";
+import { CartProviderFailure } from "@repo/commerce-core/domain/cart-errors";
+import type { CheckoutContact } from "@repo/commerce-core/domain/checkout";
 import { Effect } from "effect";
 
 import { customFieldsBuilder } from "../custom-fields";

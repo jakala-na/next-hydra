@@ -1,10 +1,14 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod";
 
-export const keys = () =>
-  createEnv({
+export const keys = () => {
+  let publishableKey = process.env.STRIPE_PUBLISHABLE_KEY?.trim();
+  if (publishableKey === undefined || publishableKey === "") {
+    publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  }
+  return createEnv({
     runtimeEnv: {
-      STRIPE_PUBLISHABLE_KEY: process.env.STRIPE_PUBLISHABLE_KEY,
+      STRIPE_PUBLISHABLE_KEY: publishableKey,
       STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     },
     server: {
@@ -12,3 +16,4 @@ export const keys = () =>
       STRIPE_SECRET_KEY: z.string().trim().startsWith("sk_"),
     },
   });
+};

@@ -9,11 +9,11 @@ import {
   LineItemId,
   ProductId,
   VariantId,
-} from "@repo/commerce/domain/cart";
-import type { CartSnapshot } from "@repo/commerce/domain/cart-snapshot";
-import { CountryCode } from "@repo/commerce/domain/checkout";
-import { DeliveryPlanning } from "@repo/commerce/services/delivery-planning";
-import { CommerceLocale, StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/domain/cart";
+import type { CartSnapshot } from "@repo/commerce-core/domain/cart-snapshot";
+import { CountryCode } from "@repo/commerce-core/domain/checkout";
+import { DeliveryPlanning } from "@repo/commerce-core/services/delivery-planning";
+import { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import { Effect, Layer } from "effect";
 
 import { CommercetoolsRestClient } from "../client/rest-client";

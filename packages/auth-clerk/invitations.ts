@@ -1,17 +1,19 @@
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { clerkClient } from "@clerk/nextjs/server";
-import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
-import { hasTransientTransportCode } from "@repo/errors/transport";
-import { Email, InvitationId } from "@repo/registration/domain/identity";
+import { AuthUserId } from "@repo/auth-contract/access-token";
+import {
+  Email,
+  InvitationId,
+} from "@repo/company-registration/domain/identity";
 import {
   AcceptedInvitation,
   InvitationDelivery,
   PendingInvitation,
   RevokedInvitation,
-} from "@repo/registration/domain/invitations";
-import { sameCompanyRoles } from "@repo/registration/domain/roles";
-import { CompanyMemberIdentityProjection } from "@repo/registration/services/company-member-identity-projection";
-import type { ProjectCompanyMembershipIdentityInput } from "@repo/registration/services/company-member-identity-projection";
+} from "@repo/company-registration/domain/invitations";
+import { sameCompanyRoles } from "@repo/company-registration/domain/roles";
+import { Invitations } from "@repo/company-registration/services/company-invitations";
+import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
 import {
   CompanyMemberInvitations,
   InvitationConflict,
@@ -21,16 +23,14 @@ import {
   InvitationNotFound,
   InvitationProviderFailure,
   RegistrationInvitations,
-} from "@repo/registration/services/invitations";
+} from "@repo/company-registration/services/invitations";
 import type {
   CompanyMemberInvitationIssueInput,
   CompanyMemberInvitationRevocationInput,
   RegistrationInvitationAcceptanceInput,
   RegistrationInvitationIssueInput,
   RegistrationInvitationRevocationInput,
-} from "@repo/registration/services/invitations";
-import { RegistrationInvitationIssueAttempts } from "@repo/registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/registration/services/registration-invitation-issue-attempts";
+} from "@repo/company-registration/services/invitations";
 import {
   Config,
   Context,
@@ -42,10 +42,15 @@ import {
   Schema,
 } from "effect";
 
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This native provider adapter composes its injected metadata API into the shared role writer.
+import { makeClerkIdentityRoleAssignments } from "./identity-roles";
+import type { ClerkUserMetadataApi } from "./identity-roles";
 import {
   ClerkInvitationMetadata,
   clerkInvitationMetadataFromIntent,
 } from "./invitation-metadata";
+
+export type { ClerkUserMetadataApi } from "./identity-roles";
 
 type ClerkInvitationIssueInput =
   | RegistrationInvitationIssueInput
@@ -86,21 +91,6 @@ export interface ClerkInvitationsApi {
   ) => Promise<typeof ClerkInvitation.Type>;
 }
 
-export interface ClerkUserMetadataApi {
-  readonly updateUserMetadata: (
-    userId: string,
-    input: {
-      readonly publicMetadata: {
-        readonly invitation?: null;
-        readonly membership?: {
-          readonly businessUnitId: string;
-          readonly roles: readonly string[];
-        } | null;
-      };
-    }
-  ) => Promise<void>;
-}
-
 const toDate = (value: number) => new Date(value);
 const expiresAtFromClerk = (invitation: typeof ClerkInvitation.Type) =>
   new Date(
@@ -139,36 +129,6 @@ const providerFailure = (
     }`,
     operation,
   });
-
-const REQUEST_TIMEOUT_STATUS_CODE = 408;
-const RATE_LIMIT_STATUS_CODE = 429;
-const SERVER_ERROR_STATUS_CODE = 500;
-
-const isClerkMembershipProjectionUnavailable = (cause: unknown) =>
-  hasTransientTransportCode(cause) ||
-  (isClerkAPIResponseError(cause) &&
-    (cause.status === REQUEST_TIMEOUT_STATUS_CODE ||
-      cause.status === RATE_LIMIT_STATUS_CODE ||
-      cause.status >= SERVER_ERROR_STATUS_CODE));
-
-const identityMembershipProjection = (
-  operation: IdentityMembershipProjectionFailure["operation"],
-  run: () => Promise<void>
-) =>
-  Effect.tryPromise({ catch: (error) => error, try: run }).pipe(
-    Effect.catch((error) =>
-      isClerkMembershipProjectionUnavailable(error)
-        ? Effect.fail(
-            new IdentityMembershipProjectionFailure({
-              cause: error,
-              message: `Failed to ${operation} Clerk company membership metadata`,
-              operation,
-              reason: "unavailable",
-            })
-          )
-        : Effect.die(error)
-    )
-  );
 
 const issueOutcomeUnknown = (
   input: ClerkInvitationIssueInput,
@@ -464,7 +424,10 @@ export const makeClerkCompanyMemberInvitations = (
 export const makeClerkInvitationCapabilities = (
   invitations: ClerkInvitationsApi,
   redirectUrl: string,
-  issueAttempts: RegistrationInvitationIssueAttemptsService
+  invitationsStore: Pick<
+    typeof Invitations.Service,
+    "prepareRegistration" | "attachRegistrationDelivery"
+  >
 ) => {
   const companyMemberInvitations = makeClerkCompanyMemberInvitations(
     invitations,
@@ -520,13 +483,11 @@ export const makeClerkInvitationCapabilities = (
 
   const issueRegistration = Effect.fn("RegistrationInvitations.Clerk.issue")(
     function* (input: RegistrationInvitationIssueInput) {
-      const { attempt, started } = yield* issueAttempts.start({
-        excludedProviderInvitationIds: [],
-        registrationId: input.intent.registrationId,
-      });
+      const { invitation: registrationInvitation, created: started } =
+        yield* invitationsStore.prepareRegistration(input);
 
-      if (attempt.providerInvitationId !== undefined) {
-        const { providerInvitationId } = attempt;
+      if (registrationInvitation.providerInvitationId !== undefined) {
+        const { providerInvitationId } = registrationInvitation;
         const recovered = yield* findInvitation(
           invitations,
           providerInvitationId,
@@ -564,7 +525,7 @@ export const makeClerkInvitationCapabilities = (
         return yield* issueOutcomeUnknown(
           input,
           new Error(
-            `Registration ${input.intent.registrationId} has an invitation issue attempt without an exact Clerk invitation ID`
+            `Registration ${input.intent.registrationId} has an invitation without confirmed delivery without an exact Clerk invitation ID`
           )
         );
       }
@@ -574,8 +535,8 @@ export const makeClerkInvitationCapabilities = (
         redirectUrl,
         input
       );
-      yield* issueAttempts
-        .recordIssued({
+      yield* invitationsStore
+        .attachRegistrationDelivery({
           providerInvitationId: issued.id,
           registrationId: input.intent.registrationId,
         })
@@ -617,6 +578,10 @@ const clerkInvitationsApi: ClerkInvitationsApi = {
 };
 
 const clerkUserMetadataApi: ClerkUserMetadataApi = {
+  getUser: async (userId) => {
+    const client = await clerkClient();
+    return await client.users.getUser(userId);
+  },
   updateUserMetadata: async (userId, input) => {
     const client = await clerkClient();
     await client.users.updateUserMetadata(userId, input);
@@ -644,39 +609,26 @@ export const companyMemberInvitationsLayer = Layer.effectContext(
   )
 );
 
-const clerkCompanyMembershipMetadata = (
-  input: ProjectCompanyMembershipIdentityInput
-) => ({
-  businessUnitId: input.businessUnitId,
-  roles: input.roles,
-});
-
 export const makeClerkCompanyMemberIdentityProjection = (
   users: ClerkUserMetadataApi
-) =>
-  CompanyMemberIdentityProjection.of({
+) => {
+  const roles = makeClerkIdentityRoleAssignments(users);
+  return CompanyMemberIdentityProjection.of({
     projectAcceptedInvitation: () => Effect.void,
-    projectMembership: Effect.fn(
-      "CompanyMemberIdentityProjection.Clerk.projectMembership"
-    )((input) =>
-      identityMembershipProjection("project", async () => {
-        await users.updateUserMetadata(input.authUserId, {
-          publicMetadata: {
-            membership: clerkCompanyMembershipMetadata(input),
-          },
-        });
-      })
-    ),
-    removeMembership: Effect.fn(
-      "CompanyMemberIdentityProjection.Clerk.removeMembership"
-    )((input) =>
-      identityMembershipProjection("remove", async () => {
-        await users.updateUserMetadata(input.authUserId, {
-          publicMetadata: { invitation: null, membership: null },
-        });
-      })
-    ),
+    projectMembership: (input) =>
+      roles.set({
+        authUserId: AuthUserId.make(input.authUserId),
+        roles: input.roles,
+        scope: { id: input.businessUnitId, type: "business-unit" },
+      }),
+    removeMembership: (input) =>
+      roles.set({
+        authUserId: AuthUserId.make(input.authUserId),
+        roles: [],
+        scope: { id: input.businessUnitId, type: "business-unit" },
+      }),
   });
+};
 
 export const companyMemberIdentityProjectionLayer = Layer.succeed(
   CompanyMemberIdentityProjection,
@@ -686,11 +638,11 @@ export const companyMemberIdentityProjectionLayer = Layer.succeed(
 export const invitationsLayer = Layer.effectContext(
   Effect.gen(function* () {
     const webUrl = yield* Config.URL("NEXT_PUBLIC_WEB_URL");
-    const issueAttempts = yield* RegistrationInvitationIssueAttempts;
+    const invitationsStore = yield* Invitations;
     const capabilities = makeClerkInvitationCapabilities(
       clerkInvitationsApi,
       new URL("/accept-invitation", webUrl).toString(),
-      issueAttempts
+      invitationsStore
     );
 
     return Context.make(

@@ -36,18 +36,16 @@ The editor stays at the configured `PAYLOAD_PUBLIC_URL/cms`. Preview uses authen
 
 This composition installs a fresh brand-aware schema. Its migration refuses an existing flat content database. Enabling it for an existing customer requires an explicit content-to-brand assignment migration, backup and rollout procedure; the POC does not guess ownership.
 
-The recipe rejects Algolia Search and commercetools combinations. Their indexes, caches and commerce identity still need explicit brand contracts before they can be offered with this add-on. The ordinary full Payload commerce workspace continues to use its existing composition.
+The recipe rejects all Search and Commerce provider combinations, including Algolia, commercetools and Shopify. Their indexes, caches and commerce identity still need explicit brand contracts before they can be offered with this add-on. The ordinary full Payload commerce workspace continues to use its existing composition.
 
 Use S3 or Vercel Blob with hosted PostgreSQL for Vercel, as with the base provider. The local POC proves the application composition and isolation; it does not provision cloud databases, buckets, domains or a Vercel deployment. Public asset URLs are not private tenant storage. Brand deletion is disabled to prevent accidental tenant cleanup. Adding a route intentionally makes that brand's published content public at the registered address.
 
-## Repeatable verification
+## Verification and packaging
 
-Confirm composed file freshness with the composition tooling, then start the production application. From its materialized `packages/cms-payload-brands` directory:
+Select `payload-brands` in `addOns` (canonical ID `next-hydra/add-on/payload-brands`). This public add-on installs `cms-payload-brands-runtime`, whose provider constraints, package contributions and slot bindings supply the implementation. The baseline CMS owns the extension slots; the add-on owns all tenant/routing code, native plugin dependency, scoped preview and seed override. Customers who omit it receive none of those files or bindings.
 
-```sh
-node --env-file=../../apps/web/.env --env-file=../cms-payload/.cache/editorial.env --import tsx scripts/verify.ts
-```
+Run source routing tests with `pnpm --filter @repo/cms-payload-brands test`. The composition suite covers opt-in installation and rejects unsupported providers. Compose and freshness-check the named workspace before application testing. Verify native tenant selection, editor membership, cross-brand relationships, drafts/versions, forged headers, domain/subdomain/directory routing and scoped links against a fresh PostgreSQL instance. One-off live probes remain maintainer research and are not distributed as package scripts.
 
-The verifier accepts only the seeded localhost demonstration. It creates temporary editor and page fixtures, exercises warm caches, three routing forms, locale paths, forged headers, native API permissions, cross-brand relationships, draft preview and cache invalidation, then removes its fixtures. Credentials and tokens are never printed. Source routing tests run with `pnpm --filter @repo/cms-payload-brands test`.
+Brand navigation includes the scoped home URL and authored brand/footer content. Metadata and sitemap records use the resolved registered origin and path prefix; private preview routes are excluded from sitemaps. Request-derived scope stays outside persisted caches.
 
-The packaging seam is proven by composing the ordinary CMS and full commerce definitions without the add-on, and confirming that their plugin dependency, brand package and scope bindings are absent. Incompatible provider, Search and Commerce selections fail before materialization. For a customer rollout, retain this single opt-in recipe, add an explicit migration for existing content, then introduce separate scoped Search and Commerce integration recipes as those contracts are designed.
+For an existing customer, add an explicit ownership migration before enabling the add-on. Introduce separate scoped Search and Commerce recipes only after those isolation contracts are designed and verified.

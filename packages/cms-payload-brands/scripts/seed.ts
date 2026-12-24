@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { getCms } from "@repo/cms-payload/client";
 import { keys } from "@repo/cms-payload/keys";
-import { locales } from "@repo/i18n/config";
+import { defaultLocale, locales } from "@repo/i18n/config";
 import type { CollectionSlug, RequiredDataFromCollectionSlug } from "payload";
 import { z } from "zod";
 
@@ -33,10 +33,11 @@ async function createDocument(
     collection,
     data: input,
     overrideAccess: true,
+    locale: defaultLocale,
     ...extra,
   });
   if (collection === "pages" || collection === "site-settings") {
-    for (const locale of locales.filter((value) => value !== "en-US")) {
+    for (const locale of locales.filter((value) => value !== defaultLocale)) {
       await cms.update({
         collection,
         data,
@@ -193,6 +194,9 @@ try {
         linkUrl: "/guides/maintenance",
         message: entry.message,
       },
+      brandName: entry.name,
+      footerDescription: `${entry.name} equipment expertise.`,
+      footerItems: [{ href: "/resources", title: "Resources" }],
       name: "site",
       navigation: [
         { href: "/", title: entry.name },

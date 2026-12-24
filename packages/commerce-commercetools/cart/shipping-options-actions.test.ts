@@ -1,11 +1,11 @@
-import { CountryCode } from "@repo/commerce/domain/address";
-import { LineItemId } from "@repo/commerce/domain/cart";
+import { CountryCode } from "@repo/commerce-core/domain/address";
+import { LineItemId } from "@repo/commerce-core/domain/cart";
 import {
   DeliveryGroupReference,
   DeliveryPlanQuoteReference,
   DeliveryPlanReference,
-} from "@repo/commerce/domain/delivery-plan";
-import { CurrencyCode } from "@repo/commerce/domain/money";
+} from "@repo/commerce-core/domain/delivery-plan";
+import { CurrencyCode } from "@repo/commerce-core/domain/money";
 import { describe, expect, it } from "vitest";
 
 import {

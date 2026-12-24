@@ -2,9 +2,9 @@ import {
   CompanyMemberInvitationId,
   CommerceBusinessUnitId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
-import type { InvitationIntent } from "@repo/registration/domain/invitations";
-import { CompanyRoles } from "@repo/registration/domain/roles";
+} from "@repo/company-registration/domain/identity";
+import type { InvitationIntent } from "@repo/company-registration/domain/invitations";
+import { CompanyRoles } from "@repo/company-registration/domain/roles";
 import { Schema } from "effect";
 
 const ClerkCompanyMemberMetadata = Schema.Struct({

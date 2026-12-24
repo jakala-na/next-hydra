@@ -1,0 +1,62 @@
+---
+title: Content
+description: How editors build, preview and publish pages.
+---
+
+Editors arrange content in the CMS. Your CMS package reads each page and passes its fields to React components in the design system.
+
+## Pages and URLs [#pages-and-addresses]
+
+A single Next.js route looks up CMS pages by path and locale. Store paths without a locale prefix. For example, a French article at `/guides/été` can appear at `/fr-FR/guides/été`. For the homepage, use `/` in Contentful or Contentstack, or select the front page in Drupal’s basic site settings.
+
+The sample content includes two page types.
+
+- A **landing page** contains an ordered list of blocks.
+- An **article** has a title, summary, image and body.
+
+## Blocks
+
+A **block** is a section of a page, such as a hero or an article list. Editors choose the blocks and their order. Each CMS stores them differently.
+
+| CMS | How the block gets its data |
+| --- | --- |
+| Contentful | The page references entries. GraphQL fragments select the fields for each entry type. |
+| Contentstack | The page stores modular blocks. GraphQL fragments select the fields inside each block. |
+| Drupal Canvas | Canvas supplies the props and slots declared in `component.yml`. |
+| Drupal Paragraphs | The landing page query includes a GraphQL fragment for each paragraph type. |
+
+[Customize the homepage hero](/docs/cookbook/customize-hero) shows how each CMS supplies the heading to the same React component.
+
+## Publishing
+
+Next.js caches published content. When an editor publishes a change, a webhook tells the frontend which cached content to refresh on the next request.
+
+- Drupal sends cache tags to `/api/revalidate`. Configure the same `REVALIDATION_SECRET` on both sides.
+- Contentstack Admin manages signed webhooks for each branch, publishing environment and frontend. Set `CONTENTSTACK_SIGNING_PUBLIC_KEY` to the [regional public key](https://www.contentstack.com/docs/headless-cms/secure-your-webhooks) on each frontend. Keep default signing enabled.
+- Contentful uses [one signing key per space](https://www.contentful.com/developers/docs/extensibility/webhooks/secrets/). Set `CONTENTFUL_WEBHOOK_SIGNING_SECRET` in the private CLI file and on each trusted frontend. Reuse the existing key or generate one with `openssl rand -hex 32` for a new setup. Deploy the receivers, preview with `cms webhooks`, then use `--apply` to enable signing and provision the webhooks.
+
+Contentstack and Contentful send events to `/api/cms/invalidate`. Follow your project’s setup guide to connect the receiver and verify a publish. The default refresh interval is 15 minutes. Webhooks work immediately in either mode. After verification, set `CMS_CACHE_MODE=webhook` on that frontend and redeploy to extend the fallback to 24 hours. Drupal can set shorter limits.
+
+Publishing and [search indexing](/docs/learn/search) happen separately.
+
+## Previews
+
+Draft mode lets editors preview unpublished content on the Next.js site while visitors see the published version.
+
+## Navigation
+
+The site layout loads the site name, header and footer menus, and footer text from the CMS for the current language.
+
+## Search engines
+
+Page metadata includes a title, description and links to translations. The sitemap lists published pages. Storefronts also include products and categories.
+
+Set `NEXT_PUBLIC_WEB_URL` to the public site URL in production so generated links use the correct domain.
+
+## Importing content
+
+The CMS import commands read pages, articles, assets and navigation from JSON files. See `packages/cms-core/README.md` in your project for the file format and commands.
+
+## Next
+
+[Fetching content](/docs/learn/fetching-content) explains how the CMS package loads pages and queries collections.

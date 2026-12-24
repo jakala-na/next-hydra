@@ -1,9 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  contentIndexingOperations,
-  createContentSearchProjection,
-} from "./search";
+import { contentIndexingOperations } from "./search";
+import { createContentSearchProjection } from "./search/runtime";
 
 describe("Payload Search projection", () => {
   it("isolates regional locales and uses the shared Resource card", () => {
@@ -41,6 +39,6 @@ describe("Payload Search projection", () => {
     };
     expect(() =>
       projection.toContentSearchHit(record, { locale: "en-US" })
-    ).toThrow(/application-relative/u);
+    ).toThrow(/Invalid page path/u);
   });
 });

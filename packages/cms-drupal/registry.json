@@ -5,10 +5,10 @@
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "name": "cms-drupal",
       "type": "registry:item",
-      "title": "Next Hydra Drupal CMS provider",
+      "title": "Drupal",
       "description": "Installs the Drupal CMS provider package and its Drupal backend app.",
       "docs": "From apps/drupal, run ddev install to install Drupal and apply the base recipe, including the Commerce recipe when selected. Then configure the Drupal and Canvas environment variables described by packages/cms-drupal and apps/drupal.",
-      "registryDependencies": ["jakala-na/next-hydra/drupal"],
+      "registryDependencies": ["jakala-na/next-hydra/drupal", "cms-core"],
       "meta": {
         "nextHydra": {
           "id": "next-hydra/cms/drupal",
@@ -20,8 +20,16 @@
           },
           "assets": [
             {
-              "source": "patches/@drupal-canvas__headless-next.patch",
-              "target": "patches/@drupal-canvas__headless-next.patch"
+              "source": "patches/@drupal-canvas__headless@0.13.1.patch",
+              "target": "patches/@drupal-canvas__headless@0.13.1.patch"
+            },
+            {
+              "source": "patches/@drupal-canvas__headless-next@0.10.1.patch",
+              "target": "patches/@drupal-canvas__headless-next@0.10.1.patch"
+            },
+            {
+              "source": "patches/@drupal-canvas__headless-react@0.7.1.patch",
+              "target": "patches/@drupal-canvas__headless-react@0.7.1.patch"
             },
             {
               "source": "patches/@drupal-canvas__workbench@0.12.0.patch",
@@ -46,8 +54,16 @@
           ],
           "pnpmPatches": [
             {
-              "dependency": "@drupal-canvas/headless-next",
-              "path": "patches/@drupal-canvas__headless-next.patch"
+              "dependency": "@drupal-canvas/headless@0.13.1",
+              "path": "patches/@drupal-canvas__headless@0.13.1.patch"
+            },
+            {
+              "dependency": "@drupal-canvas/headless-next@0.10.1",
+              "path": "patches/@drupal-canvas__headless-next@0.10.1.patch"
+            },
+            {
+              "dependency": "@drupal-canvas/headless-react@0.7.1",
+              "path": "patches/@drupal-canvas__headless-react@0.7.1.patch"
             },
             {
               "dependency": "@drupal-canvas/workbench@0.12.0",
@@ -55,6 +71,11 @@
             }
           ],
           "conditionalDependencies": [
+            {
+              "providers": ["cms"],
+              "excludeProviders": ["commerce"],
+              "items": ["cms-drupal-editorial"]
+            },
             { "providers": ["commerce"], "items": ["cms-drupal-commerce"] },
             { "providers": ["search"], "items": ["cms-drupal-search"] }
           ]
@@ -62,12 +83,12 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/cms-drupal/registry/templates/component-registry.ts.template",
+              "source": "packages/cms-drupal/registry/templates/component-registry.template.ts",
               "target": "packages/cms-drupal/components/component-registry.ts",
-              "slots": { "blocks": "members" }
+              "slots": { "blocks": "members", "fragments": "members" }
             },
             {
-              "source": "packages/cms-drupal/registry/templates/landing-page-query.ts.template",
+              "source": "packages/cms-drupal/registry/templates/landing-page-query.template.ts",
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
               "slots": { "pageBlocks": "graphql" }
             }
@@ -78,7 +99,14 @@
               "slot": "blocks",
               "module": "./blocks/hero-section",
               "export": "ParagraphHero",
-              "order": 0
+              "order": 20
+            },
+            {
+              "target": "packages/cms-drupal/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/hero-section",
+              "export": "DrupalHeroSection",
+              "order": 20
             },
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
@@ -95,11 +123,81 @@
               "order": 10
             },
             {
+              "target": "packages/cms-drupal/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/featured-articles",
+              "export": "DrupalFeaturedArticles",
+              "order": 10
+            },
+            {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
               "slot": "pageBlocks",
               "module": "../blocks/featured-articles",
               "export": "DrupalFeaturedArticles",
               "order": 10
+            }
+          ],
+          "messageDirectory": "packages/cms-core/registry/messages/articles"
+        },
+        "setup": {
+          "group": "cms",
+          "title": "CMS · Drupal",
+          "order": 10,
+          "steps": [
+            {
+              "id": "cms.install",
+              "title": "Install Drupal",
+              "order": 10,
+              "detail": "Needs Docker and DDEV. Installs Drupal with sample content and prints the path to a private settings file that the next steps use.",
+              "commands": ["(cd apps/drupal && ddev install)"]
+            },
+            {
+              "id": "cms.graphql",
+              "title": "Generate GraphQL files",
+              "order": 20,
+              "detail": "Reads the schema from your Drupal site. Run it again after you change the content model.",
+              "commands": [
+                "pnpm --filter cli cli cms generate --env-file <settings-file>"
+              ]
+            },
+            {
+              "id": "cms.configure",
+              "title": "Connect the site to Drupal",
+              "order": 30,
+              "detail": "Adds the settings to the web application's environment.",
+              "commands": [
+                "cp -n apps/web/.env.example apps/web/.env.local",
+                "cat <settings-file> >> apps/web/.env.local"
+              ]
+            },
+            {
+              "id": "cms.start",
+              "title": "Start the site",
+              "order": 35,
+              "detail": "With a local Drupal, use this command for the web application instead of pnpm dev. Drupal reports published edits on the fixed port it uses. If the project has other applications, start them with pnpm exec turbo run dev --filter='!web'.",
+              "commands": ["pnpm --filter @repo/drupal dev:web"]
+            },
+            {
+              "id": "cms.content",
+              "title": "Import your own content",
+              "order": 40,
+              "optional": true,
+              "detail": "Write content as JSON files, check them, then import them. See packages/cms-core/README.md.",
+              "commands": ["pnpm --filter cli cli cms data --help"]
+            },
+            {
+              "id": "cms.cache",
+              "title": "Verify Drupal cache invalidation",
+              "order": 45,
+              "optional": true,
+              "detail": "Publish a test change. Confirm POST /api/revalidate returns HTTP 200 and the site updates. To extend the 15-minute fallback to 24 hours, set CMS_CACHE_MODE=webhook on that frontend and redeploy. Publish again and confirm cacheMode is webhook in the response. Drupal can specify shorter lifetimes."
+            },
+            {
+              "id": "cms.homepage",
+              "title": "Choose a different homepage",
+              "order": 50,
+              "optional": true,
+              "detail": "Set the default front page in Drupal under Configuration → System → Basic site settings. Use /canvas-homepage for the sample Canvas page. Revalidate each locale’s root path to show the change immediately. See packages/cms-drupal/README.md."
             }
           ]
         }
@@ -241,6 +339,11 @@
           "type": "registry:file"
         },
         {
+          "path": "canvas-keys.ts",
+          "target": "~/packages/cms-drupal/canvas-keys.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "canvas-project.ts",
           "target": "~/packages/cms-drupal/canvas-project.ts",
           "type": "registry:file"
@@ -251,8 +354,23 @@
           "type": "registry:file"
         },
         {
+          "path": "cli/index.test.ts",
+          "target": "~/packages/cms-drupal/cli/index.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "cli/index.ts",
           "target": "~/packages/cms-drupal/cli/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/output.ts",
+          "target": "~/packages/cms-drupal/cli/output.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/runtime-environment.ts",
+          "target": "~/packages/cms-drupal/cli/runtime-environment.ts",
           "type": "registry:file"
         },
         {
@@ -306,6 +424,11 @@
           "type": "registry:file"
         },
         {
+          "path": "components/pages/article-teaser.ts",
+          "target": "~/packages/cms-drupal/components/pages/article-teaser.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "components/pages/article.tsx",
           "target": "~/packages/cms-drupal/components/pages/article.tsx",
           "type": "registry:file"
@@ -318,6 +441,21 @@
         {
           "path": "content-templates/node.article.full.json",
           "target": "~/packages/cms-drupal/content-templates/node.article.full.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/cli.test.ts",
+          "target": "~/packages/cms-drupal/content/cli.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/destination.ts",
+          "target": "~/packages/cms-drupal/content/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "content/write.php",
+          "target": "~/packages/cms-drupal/content/write.php",
           "type": "registry:file"
         },
         {
@@ -351,23 +489,18 @@
           "type": "registry:file"
         },
         {
+          "path": "fetch-drupal.test.ts",
+          "target": "~/packages/cms-drupal/fetch-drupal.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "fetch-drupal.ts",
+          "target": "~/packages/cms-drupal/fetch-drupal.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "generated/canvas-component-props.ts",
           "target": "~/packages/cms-drupal/generated/canvas-component-props.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/graphql-cache.d.ts",
-          "target": "~/packages/cms-drupal/gql/graphql-cache.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/graphql-env.d.ts",
-          "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "gql/schema.graphql",
-          "target": "~/packages/cms-drupal/gql/schema.graphql",
           "type": "registry:file"
         },
         {
@@ -383,6 +516,11 @@
         {
           "path": "layout.tsx",
           "target": "~/packages/cms-drupal/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/cache-boundaries.test.ts",
+          "target": "~/packages/cms-drupal/lib/cache-boundaries.test.ts",
           "type": "registry:file"
         },
         {
@@ -421,6 +559,36 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/canvas-preview-request.test.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-preview-request.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/canvas-preview-request.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-preview-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/canvas-server.ts",
+          "target": "~/packages/cms-drupal/lib/canvas-server.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/component-manifest.ts",
+          "target": "~/packages/cms-drupal/lib/component-manifest.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/component-preview.test.ts",
+          "target": "~/packages/cms-drupal/lib/component-preview.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/component-preview.ts",
+          "target": "~/packages/cms-drupal/lib/component-preview.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/content-path.ts",
           "target": "~/packages/cms-drupal/lib/content-path.ts",
           "type": "registry:file"
@@ -433,6 +601,11 @@
         {
           "path": "lib/latest-articles.ts",
           "target": "~/packages/cms-drupal/lib/latest-articles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/locale-map.ts",
+          "target": "~/packages/cms-drupal/lib/locale-map.ts",
           "type": "registry:file"
         },
         {
@@ -456,6 +629,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/page-metadata.ts",
+          "target": "~/packages/cms-drupal/lib/page-metadata.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/preview-context.test.ts",
           "target": "~/packages/cms-drupal/lib/preview-context.test.ts",
           "type": "registry:file"
@@ -473,6 +651,16 @@
         {
           "path": "lib/preview.ts",
           "target": "~/packages/cms-drupal/lib/preview.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/sitemap.ts",
+          "target": "~/packages/cms-drupal/lib/sitemap.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/slot-content.ts",
+          "target": "~/packages/cms-drupal/lib/slot-content.ts",
           "type": "registry:file"
         },
         {
@@ -496,6 +684,11 @@
           "type": "registry:file"
         },
         {
+          "path": "persisted-queries.test.ts",
+          "target": "~/packages/cms-drupal/persisted-queries.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "proxy.ts",
           "target": "~/packages/cms-drupal/proxy.ts",
           "type": "registry:file"
@@ -503,6 +696,16 @@
         {
           "path": "README.md",
           "target": "~/packages/cms-drupal/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/canvas/component-preview/layout.tsx",
+          "target": "~/apps/web/app/api/canvas/component-preview/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/canvas/component-preview/page.tsx",
+          "target": "~/apps/web/app/api/canvas/component-preview/page.tsx",
           "type": "registry:file"
         },
         {
@@ -541,6 +744,11 @@
           "type": "registry:file"
         },
         {
+          "path": "routes/component-preview.tsx",
+          "target": "~/packages/cms-drupal/routes/component-preview.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "routes/disable-draft.ts",
           "target": "~/packages/cms-drupal/routes/disable-draft.ts",
           "type": "registry:file"
@@ -553,11 +761,6 @@
         {
           "path": "scripts/build-canvas-css.mjs",
           "target": "~/packages/cms-drupal/scripts/build-canvas-css.mjs",
-          "type": "registry:file"
-        },
-        {
-          "path": "scripts/canvas-workbench-headless-props.test.mjs",
-          "target": "~/packages/cms-drupal/scripts/canvas-workbench-headless-props.test.mjs",
           "type": "registry:file"
         },
         {
@@ -606,6 +809,11 @@
           "type": "registry:file"
         },
         {
+          "path": "tsconfig.content.json",
+          "target": "~/packages/cms-drupal/tsconfig.content.json",
+          "type": "registry:file"
+        },
+        {
           "path": "tsconfig.json",
           "target": "~/packages/cms-drupal/tsconfig.json",
           "type": "registry:file"
@@ -628,6 +836,31 @@
       ]
     },
     {
+      "name": "cms-drupal-editorial",
+      "type": "registry:item",
+      "title": "Drupal Editorial schema",
+      "description": "GraphQL schema and generated types of the Drupal model without Commerce. Installed automatically when Commerce is not selected.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms-drupal-editorial",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/drupal"] }
+        }
+      },
+      "files": [
+        {
+          "path": "registry/editorial/gql/graphql-env.d.ts",
+          "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/gql/schema.graphql",
+          "target": "~/packages/cms-drupal/gql/schema.graphql",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
       "name": "cms-drupal-commerce",
       "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
       "type": "registry:item",
@@ -643,7 +876,7 @@
             {
               "cwd": "packages/cms-drupal",
               "section": "dependencies",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*"
             }
           ]
@@ -655,7 +888,14 @@
               "slot": "blocks",
               "module": "./blocks/dynamic-product-collection",
               "export": "ParagraphDynamicProductCollection",
-              "order": 20
+              "order": 0
+            },
+            {
+              "target": "packages/cms-drupal/components/component-registry.ts",
+              "slot": "fragments",
+              "module": "./blocks/dynamic-product-collection",
+              "export": "DrupalDynamicProductCollection",
+              "order": 0
             },
             {
               "target": "packages/cms-drupal/components/pages/landing-page-query.ts",
@@ -684,6 +924,16 @@
           "type": "registry:file"
         },
         {
+          "path": "gql/graphql-env.d.ts",
+          "target": "~/packages/cms-drupal/gql/graphql-env.d.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "gql/schema.graphql",
+          "target": "~/packages/cms-drupal/gql/schema.graphql",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/commerce-category.test.ts",
           "target": "~/packages/cms-drupal/lib/commerce-category.test.ts",
           "type": "registry:file"
@@ -702,7 +952,7 @@
       "title": "Drupal search integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/drupal-search",
+          "id": "next-hydra/recipe/cms/drupal-search",
           "kind": "recipe",
           "packages": [
             {

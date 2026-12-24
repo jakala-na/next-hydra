@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import type { LivePreviewProps } from "../../../lib/types";
 import ProductCard from "../product-card";
 import type { ProductCardProps } from "../product-card";
 
@@ -11,6 +12,7 @@ interface ProductCollectionProps {
 
 interface ProductCollectionLayoutProps {
   children: ReactNode;
+  livePreviewProps?: LivePreviewProps<["title", "description", "products"]>;
   description?: ReactNode;
   title: string;
 }
@@ -22,26 +24,37 @@ interface ProductGridProps {
 export function ProductCollectionLayout({
   children,
   description,
+  livePreviewProps,
   title,
 }: ProductCollectionLayoutProps) {
   const hasDescription = Boolean(description);
   return (
-    <section className="py-24">
+    <section {...livePreviewProps?.root} className="py-24">
       <div className="container px-4 md:px-6 lg:px-8">
         <div className="mb-12 flex items-end justify-between">
           <div className="space-y-4">
-            <h3 className="font-bold text-4xl tracking-tight lg:text-5xl">
+            <h3
+              {...livePreviewProps?.title}
+              className="font-bold text-4xl tracking-tight lg:text-5xl"
+            >
               {title}
             </h3>
             {hasDescription ? (
-              <div className="max-w-2xl text-muted-foreground text-xl">
+              <div
+                {...livePreviewProps?.description}
+                className="max-w-2xl text-muted-foreground text-xl"
+              >
                 {description}
               </div>
             ) : null}
           </div>
         </div>
 
-        {children}
+        {livePreviewProps ? (
+          <div {...livePreviewProps.products}>{children}</div>
+        ) : (
+          children
+        )}
       </div>
     </section>
   );

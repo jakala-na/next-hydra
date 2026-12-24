@@ -1,22 +1,21 @@
+import { routing } from "@repo/i18n/routing";
 import { describe, expect, it } from "vitest";
 
 import {
-  appendSearchPath,
-  autocompleteContentHref,
+  autocompleteLinks,
   autocompleteSearchHref,
 } from "./autocomplete-routing";
 import type { SearchAutocompleteRoutes } from "./autocomplete-routing";
-import { decodeContentSearchHit } from "./contract";
 import { decodeProductSearchHit } from "./product-contract";
 
 const routes = {
-  contentPathPrefix: "/fr-FR",
-  productPathPrefix: "/fr-FR/catalogue",
-  searchPath: "/fr-FR/recherche",
+  locale: routing.defaultLocale,
+  productPathPrefix: "/store/catalogue",
+  searchPath: "/store/recherche",
 } satisfies SearchAutocompleteRoutes;
 
 describe("autocomplete routing", () => {
-  it("uses application-composed Product and Resource routes", () => {
+  it("appends the product slug to the supplied catalog path", () => {
     const product = decodeProductSearchHit({
       categories: [],
       objectID: "product-1",
@@ -27,27 +26,14 @@ describe("autocomplete routing", () => {
         title: "Compact Excavator",
       },
     });
-    const content = decodeContentSearchHit({
-      contentCard: {
-        id: "resource-1",
-        path: "/guides/compact-excavator",
-        summary: "Choose the right machine.",
-        title: "Compact excavator guide",
-      },
-      objectID: "resource-1",
-    });
-
-    expect(
-      appendSearchPath(routes.productPathPrefix, product.productCard.slug)
-    ).toBe("/fr-FR/catalogue/compact-excavator");
-    expect(autocompleteContentHref(content, routes)).toBe(
-      "/fr-FR/guides/compact-excavator"
+    expect(autocompleteLinks(routes).product(product.productCard.slug)).toBe(
+      "/store/catalogue/compact-excavator"
     );
   });
 
   it("uses the application-composed Search route", () => {
     expect(autocompleteSearchHref(" compact excavator ", routes)).toBe(
-      "/fr-FR/recherche?q=compact+excavator"
+      "/store/recherche?q=compact+excavator"
     );
   });
 });

@@ -23,6 +23,7 @@ import {
   RuntimeProjectSetupError,
 } from "./model";
 import { provisionCommerceProject } from "./provision";
+import { commerceRuntimeApplications } from "./runtime-applications";
 import { RuntimeProjectSetup } from "./runtime-project-setup";
 import { runtimeScopeFor } from "./scopes";
 
@@ -124,12 +125,9 @@ const layersFor = (options: {
       prepare: ({ manifest }) =>
         Effect.suspend(() => {
           options.events.push("preflight");
-          expect(
-            manifest.every(
-              ({ applications }) =>
-                applications.includes("web") && applications.includes("api")
-            )
-          ).toBeTruthy();
+          for (const { applications } of manifest) {
+            expect(applications).toEqual(commerceRuntimeApplications);
+          }
           return options.preflightFailure
             ? Effect.fail(
                 new RuntimeEnvironmentPreflightError({

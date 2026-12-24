@@ -26,6 +26,7 @@
   "exclude": [
     "../../apps/api/.next",
     "../../apps/api/app/api/webhooks/workos",
-    "../../apps/api/node_modules"
+    "../../apps/api/node_modules",
+    "**/*.template.*"
   ]
 }

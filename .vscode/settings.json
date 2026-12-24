@@ -10,9 +10,9 @@
   "emmet.showExpandedAbbreviation": "never",
   "prettier.enable": false,
   "js/ts.experimental.useTsgo": true,
-  "js/ts.tsdk.path": "./node_modules/@typescript/native",
+  "js/ts.tsdk.path": "./node_modules/typescript",
   "js/ts.tsdk.promptToUseWorkspaceVersion": true,
-  "js/ts.tsdk.additionalLocations": ["./node_modules/@typescript/native"],
+  "js/ts.tsdk.additionalLocations": ["./node_modules/typescript"],
   "oxc.typeAware": true,
   "tailwindCSS.experimental.configFile": "packages/design-system/styles/globals.css"
 }

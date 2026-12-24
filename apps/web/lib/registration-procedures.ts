@@ -1,21 +1,24 @@
 import { normalizeActionSchemaIssuePath } from "@repo/actions";
 import type { ActionClient, ActionSchemaIssuePath } from "@repo/actions";
-import { ErrorIssue } from "@repo/errors";
 import {
   RegistrationFormInputSchema,
   RegistrationFormIssuePath,
   RegistrationFormMessageKey,
   RegistrationFormSuccess,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import type {
   RegistrationFormInput,
   RegistrationFormTranslator,
-} from "@repo/registration";
-import { CreateRegistrationRequest } from "@repo/registration/http/registration-api";
+} from "@repo/company-registration";
+import {
+  CreateRegistrationRequest,
+  RegistrationAddressInput,
+} from "@repo/company-registration/http/registration-api";
 import {
   registrationSubmissionOutcomeUnknown,
   RegistrationSubmissionPublicError,
-} from "@repo/registration/public-errors";
+} from "@repo/company-registration/public-errors";
+import { ErrorIssue } from "@repo/errors";
 import { Effect, Schema, SchemaIssue } from "effect";
 
 import type { WebActionContext } from "./actions";
@@ -29,14 +32,14 @@ const toRegistrationInput = (
   input: RegistrationFormInput
 ): CreateRegistrationRequest =>
   new CreateRegistrationRequest({
-    address: {
+    address: new RegistrationAddressInput({
       additionalStreetInfo: input.address.additionalStreetInfo,
       city: input.address.city,
       country: input.address.country,
       postalCode: input.address.postalCode,
       region: input.address.region,
       streetName: input.address.streetName,
-    },
+    }),
     companyName: input.companyName,
     companyPhone: input.companyPhone,
     contactFirstName: input.contactFirstName,

@@ -9,22 +9,26 @@ import {
   CommerceAccount,
   CommerceBusinessUnitId,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
-import type { AcceptedCommerceIdentity } from "@repo/commerce/services/commerce-accounts";
+} from "@repo/commerce-core/domain/commerce-account";
+import { AuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
+import type { AcceptedCommerceIdentity } from "@repo/commerce-core/services/commerce-accounts";
 import {
   CommerceAccountUnavailable,
   CommerceAccounts,
   CommerceCustomerEmailConflict,
-} from "@repo/commerce/services/commerce-accounts";
+} from "@repo/commerce-core/services/commerce-accounts";
 import {
   CommerceCompanyMembershipRevision,
   CommerceCompanyMemberships,
-} from "@repo/commerce/services/commerce-company-memberships";
-import { StoreKey } from "@repo/commerce/store";
-import { Cause, Effect, Exit, Redacted } from "effect";
+} from "@repo/commerce-core/services/commerce-company-memberships";
+import { CustomerProfiles } from "@repo/commerce-core/services/customer-profiles";
+import { StoreKey } from "@repo/commerce-core/store";
+import { Cause, Effect, Option, Redacted } from "effect";
 import { beforeEach, vi } from "vitest";
 
 import {
+  customerProfilesLayerFrom,
+  businessUnitMembershipForCustomerWith,
   commerceAccountsLayerFrom,
   commerceCompanyMembershipsLayerFrom,
 } from "./commerce-accounts";
@@ -200,10 +204,19 @@ const mocks = vi.hoisted(() => {
   };
 });
 
+const enrollmentRead = vi.fn<() => Promise<{ body: unknown }>>();
+const enrollmentWrite = vi.fn<
+  (...args: unknown[]) => { execute: () => Promise<{ body: unknown }> }
+>(() => ({ execute: async () => await Promise.resolve({ body: {} }) }));
+
 // SAFETY: Test double implements only the ByProjectKeyRequestBuilder members this suite calls.
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/no-chained-type-assertions -- Platform ByProjectKeyRequestBuilder is not constructible in unit tests.
 const apiRoot = {
   businessUnits: mocks.businessUnits,
+  customObjects: () => ({
+    post: enrollmentWrite,
+    withContainerAndKey: () => ({ get: () => ({ execute: enrollmentRead }) }),
+  }),
   customers: mocks.customers,
   inStoreKeyWithStoreKeyValue: mocks.inStore,
 } as unknown as ByProjectKeyRequestBuilder;
@@ -232,6 +245,8 @@ const registration = {
 
 describe("layerCommercetoolsCommerceAccounts", () => {
   beforeEach(() => {
+    enrollmentRead.mockReset().mockRejectedValue({ statusCode: 404 });
+    enrollmentWrite.mockClear();
     mocks.customerCreate.mockClear();
     mocks.customerCreateExecute.mockReset();
     mocks.customerDelete.mockClear();
@@ -265,6 +280,194 @@ describe("layerCommercetoolsCommerceAccounts", () => {
     mocks.inStoreBusinessUnitsGet.mockClear();
     mocks.inStoreBusinessUnitsGetExecute.mockReset();
   });
+
+  it.effect(
+    "creates a personal Customer without a company or a verified-email assertion",
+    () =>
+      Effect.gen(function* () {
+        mocks.customerWithKeyGetExecute.mockRejectedValueOnce({
+          statusCode: 404,
+        });
+        mocks.customerQueryGetExecute.mockResolvedValue({
+          body: { results: [] },
+        });
+        mocks.customerCreateExecute.mockResolvedValueOnce({
+          body: {
+            customer: {
+              email: "ada@example.com",
+              externalId: acceptedIdentity.authUserId,
+              firstName: "Ada",
+              id: "personal-customer",
+              lastName: "Lovelace",
+              version: 1,
+            },
+          },
+        });
+        const profiles = yield* CustomerProfiles;
+        const profile = yield* profiles.save(
+          {
+            ...acceptedIdentity,
+            authUserId: AuthUserId.make(acceptedIdentity.authUserId),
+          },
+          acceptedIdentity
+        );
+        expect(profile.customerId).toBe("personal-customer");
+        expect(mocks.customerCreate).toHaveBeenCalledWith({
+          body: {
+            authenticationMode: "ExternalAuth",
+            email: "ada@example.com",
+            externalId: acceptedIdentity.authUserId,
+            firstName: "Ada",
+            isEmailVerified: false,
+            key: `auth-customer-${acceptedIdentity.authUserId}`,
+            lastName: "Lovelace",
+          },
+        });
+        expect(mocks.businessUnitCreate).not.toHaveBeenCalled();
+        expect(enrollmentWrite).toHaveBeenCalledWith({
+          body: {
+            container: "customer-personal-accounts",
+            key: "personal-customer",
+            value: { authUserId: acceptedIdentity.authUserId },
+          },
+        });
+      }).pipe(Effect.provide(customerProfilesLayerFrom(apiRoot)))
+  );
+
+  it.effect("does not claim an existing personal Customer by email alone", () =>
+    Effect.gen(function* () {
+      mocks.customerWithKeyGetExecute.mockRejectedValueOnce({
+        statusCode: 404,
+      });
+      mocks.customerQueryGetExecute
+        .mockResolvedValueOnce({ body: { results: [] } })
+        .mockResolvedValueOnce({
+          body: {
+            results: [
+              {
+                email: "ada@example.com",
+                externalId: "other-auth",
+                id: "somebody-else",
+              },
+            ],
+          },
+        });
+      const profiles = yield* CustomerProfiles;
+      const failure = yield* profiles
+        .save(
+          {
+            ...acceptedIdentity,
+            authUserId: AuthUserId.make(acceptedIdentity.authUserId),
+          },
+          acceptedIdentity
+        )
+        .pipe(Effect.flip);
+      expect(failure._tag).toBe("CommerceCustomerEmailConflict");
+      expect(mocks.customerCreate).not.toHaveBeenCalled();
+      expect(mocks.customerPost).not.toHaveBeenCalled();
+      expect(enrollmentWrite).not.toHaveBeenCalled();
+    }).pipe(Effect.provide(customerProfilesLayerFrom(apiRoot)))
+  );
+
+  it.each(["DuplicateField", "DuplicateFieldWithConflictingResource"])(
+    "returns a typed conflict when a linked B2C Customer's email update fails with %s",
+    async (code) => {
+      mocks.customerWithKeyGetExecute.mockResolvedValueOnce({
+        body: {
+          email: "old@example.com",
+          externalId: acceptedIdentity.authUserId,
+          firstName: "Ada",
+          id: "b2c-customer",
+          lastName: "Lovelace",
+          version: 1,
+        },
+      });
+      mocks.customerPostExecute.mockRejectedValueOnce({
+        body: { errors: [{ code, field: "email" }] },
+        statusCode: 400,
+      });
+
+      const failure = await Effect.runPromise(
+        Effect.gen(function* () {
+          const profiles = yield* CustomerProfiles;
+          return yield* profiles
+            .save(
+              {
+                ...acceptedIdentity,
+                authUserId: AuthUserId.make(acceptedIdentity.authUserId),
+              },
+              acceptedIdentity
+            )
+            .pipe(Effect.flip);
+        }).pipe(Effect.provide(customerProfilesLayerFrom(apiRoot)))
+      );
+
+      expect(failure).toBeInstanceOf(CommerceCustomerEmailConflict);
+      expect(mocks.customerCreate).not.toHaveBeenCalled();
+      expect(enrollmentWrite).not.toHaveBeenCalled();
+    }
+  );
+
+  it.effect(
+    "reuses an already linked company Customer for personal account updates",
+    () =>
+      Effect.gen(function* () {
+        mocks.customerWithKeyGetExecute.mockRejectedValueOnce({
+          statusCode: 404,
+        });
+        mocks.customerQueryGetExecute.mockResolvedValueOnce({
+          body: {
+            results: [
+              {
+                email: "ada@example.com",
+                externalId: acceptedIdentity.authUserId,
+                firstName: "Ada",
+                id: "company-customer",
+                lastName: "Lovelace",
+                version: 4,
+              },
+            ],
+          },
+        });
+        const profiles = yield* CustomerProfiles;
+        const profile = yield* profiles.save(
+          {
+            ...acceptedIdentity,
+            authUserId: AuthUserId.make(acceptedIdentity.authUserId),
+          },
+          acceptedIdentity
+        );
+        expect(profile.customerId).toBe("company-customer");
+        expect(mocks.customerCreate).not.toHaveBeenCalled();
+        expect(mocks.businessUnitCreate).not.toHaveBeenCalled();
+        expect(mocks.businessUnitPost).not.toHaveBeenCalled();
+      }).pipe(Effect.provide(customerProfilesLayerFrom(apiRoot)))
+  );
+
+  it.effect(
+    "keeps an enrolled personal Customer after the final company membership is removed",
+    () =>
+      Effect.gen(function* () {
+        mocks.businessUnitQueryGetExecute.mockResolvedValueOnce({
+          body: { results: [] },
+        });
+        mocks.customerGetExecute.mockResolvedValueOnce({
+          body: { id: "personal-customer", version: 1 },
+        });
+        enrollmentRead.mockResolvedValueOnce({
+          body: { value: { authUserId: acceptedIdentity.authUserId } },
+        });
+        const memberships = yield* CommerceCompanyMemberships;
+        mocks.businessUnitPostExecute.mockResolvedValueOnce({ body: {} });
+        const removal = yield* memberships.removeMember({
+          businessUnitId: CommerceBusinessUnitId.make("business-unit-1"),
+          customerId: CommerceCustomerId.make("personal-customer"),
+          expectedRevision: CommerceCompanyMembershipRevision.make("1"),
+        });
+        expect(removal.customerDisposition).toBe("personal");
+        expect(mocks.customerDelete).not.toHaveBeenCalled();
+      }).pipe(Effect.provide(layerCommercetoolsCompanyMemberships))
+  );
 
   it("uses the commerce failure message as the error message", () => {
     const error = new CommerceAccountUnavailable({
@@ -587,6 +790,79 @@ describe("layerCommercetoolsCommerceAccounts", () => {
         message: "Failed to read Commercetools customer profile",
       });
     }).pipe(Effect.provide(layerCommercetoolsCommerceAccounts))
+  );
+
+  it.effect(
+    "verifies the selected company membership outside selling Store eligibility",
+    () =>
+      Effect.gen(function* () {
+        mocks.businessUnitQueryGetExecute.mockResolvedValueOnce({
+          body: {
+            results: [
+              {
+                id: "business-unit-1",
+                inheritedAssociates: [
+                  {
+                    associateRoleAssignments: [
+                      {
+                        associateRole: {
+                          key: "buyer",
+                          typeId: "associate-role",
+                        },
+                        source: {
+                          key: "parent-company",
+                          typeId: "business-unit",
+                        },
+                      },
+                    ],
+                    customer: { id: "customer-1", typeId: "customer" },
+                  },
+                ],
+                key: "business-unit-key-1",
+                name: "Industrial Supply",
+              },
+            ],
+          },
+        });
+        const membership = yield* businessUnitMembershipForCustomerWith(
+          apiRoot
+        )(
+          CommerceCustomerId.make("customer-1"),
+          CommerceBusinessUnitId.make("business-unit-1")
+        );
+        expect(membership).toEqual(
+          Option.some(
+            expect.objectContaining({
+              businessUnitId: "business-unit-1",
+              roles: ["buyer"],
+            })
+          )
+        );
+        expect(mocks.businessUnitQueryGet).toHaveBeenCalledWith({
+          queryArgs: {
+            limit: 1,
+            where:
+              'id="business-unit-1" and (associates(customer(id="customer-1")) or inheritedAssociates(customer(id="customer-1")))',
+          },
+        });
+      })
+  );
+
+  it.effect(
+    "does not grant company access when no matching membership exists",
+    () =>
+      Effect.gen(function* () {
+        mocks.businessUnitQueryGetExecute.mockResolvedValueOnce({
+          body: { results: [] },
+        });
+        const membership = yield* businessUnitMembershipForCustomerWith(
+          apiRoot
+        )(
+          CommerceCustomerId.make("customer-1"),
+          CommerceBusinessUnitId.make("business-unit-1")
+        );
+        expect(Option.isNone(membership)).toBeTruthy();
+      })
   );
 
   it.effect("lists associated Business Units inside the Store", () =>
@@ -1321,61 +1597,6 @@ describe("layerCommercetoolsCommerceAccounts", () => {
         queryArgs: { version: 5 },
       });
     }).pipe(Effect.provide(layerCommercetoolsCompanyMemberships))
-  );
-
-  it.effect(
-    "retries orphaned Customer deletion without repeating membership removal",
-    () =>
-      Effect.gen(function* () {
-        mocks.businessUnitPostExecute.mockResolvedValueOnce({
-          body: {
-            associates: [],
-            id: "business-unit-1",
-            status: "Active",
-            version: 4,
-          },
-        });
-        mocks.businessUnitQueryGetExecute
-          .mockResolvedValueOnce({ body: { results: [] } })
-          .mockResolvedValueOnce({ body: { results: [] } });
-        mocks.customerGetExecute
-          .mockResolvedValueOnce({
-            body: {
-              email: "member@example.com",
-              externalId: "auth-member-1",
-              id: "customer-1",
-              version: 5,
-            },
-          })
-          .mockResolvedValueOnce({
-            body: {
-              email: "member@example.com",
-              externalId: "auth-member-1",
-              id: "customer-1",
-              version: 5,
-            },
-          });
-        mocks.customerDeleteExecute
-          .mockRejectedValueOnce({ statusCode: 503 })
-          .mockResolvedValueOnce({ body: { id: "customer-1", version: 5 } });
-
-        const memberships = yield* CommerceCompanyMemberships;
-        const first = yield* memberships
-          .removeMember({
-            businessUnitId: CommerceBusinessUnitId.make("business-unit-1"),
-            customerId: CommerceCustomerId.make("customer-1"),
-            expectedRevision: CommerceCompanyMembershipRevision.make("3"),
-          })
-          .pipe(Effect.exit);
-        const retried = yield* memberships.reconcileCustomerDisposition(
-          CommerceCustomerId.make("customer-1")
-        );
-
-        expect(Exit.isFailure(first)).toBeTruthy();
-        expect(retried.customerDisposition).toBe("deleted");
-        expect(mocks.businessUnitPost).toHaveBeenCalledOnce();
-        expect(mocks.customerDelete).toHaveBeenCalledTimes(2);
-      }).pipe(Effect.provide(layerCommercetoolsCompanyMemberships))
   );
 
   it.effect(

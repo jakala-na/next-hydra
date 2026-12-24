@@ -1,5 +1,5 @@
 import { Effect, FileSystem, Path, Redacted, Schema, Terminal } from "effect";
-import { Prompt } from "effect/unstable/cli";
+import { Prompt } from "effect/cli";
 
 import { RuntimeEnvironmentPreflightError } from "./runtime-environment-model";
 import type {

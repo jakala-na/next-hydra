@@ -1,0 +1,19 @@
+{
+  "title": "Learn",
+  "pages": [
+    "project",
+    "providers",
+    "recipes",
+    "add-ons",
+    "content",
+    "fetching-content",
+    "add-component",
+    "search",
+    "stores",
+    "catalog",
+    "customers",
+    "permissions",
+    "checkout",
+    "orders"
+  ]
+}

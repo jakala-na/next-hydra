@@ -5,6 +5,7 @@ export type SearchAdministrationClient = Pick<
   Algoliasearch,
   | "addApiKey"
   | "getLogs"
+  | "getSettings"
   | "listApiKeys"
   | "setSettings"
   | "updateApiKey"
@@ -31,7 +32,6 @@ export interface AlgoliaAdministrationClients {
     | "listTransformations"
     | "replaceTask"
     | "runTask"
-    | "tryTransformationBeforeUpdate"
     | "updateAuthentication"
     | "updateDestination"
     | "updateSource"

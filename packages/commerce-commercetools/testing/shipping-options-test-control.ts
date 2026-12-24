@@ -1,10 +1,10 @@
 import type { ByProjectKeyRequestBuilder } from "@commercetools/platform-sdk";
-import { minorAmountFromDecimal } from "@repo/commerce/e2e/checkout-expectations";
+import { minorAmountFromDecimal } from "@repo/commerce-core/e2e/checkout-expectations";
 import {
   ShippingOptionsTestControl,
   ShippingOptionsTestControlFailure,
-} from "@repo/commerce/e2e/shipping-options-test-control";
-import type { ShippingOptionsExpectation } from "@repo/commerce/e2e/shipping-options-test-control";
+} from "@repo/commerce-core/e2e/shipping-options-test-control";
+import type { ShippingOptionsExpectation } from "@repo/commerce-core/e2e/shipping-options-test-control";
 import { Effect, Layer } from "effect";
 
 import { CommercetoolsRestClient } from "../client/rest-client";

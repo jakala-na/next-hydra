@@ -1,0 +1,52 @@
+---
+title: Roles and permissions
+description: How the storefront checks what company members and staff can do.
+---
+
+A buyer can read company orders. A company admin can also invite colleagues. Each of these actions requires a **permission**, and a **role** groups the permissions a person has in a company.
+
+## Roles in a company
+
+A person can be an admin in one company and a buyer in another. The storefront checks the roles for the [business unit](/docs/learn/customers#company-accounts) selected in the header.
+
+The person who registers a company starts with the admin and buyer roles.
+
+| Action | Permission | Admin | Buyer | Approver |
+| --- | --- | --- | --- | --- |
+| View company orders | `company.orders.read` | Yes | Yes | Yes |
+| Invite colleagues | `company.members.invite` | Yes | No | No |
+| Manage invitations | `company.invitations.manage` | Yes | No | No |
+| Remove colleagues | `company.members.remove` | Yes | No | No |
+| Change company details | `company.profile.update` | Yes | No | No |
+
+## Role definitions
+
+`packages/commerce-b2b/role-definitions.ts` maps each role to its permissions.
+
+```ts title="packages/commerce-b2b/role-definitions.ts"
+export const companyRolePermissions = {
+  admin: companyPermissions,
+  approver: companyBuyerPermissions,
+  buyer: companyBuyerPermissions,
+};
+```
+
+Buyers and approvers share `companyBuyerPermissions`. Changing that list affects both roles. To grant a permission to buyers alone, give the buyer role a separate list.
+
+The sign-in session carries role assignments. Changes take effect when the session refreshes or the user signs in again.
+
+## Checking permissions
+
+`hasCompanyPermission` in `packages/commerce-b2b/permissions.ts` checks the signed-in user’s permission for the active business unit. It returns an Effect that resolves to a boolean.
+
+Check the permission in the server action before reading or changing any data. The UI can use the same check to decide which controls to display.
+
+For example, check `company.members.invite` before sending an invitation. Test that an admin can invite colleagues in their own company and that switching to a company where they’re a buyer removes that permission.
+
+## Staff access
+
+A company admin manages the company’s account in the storefront. Staff who review registrations sign in to the separate Admin app, which has its own Clerk or WorkOS application and staff permissions.
+
+## Next
+
+[Cart and checkout](/docs/learn/checkout) explains cart ownership and checkout options.

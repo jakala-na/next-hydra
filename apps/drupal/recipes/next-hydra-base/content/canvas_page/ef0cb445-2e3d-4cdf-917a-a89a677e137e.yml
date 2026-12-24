@@ -73,3 +73,19 @@ translations:
         langcode: nl
     content_translation_source:
       - value: en
+  en-ca:
+    title:
+      - value: Site shell
+    components: []
+    path:
+      - alias: /site-shell
+        langcode: en-ca
+  fr-ca:
+    title:
+      - value: Site shell
+    components: []
+    path:
+      - alias: /site-shell
+        langcode: fr-ca
+    content_translation_source:
+      - value: en

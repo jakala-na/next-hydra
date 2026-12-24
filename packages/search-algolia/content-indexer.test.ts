@@ -41,7 +41,7 @@ describe("Content index writer", () => {
         .mockResolvedValue([{ objectIDs: ["page:1"], taskID: 11 }]),
       waitForTask: vi
         .fn<Algoliasearch["waitForTask"]>()
-        .mockRejectedValue(new Error("Task confirmation failed")),
+        .mockRejectedValue(new Error("secret-key: task confirmation failed")),
     };
     const writer = createContentIndexer("test--content", client);
     await expect(
@@ -52,7 +52,7 @@ describe("Content index writer", () => {
           objectID: "page:1",
         },
       ])
-    ).rejects.toThrow("Task confirmation failed");
+    ).rejects.toThrow("Algolia indexing failed for test--content");
   });
 
   it("inventories every cursor page without retrieving document bodies", async () => {

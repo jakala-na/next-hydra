@@ -1,0 +1,25 @@
+{
+  "name": "cs-admin",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "node build.ts",
+    "test": "NODE_ENV=test vitest run",
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project apps/cs-admin/tsconfig.json"
+  },
+  "dependencies": {
+    "@contentstack/app-sdk": "2.4.1",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "zod": "^3.25.28"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "esbuild": "0.28.1",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

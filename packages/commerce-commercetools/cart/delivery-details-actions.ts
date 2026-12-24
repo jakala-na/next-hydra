@@ -1,6 +1,6 @@
-import { CartProviderFailure } from "@repo/commerce/domain/cart-errors";
-import type { CheckoutDeliveryDetails } from "@repo/commerce/domain/checkout";
-import { checkoutDeliveryDetailsEqual } from "@repo/commerce/lib/checkout/delivery-details-equality";
+import { CartProviderFailure } from "@repo/commerce-core/domain/cart-errors";
+import type { CheckoutDeliveryDetails } from "@repo/commerce-core/domain/checkout";
+import { checkoutDeliveryDetailsEqual } from "@repo/commerce-core/lib/checkout/delivery-details-equality";
 
 import { customFieldsBuilder } from "../custom-fields";
 import { CheckoutOrderCustomFields } from "./checkout-custom-fields";

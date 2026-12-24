@@ -1,3 +1,5 @@
+// Fails the build when the environment is invalid.
+import "@/env";
 import type { ReactNode } from "react";
 
 type RootLayoutProperties = {

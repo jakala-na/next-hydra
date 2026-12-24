@@ -8,20 +8,30 @@ import {
   DropdownMenuTrigger,
 } from "@repo/design-system/components/ui/dropdown-menu";
 import { cn } from "@repo/design-system/lib/utils";
-import { useLocale } from "@repo/i18n";
-import { regions } from "@repo/i18n/config";
-import { Link, usePathname } from "@repo/i18n/navigation";
 import { Check, Globe } from "lucide-react";
-import { useMemo } from "react";
 
-export const RegionSelector = () => {
-  const currentLocale = useLocale();
-  const pathname = usePathname();
+export interface RegionOption {
+  readonly id: string;
+  readonly label: string;
+  readonly shortLabel: string;
+  readonly description?: string;
+}
 
-  const activeRegion = useMemo(
-    () => regions.find((region) => region.localeCode === currentLocale),
-    [currentLocale]
-  );
+export interface RegionSelectorProps {
+  readonly options: readonly RegionOption[];
+  readonly selectedId: string;
+  readonly onSelect: (id: string) => void;
+  readonly label?: string;
+}
+
+/** Presentation only: the caller supplies options, selection and navigation. */
+export const RegionSelector = ({
+  options,
+  selectedId,
+  onSelect,
+  label = "Current region",
+}: RegionSelectorProps) => {
+  const activeRegion = options.find(({ id }) => id === selectedId);
 
   return (
     <DropdownMenu>
@@ -30,42 +40,38 @@ export const RegionSelector = () => {
           variant="ghost"
           size="sm"
           className="gap-2"
-          aria-label={`Current region ${activeRegion?.displayName ?? regions[0]?.displayName ?? ""}`}
+          aria-label={`${label} ${activeRegion?.label ?? ""}`}
         >
           <Globe className="h-4 w-4" />
-          <span className="font-medium">
-            {activeRegion?.displayCode ?? regions[0]?.displayCode}
-          </span>
+          <span className="font-medium">{activeRegion?.shortLabel}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-56">
-        {regions.map((region) => (
-          <DropdownMenuItem asChild key={region.localeCode}>
-            <Link
+        {options.map((option) => (
+          <DropdownMenuItem
+            key={option.id}
+            className={cn(
+              "flex cursor-pointer items-center gap-3 py-2",
+              option.id === selectedId && "bg-muted"
+            )}
+            onSelect={() => {
+              onSelect(option.id);
+            }}
+          >
+            <Check
               className={cn(
-                "flex cursor-pointer items-center gap-3 py-2",
-                region.localeCode === currentLocale && "bg-muted"
+                "h-4 w-4 transition-opacity",
+                option.id === selectedId ? "opacity-100" : "opacity-0"
               )}
-              href={pathname}
-              locale={region.localeCode}
-            >
-              <Check
-                className={cn(
-                  "h-4 w-4 transition-opacity",
-                  region.localeCode === currentLocale
-                    ? "opacity-100"
-                    : "opacity-0"
-                )}
-              />
-              <div className="flex min-w-0 flex-col">
-                <span className="truncate font-medium">
-                  {region.displayName}
-                </span>
+            />
+            <div className="flex min-w-0 flex-col">
+              <span className="truncate font-medium">{option.label}</span>
+              {option.description && (
                 <span className="text-muted-foreground text-xs">
-                  {region.currency}
+                  {option.description}
                 </span>
-              </div>
-            </Link>
+              )}
+            </div>
           </DropdownMenuItem>
         ))}
       </DropdownMenuContent>

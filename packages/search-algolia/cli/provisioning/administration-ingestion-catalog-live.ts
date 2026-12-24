@@ -18,7 +18,14 @@ export interface AlgoliaIngestionResourceCatalog {
 }
 
 export const algoliaIngestionResourceCatalog = (
-  ingestion: AlgoliaAdministrationClients["ingestion"]
+  ingestion: Pick<
+    AlgoliaAdministrationClients["ingestion"],
+    | "listAuthentications"
+    | "listDestinations"
+    | "listSources"
+    | "listTasks"
+    | "listTransformations"
+  >
 ): AlgoliaIngestionResourceCatalog => {
   let authentications: Promise<readonly Authentication[]> | undefined;
   let destinations: Promise<readonly Destination[]> | undefined;

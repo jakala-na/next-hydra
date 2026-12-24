@@ -1,24 +1,21 @@
-import { IdentityMembershipProjectionFailure } from "@repo/auth-contract/identity-memberships";
-import { hasTransientTransportCode } from "@repo/errors/transport";
+import { AuthUserId } from "@repo/auth-contract/access-token";
 import {
   CompanyMemberInvitationId,
   CommerceBusinessUnitId,
   Email,
   InvitationId,
   RegistrationId,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   AcceptedInvitation,
   InvitationDelivery,
   PendingInvitation,
   RevokedInvitation,
-} from "@repo/registration/domain/invitations";
-import { CompanyRoles } from "@repo/registration/domain/roles";
-import { CompanyMemberIdentityProjection } from "@repo/registration/services/company-member-identity-projection";
-import type {
-  ProjectAcceptedCompanyMemberIdentityInput,
-  ProjectCompanyMembershipIdentityInput,
-} from "@repo/registration/services/company-member-identity-projection";
+} from "@repo/company-registration/domain/invitations";
+import { CompanyRoles } from "@repo/company-registration/domain/roles";
+import { Invitations } from "@repo/company-registration/services/company-invitations";
+import { CompanyMemberIdentityProjection } from "@repo/company-registration/services/company-member-identity-projection";
+import type { ProjectAcceptedCompanyMemberIdentityInput } from "@repo/company-registration/services/company-member-identity-projection";
 import {
   CompanyMemberInvitations,
   InvitationConflict,
@@ -28,20 +25,17 @@ import {
   InvitationNotFound,
   InvitationProviderFailure,
   RegistrationInvitations,
-} from "@repo/registration/services/invitations";
+} from "@repo/company-registration/services/invitations";
 import type {
   CompanyMemberInvitationIssueInput,
   CompanyMemberInvitationRevocationInput,
   RegistrationInvitationAcceptanceInput,
   RegistrationInvitationIssueInput,
   RegistrationInvitationRevocationInput,
-} from "@repo/registration/services/invitations";
-import { RegistrationInvitationIssueAttempts } from "@repo/registration/services/registration-invitation-issue-attempts";
-import type { RegistrationInvitationIssueAttemptsService } from "@repo/registration/services/registration-invitation-issue-attempts";
+} from "@repo/company-registration/services/invitations";
 import {
   ApiKeyRequiredException,
   BadRequestException,
-  GenericServerException,
   NoApiKeyProvidedException,
   NotFoundException,
   RateLimitExceededException,
@@ -64,6 +58,9 @@ import {
   Schema,
 } from "effect";
 
+// oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This native provider adapter composes its injected metadata API into the shared role writer.
+import { makeWorkosIdentityRoleAssignments } from "./identity-roles";
+
 export type {
   Invitation as WorkosInvitation,
   SendInvitationOptions as WorkosSendInvitationOptions,
@@ -73,6 +70,10 @@ type WorkosSdk = Pick<WorkOS, "userManagement">;
 type WorkosInvitationIssueInput =
   | RegistrationInvitationIssueInput
   | CompanyMemberInvitationIssueInput;
+
+export type WorkosCompanyMetadata = Awaited<
+  ReturnType<WorkosSdk["userManagement"]["getUser"]>
+>["metadata"];
 
 export type WorkosInvitationSender = Pick<
   WorkosSdk["userManagement"],
@@ -87,7 +88,7 @@ export type WorkosCompanyMemberInvitationUserManagement = Pick<
 export type WorkosInvitationUserManagement = WorkosInvitationSender &
   Pick<
     WorkosSdk["userManagement"],
-    "getInvitation" | "revokeInvitation" | "updateUser"
+    "getInvitation" | "revokeInvitation" | "getUser" | "updateUser"
   > & {
     readonly listInvitations: (input: { readonly email: string }) => Promise<{
       readonly autoPagination?: (() => Promise<WorkosInvitation[]>) | undefined;
@@ -140,15 +141,6 @@ const WorkosCompanyMemberInvitationMetadataJson = Schema.fromJsonString(
   Schema.toCodecJson(WorkosCompanyMemberInvitationMetadata)
 );
 
-const WorkosCompanyMembershipMetadata = Schema.Struct({
-  businessUnitId: CommerceBusinessUnitId,
-  roles: CompanyRoles,
-});
-
-const WorkosCompanyMembershipMetadataJson = Schema.fromJsonString(
-  Schema.toCodecJson(WorkosCompanyMembershipMetadata)
-);
-
 const workosCompanyMemberInvitationMetadata = (
   input: ProjectAcceptedCompanyMemberIdentityInput
 ) =>
@@ -157,14 +149,6 @@ const workosCompanyMemberInvitationMetadata = (
     companyMemberInvitationId: input.intent.companyMemberInvitationId,
     intent: input.intent.intent,
     roles: input.intent.roles,
-  });
-
-const workosCompanyMembershipMetadata = (
-  input: ProjectCompanyMembershipIdentityInput
-) =>
-  Schema.encodeSync(WorkosCompanyMembershipMetadataJson)({
-    businessUnitId: input.businessUnitId,
-    roles: input.roles,
   });
 
 const workosRegistrationInvitationMetadata = (
@@ -214,35 +198,6 @@ const providerFailure = (
     }`,
     operation,
   });
-
-const REQUEST_TIMEOUT_STATUS_CODE = 408;
-const SERVER_ERROR_STATUS_CODE = 500;
-
-const isWorkosMembershipProjectionUnavailable = (cause: unknown) =>
-  cause instanceof RateLimitExceededException ||
-  hasTransientTransportCode(cause) ||
-  (cause instanceof GenericServerException &&
-    (cause.status === REQUEST_TIMEOUT_STATUS_CODE ||
-      cause.status >= SERVER_ERROR_STATUS_CODE));
-
-const identityMembershipProjection = (
-  operation: IdentityMembershipProjectionFailure["operation"],
-  run: () => Promise<void>
-) =>
-  Effect.tryPromise({ catch: (error) => error, try: run }).pipe(
-    Effect.catch((error) =>
-      isWorkosMembershipProjectionUnavailable(error)
-        ? Effect.fail(
-            new IdentityMembershipProjectionFailure({
-              cause: error,
-              message: `Failed to ${operation} WorkOS company membership metadata`,
-              operation,
-              reason: "unavailable",
-            })
-          )
-        : Effect.die(error)
-    )
-  );
 
 const issueOutcomeUnknown = (
   input: WorkosInvitationIssueInput,
@@ -428,7 +383,10 @@ export const makeWorkosInvitationDeliveries = (
 
 export const makeWorkosInvitationCapabilities = (
   userManagement: WorkosInvitationUserManagement,
-  issueAttempts: RegistrationInvitationIssueAttemptsService
+  invitationsStore: Pick<
+    typeof Invitations.Service,
+    "prepareRegistration" | "attachRegistrationDelivery"
+  >
 ) => {
   const sendInvitation = makeWorkosInvitationSender(userManagement);
   const companyMemberInvitations =
@@ -460,16 +418,11 @@ export const makeWorkosInvitationCapabilities = (
   const issueRegistration = Effect.fn("RegistrationInvitations.Workos.issue")(
     function* (input: RegistrationInvitationIssueInput) {
       const active = yield* listActiveRegistrationInvitations(input);
-      const { attempt, started } = yield* issueAttempts.start({
-        excludedProviderInvitationIds: active.map(invitationIdFromWorkos),
-        registrationId: input.intent.registrationId,
-      });
-      const excluded = new Set(
-        attempt.excludedProviderInvitationIds.map(String)
-      );
+      const { invitation: registrationInvitation, created: started } =
+        yield* invitationsStore.prepareRegistration(input);
 
-      if (attempt.providerInvitationId !== undefined) {
-        const { providerInvitationId } = attempt;
+      if (registrationInvitation.providerInvitationId !== undefined) {
+        const { providerInvitationId } = registrationInvitation;
         const recovered = yield* Effect.tryPromise({
           catch: (cause) => providerFailure("issue", cause),
           try: async () =>
@@ -494,20 +447,17 @@ export const makeWorkosInvitationCapabilities = (
       }
 
       if (!started) {
-        const uncorrelatedCandidates = active.filter(
-          (invitation) => !excluded.has(invitation.id)
-        );
         return yield* issueOutcomeUnknown(
           input,
           new Error(
-            `Provider invitation outcome is unknown for registration ${input.intent.registrationId}; refusing email-only recovery from ${uncorrelatedCandidates.length} candidate(s)`
+            `Provider invitation outcome is unknown for registration ${input.intent.registrationId}; refusing email-only recovery from ${active.length} candidate(s)`
           )
         );
       }
 
       const issued = yield* sendInvitation(input);
-      yield* issueAttempts
-        .recordIssued({
+      yield* invitationsStore
+        .attachRegistrationDelivery({
           providerInvitationId: issued.id,
           registrationId: input.intent.registrationId,
         })
@@ -624,9 +574,10 @@ export const companyMemberInvitationsLayer = Layer.effectContext(
 );
 
 export const makeWorkosCompanyMemberIdentityProjection = (
-  userManagement: Pick<WorkosInvitationUserManagement, "updateUser">
-) =>
-  CompanyMemberIdentityProjection.of({
+  userManagement: Pick<WorkosInvitationUserManagement, "getUser" | "updateUser">
+) => {
+  const roles = makeWorkosIdentityRoleAssignments(userManagement);
+  return CompanyMemberIdentityProjection.of({
     projectAcceptedInvitation: Effect.fn(
       "CompanyMemberIdentityProjection.Workos.projectAcceptedInvitation"
     )((input) =>
@@ -642,29 +593,20 @@ export const makeWorkosCompanyMemberIdentityProjection = (
         },
       })
     ),
-    projectMembership: Effect.fn(
-      "CompanyMemberIdentityProjection.Workos.projectMembership"
-    )((input) =>
-      identityMembershipProjection("project", async () => {
-        await userManagement.updateUser({
-          metadata: {
-            membership: workosCompanyMembershipMetadata(input),
-          },
-          userId: input.authUserId,
-        });
-      })
-    ),
-    removeMembership: Effect.fn(
-      "CompanyMemberIdentityProjection.Workos.removeMembership"
-    )((input) =>
-      identityMembershipProjection("remove", async () => {
-        await userManagement.updateUser({
-          metadata: { invitation: null, membership: null },
-          userId: input.authUserId,
-        });
-      })
-    ),
+    projectMembership: (input) =>
+      roles.set({
+        authUserId: AuthUserId.make(input.authUserId),
+        roles: input.roles,
+        scope: { id: input.businessUnitId, type: "business-unit" },
+      }),
+    removeMembership: (input) =>
+      roles.set({
+        authUserId: AuthUserId.make(input.authUserId),
+        roles: [],
+        scope: { id: input.businessUnitId, type: "business-unit" },
+      }),
   });
+};
 
 export const companyMemberIdentityProjectionLayer = Layer.effect(
   CompanyMemberIdentityProjection,
@@ -676,11 +618,11 @@ export const companyMemberIdentityProjectionLayer = Layer.effect(
 export const invitationsLayer = Layer.effectContext(
   Effect.gen(function* () {
     const userManagement = yield* configuredWorkosUserManagement;
-    const issueAttempts = yield* RegistrationInvitationIssueAttempts;
+    const invitationsStore = yield* Invitations;
 
     const capabilities = makeWorkosInvitationCapabilities(
       userManagement,
-      issueAttempts
+      invitationsStore
     );
 
     return Context.make(

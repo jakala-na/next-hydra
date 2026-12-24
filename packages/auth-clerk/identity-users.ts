@@ -1,22 +1,22 @@
 import { isClerkAPIResponseError } from "@clerk/nextjs/errors";
 import { clerkClient, createClerkClient } from "@clerk/nextjs/server";
-import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   AuthUserId,
   Email,
   PersonName,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import type {
   IdentityUserProfile,
   RedactedEmail,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   IdentityUserLookupFailure,
   IdentityUserNotFound,
   IdentityUsers,
   normalizedIdentityEmail,
-} from "@repo/registration/services/identity-users";
-import type { IdentityProviderFailureReason } from "@repo/registration/services/identity-users";
+} from "@repo/company-registration/services/identity-users";
+import type { IdentityProviderFailureReason } from "@repo/company-registration/services/identity-users";
+import { hasTransientTransportCode } from "@repo/errors/transport";
 import { Config, Effect, Layer, Option, Redacted, Schema } from "effect";
 
 const ClerkEmailAddress = Schema.Struct({
@@ -50,9 +50,7 @@ const REQUEST_TIMEOUT_STATUS_CODE = 408;
 const RATE_LIMIT_STATUS_CODE = 429;
 const SERVER_ERROR_STATUS_CODE = 500;
 
-const providerFailureReason = (
-  cause: unknown
-): IdentityProviderFailureReason =>
+const providerFailureReason = (cause: unknown): IdentityProviderFailureReason =>
   hasTransientTransportCode(cause) ||
   (isClerkAPIResponseError(cause) &&
     (cause.status === REQUEST_TIMEOUT_STATUS_CODE ||

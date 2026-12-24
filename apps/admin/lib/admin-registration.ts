@@ -1,21 +1,21 @@
 import "server-only";
-import { toError } from "@repo/errors/boundary";
-import { RegistrationId } from "@repo/registration";
+import { RegistrationId } from "@repo/company-registration";
 import type {
   RegistrationDetailStatus,
   RegistrationDetailView,
-} from "@repo/registration/components/admin/registration-view-models";
+} from "@repo/company-registration/components/admin/registration-view-models";
 import {
   ListRegistrationsQuery,
   PublicRegistrationNotFound,
-} from "@repo/registration/http/registration-api";
-import type { RegistrationDetailResponse } from "@repo/registration/http/registration-api";
+} from "@repo/company-registration/http/registration-api";
+import type { RegistrationDetailResponse } from "@repo/company-registration/http/registration-api";
+import { toError } from "@repo/errors/boundary";
 import { Effect, Schema } from "effect";
 
 import {
   ADMIN_REGISTRATION_READ_PERMISSION,
-  requireAdminPermission,
-} from "./admin-auth";
+  requireRegistrationPermission,
+} from "./registration-auth";
 import {
   RegistrationClient,
   registrationClientLayer,
@@ -98,6 +98,12 @@ const toRegistrationDetailView = (
   registration: RegistrationDetailResponse
 ): RegistrationDetailView => {
   const detail: RegistrationDetailView = {
+    ...(registration.purchasingPolicyKey === undefined
+      ? {}
+      : { purchasingPolicyKey: registration.purchasingPolicyKey }),
+    ...(registration.purchasingPolicies === undefined
+      ? {}
+      : { purchasingPolicies: registration.purchasingPolicies }),
     address: registration.address,
     companyName: registration.companyName,
     companyPhone: registration.companyPhone,
@@ -111,6 +117,9 @@ const toRegistrationDetailView = (
     vatId: registration.vatId,
   };
 
+  if (registration.pendingDecision !== undefined) {
+    Object.assign(detail, { pendingDecision: registration.pendingDecision });
+  }
   if (registration.invitationId !== undefined) {
     Object.assign(detail, {
       invitationId: String(registration.invitationId),
@@ -141,7 +150,7 @@ const toRegistrationDetailView = (
 export async function listAdminRegistrations(
   input: ListAdminRegistrationsInput
 ): Promise<ListAdminRegistrationsResult> {
-  const session = await requireAdminPermission(
+  const session = await requireRegistrationPermission(
     ADMIN_REGISTRATION_READ_PERMISSION
   );
 
@@ -165,7 +174,7 @@ export async function listAdminRegistrations(
 export async function getAdminRegistration(input: {
   readonly registrationId: string;
 }): Promise<RegistrationDetailView | null> {
-  const session = await requireAdminPermission(
+  const session = await requireRegistrationPermission(
     ADMIN_REGISTRATION_READ_PERMISSION
   );
 

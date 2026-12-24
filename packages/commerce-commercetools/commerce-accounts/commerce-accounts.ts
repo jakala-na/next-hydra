@@ -8,7 +8,7 @@ import type {
   CustomerDraft,
   CustomerUpdateAction,
 } from "@commercetools/platform-sdk";
-import { AddressBookReference } from "@repo/commerce/domain/address-book";
+import { AddressBookReference } from "@repo/commerce-core/domain/address-book";
 import {
   CommerceAccount,
   CommerceAssociateMembership,
@@ -23,24 +23,25 @@ import {
   CompanyRoleList,
   CompanyRoles,
   INITIAL_COMPANY_ROLES,
-} from "@repo/commerce/domain/commerce-account";
+} from "@repo/commerce-core/domain/commerce-account";
 import type {
   CompanyRoleList as CompanyRoleListType,
   CompanyRoles as CompanyRolesType,
-} from "@repo/commerce/domain/commerce-account";
-import type { AuthUserId } from "@repo/commerce/domain/commerce-request-context";
+} from "@repo/commerce-core/domain/commerce-account";
+import type { AuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
 import {
   CommerceAccountUnavailable,
   CommerceAccounts,
   CommerceCustomerEmailConflict,
   CommerceCustomerIdNotFound,
   CommerceCustomerProfileNotFound,
-} from "@repo/commerce/services/commerce-accounts";
+} from "@repo/commerce-core/services/commerce-accounts";
 import type {
   AcceptedCommerceIdentity,
   CommerceAccountRegistrationInput,
   RedactedString,
-} from "@repo/commerce/services/commerce-accounts";
+} from "@repo/commerce-core/services/commerce-accounts";
+import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import {
   CommerceCompanyMembershipChanged,
   CommerceCompanyMemberRemainingMembership,
@@ -49,9 +50,13 @@ import {
   CommerceCompanyMemberships,
   DeletedCommerceCompanyMemberRemoval,
   RetainedCommerceCompanyMemberRemoval,
-} from "@repo/commerce/services/commerce-company-memberships";
-import type { StoreKey } from "@repo/commerce/store";
-import { Effect, Layer, Redacted, Schema } from "effect";
+  B2CRetainedCommerceCompanyMemberRemoval,
+} from "@repo/commerce-core/services/commerce-company-memberships";
+import { CompanyMemberProvisioning } from "@repo/commerce-core/services/company-member-provisioning";
+import { CompanyRegistrationEligibility } from "@repo/commerce-core/services/company-registration-eligibility";
+import { CustomerProfiles } from "@repo/commerce-core/services/customer-profiles";
+import type { StoreKey } from "@repo/commerce-core/store";
+import { Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import { toCommercetoolsAddressKey } from "../address-book/address-book-key";
 import { commercetoolsClientsLayer } from "../client/layers";
@@ -66,11 +71,13 @@ import {
   RetryVersionedWrite,
   retryVersionedWrite,
 } from "../client/versioned-write";
+import { companyPurchasingPoliciesLayer } from "../company/purchasing-policies";
 
 const NOT_FOUND_STATUS_CODE = 404;
+const B2C_ACCOUNTS_CONTAINER = "customer-personal-accounts";
 
 const CommercetoolsStatusCodeError = Schema.Struct({
-  statusCode: Schema.Number,
+  statusCode: Schema.Finite,
 });
 
 const isNotFoundError = (error: unknown) =>
@@ -204,9 +211,7 @@ const customerEmail = (identity: AcceptedCommerceIdentity) =>
   Redacted.value(identity.email);
 
 const normalizedCustomerEmail = (email: RedactedString | string) => {
-  const value = Redacted.isRedacted(email)
-    ? String(Redacted.value(email))
-    : email;
+  const value = Redacted.isRedacted(email) ? Redacted.value(email) : email;
 
   return value.trim().toLowerCase();
 };
@@ -227,6 +232,66 @@ const registrationStore = (registration: CommerceAccountRegistrationInput) => ({
   key: String(registration.storeKey),
   typeId: "store" as const,
 });
+
+const businessUnitForCustomerPredicate = (customerId: CommerceCustomerId) =>
+  `associates(customer(id=${JSON.stringify(String(customerId))})) or inheritedAssociates(customer(id=${JSON.stringify(String(customerId))}))`;
+
+const toCustomerDraft = (
+  registration: CommerceAccountRegistrationInput,
+  key: string
+): CustomerDraft => {
+  const { details } = registration;
+
+  return {
+    authenticationMode: "ExternalAuth",
+    companyName: details.companyName,
+    email: Redacted.value(details.email),
+    firstName: Redacted.value(details.contactFirstName),
+    isEmailVerified: true,
+    key,
+    lastName: Redacted.value(details.contactLastName),
+    vatId:
+      details.vatId === undefined ? undefined : Redacted.value(details.vatId),
+  };
+};
+
+const claimedCustomerConflict = () =>
+  new CommerceCustomerEmailConflict({
+    message: "A Commerce customer already owns the invited identity or email",
+  });
+
+const associateDraft = (
+  customer: Customer,
+  roleKeys: readonly string[]
+): AssociateDraft => ({
+  associateRoleAssignments: roleKeys.map((key) => ({
+    associateRole: {
+      key,
+      typeId: "associate-role",
+    },
+    inheritance: "Enabled",
+  })),
+  customer: { id: customer.id, typeId: "customer" },
+});
+
+const hasAssociateRoles = (
+  businessUnit: BusinessUnit,
+  customer: Customer,
+  roles: CompanyRolesType
+) => {
+  const associate = businessUnit.associates?.find(
+    (candidate) => candidate.customer.id === customer.id
+  );
+  if (!associate) {
+    return false;
+  }
+
+  return roles.every((roleKey) =>
+    associate.associateRoleAssignments.some(
+      (assignment) => assignment.associateRole.key === roleKey
+    )
+  );
+};
 
 const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
   const getCustomerByKey = (key: string) =>
@@ -402,25 +467,9 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
     return new CommerceCustomerProfile({
       customerId,
       email: Redacted.make(customer.email, { label: "email" }),
-      ...(customer.firstName === undefined
-        ? {}
-        : {
-            firstName: Redacted.make(customer.firstName, {
-              label: "personName",
-            }),
-          }),
-      ...(customer.lastName === undefined
-        ? {}
-        : {
-            lastName: Redacted.make(customer.lastName, {
-              label: "personName",
-            }),
-          }),
+      ...commerceCompanyMemberNames(customer),
     });
   });
-
-  const businessUnitForCustomerPredicate = (customerId: CommerceCustomerId) =>
-    `associates(customer(id=${JSON.stringify(String(customerId))})) or inheritedAssociates(customer(id=${JSON.stringify(String(customerId))}))`;
 
   const BUSINESS_UNIT_PAGE_SIZE = 500;
 
@@ -455,6 +504,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         let offset = 0;
 
         while (true) {
+          // oxlint-disable-next-line eslint/no-await-in-loop -- Pagination requires each preceding page before deciding whether another page exists.
           const response = await apiRoot
             .inStoreKeyWithStoreKeyValue({ storeKey: String(storeKey) })
             .businessUnits()
@@ -489,6 +539,52 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
     );
   });
 
+  const findBusinessUnitMembershipForCustomer = Effect.fn(
+    "CommercetoolsCommerceAccounts.findBusinessUnitMembershipForCustomer"
+  )(function* (
+    customerId: CommerceCustomerId,
+    businessUnitId: CommerceBusinessUnitId
+  ) {
+    const businessUnit = yield* commerceAccountRequest(
+      "Failed to verify Commercetools Business Unit membership",
+      async () => {
+        const response = await apiRoot
+          .businessUnits()
+          .get({
+            queryArgs: {
+              limit: 1,
+              where: `id=${JSON.stringify(String(businessUnitId))} and (${businessUnitForCustomerPredicate(customerId)})`,
+            },
+          })
+          .execute();
+        return response.body.results[0];
+      }
+    );
+    if (businessUnit === undefined) {
+      return Option.none<CommerceBusinessUnitMembership>();
+    }
+    if (
+      businessUnit.id !== businessUnitId ||
+      (roleKeysForCustomer(businessUnit.associates, customerId).length === 0 &&
+        roleKeysForCustomer(businessUnit.inheritedAssociates, customerId)
+          .length === 0)
+    ) {
+      return yield* Effect.die(
+        new Error(
+          "The returned Business Unit membership does not match the requested buyer"
+        )
+      );
+    }
+    return Option.some(
+      new CommerceBusinessUnitMembership({
+        businessUnitId: CommerceBusinessUnitId.make(businessUnit.id),
+        businessUnitKey: CommerceBusinessUnitKey.make(businessUnit.key),
+        businessUnitLabel: CommerceBusinessUnitLabel.make(businessUnit.name),
+        roles: companyRolesForCustomer(businessUnit, customerId),
+      })
+    );
+  });
+
   const getBusinessUnitById = (
     commerceBusinessUnitId: CommerceBusinessUnitId
   ) =>
@@ -504,24 +600,6 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
       }
     );
 
-  const toCustomerDraft = (
-    registration: CommerceAccountRegistrationInput,
-    key: string
-  ): CustomerDraft => {
-    const { details } = registration;
-
-    return {
-      key,
-      authenticationMode: "ExternalAuth",
-      email: Redacted.value(details.email),
-      firstName: Redacted.value(details.contactFirstName),
-      lastName: Redacted.value(details.contactLastName),
-      companyName: String(details.companyName),
-      ...(details.vatId ? { vatId: Redacted.value(details.vatId) } : {}),
-      isEmailVerified: true,
-    };
-  };
-
   const toBusinessUnitDraft = (
     registration: CommerceAccountRegistrationInput,
     key: string
@@ -535,8 +613,8 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
             ? Redacted.value(details.address.additionalStreetInfo)
             : undefined,
           city: Redacted.value(details.address.city),
-          company: String(details.companyName),
-          country: String(details.address.country),
+          company: details.companyName,
+          country: details.address.country,
           firstName: Redacted.value(details.contactFirstName),
           key: toCommercetoolsAddressKey(
             AddressBookReference.make(`registration-${registration.id}`)
@@ -557,7 +635,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
       defaultBillingAddress: 0,
       defaultShippingAddress: 0,
       key,
-      name: String(details.companyName),
+      name: details.companyName,
       shippingAddresses: [0],
       status: "Active",
       storeMode: "Explicit",
@@ -583,7 +661,8 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
     );
 
   const createCustomerFromAcceptedIdentity = (
-    identity: AcceptedCommerceIdentity
+    identity: AcceptedCommerceIdentity,
+    isEmailVerified = true
   ) =>
     Effect.tryPromise({
       catch: (cause) =>
@@ -600,7 +679,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
               email: customerEmail(identity),
               externalId: authUserId(identity),
               firstName: customerFirstName(identity),
-              isEmailVerified: true,
+              isEmailVerified,
               key: customerKeyFromAcceptedIdentity(identity),
               lastName: customerLastName(identity),
             },
@@ -675,7 +754,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         ),
     }).pipe(
       Effect.catch((error) =>
-        error instanceof CommerceAccountUnavailable
+        Schema.is(CommerceAccountUnavailable)(error)
           ? Effect.fail(error)
           : failAccountRequest(
               "Failed to associate Commercetools business unit with Store",
@@ -743,21 +822,34 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
           Effect.map((current) => new RetryVersionedWrite(current))
         ),
     }).pipe(
-      Effect.catch((error) =>
-        error instanceof CommerceAccountUnavailable
-          ? Effect.fail(error)
-          : failAccountRequest(
-              "Failed to sync Commercetools customer identity",
-              commercetoolsFailureCause(error)
+      Effect.catch(
+        (
+          error
+        ): Effect.Effect<
+          never,
+          CommerceAccountUnavailable | CommerceCustomerEmailConflict
+        > => {
+          if (Schema.is(CommerceAccountUnavailable)(error)) {
+            return Effect.fail(error);
+          }
+          const cause = commercetoolsFailureCause(error);
+          if (
+            hasCommercetoolsErrorCode(
+              cause,
+              "DuplicateField",
+              "DuplicateFieldWithConflictingResource"
             )
+          ) {
+            return Effect.fail(claimedCustomerConflict());
+          }
+          return failAccountRequest(
+            "Failed to sync Commercetools customer identity",
+            cause
+          );
+        }
       )
     );
   };
-
-  const claimedCustomerConflict = () =>
-    new CommerceCustomerEmailConflict({
-      message: "A Commerce customer already owns the invited identity or email",
-    });
 
   const isAcceptedIdentityCustomer = (
     customer: Customer,
@@ -796,7 +888,8 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
 
   const ensureAcceptedIdentityCustomer = (
     identity: AcceptedCommerceIdentity,
-    knownCustomer?: Customer | null
+    knownCustomer?: Customer | null,
+    isEmailVerified = true
   ) =>
     Effect.gen(function* () {
       const existing =
@@ -805,7 +898,10 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
           : knownCustomer;
       const customer =
         existing ??
-        (yield* createCustomerFromAcceptedIdentity(identity).pipe(
+        (yield* createCustomerFromAcceptedIdentity(
+          identity,
+          isEmailVerified
+        ).pipe(
           Effect.catchTag("CommercetoolsRequestFailure", (failure) => {
             if (
               hasCommercetoolsErrorCode(
@@ -921,39 +1017,6 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
       });
     });
 
-  const associateDraft = (
-    customer: Customer,
-    roleKeys: readonly string[]
-  ): AssociateDraft => ({
-    associateRoleAssignments: roleKeys.map((key) => ({
-      associateRole: {
-        key,
-        typeId: "associate-role",
-      },
-      inheritance: "Enabled",
-    })),
-    customer: { id: customer.id, typeId: "customer" },
-  });
-
-  const hasAssociateRoles = (
-    businessUnit: BusinessUnit,
-    customer: Customer,
-    roles: CompanyRolesType
-  ) => {
-    const associate = businessUnit.associates?.find(
-      (candidate) => candidate.customer.id === customer.id
-    );
-    if (!associate) {
-      return false;
-    }
-
-    return roles.every((roleKey) =>
-      associate.associateRoleAssignments.some(
-        (assignment) => assignment.associateRole.key === roleKey
-      )
-    );
-  };
-
   const ensureBusinessUnitAssociate = (input: {
     readonly businessUnit: BusinessUnit;
     readonly customer: Customer;
@@ -1024,7 +1087,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         ),
     }).pipe(
       Effect.catch((error) =>
-        error instanceof CommerceAccountUnavailable
+        Schema.is(CommerceAccountUnavailable)(error)
           ? Effect.fail(error)
           : failAccountRequest(
               "Failed to add Commercetools business unit associate",
@@ -1110,7 +1173,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
           authUserId: input.acceptedIdentity.authUserId,
           businessUnitId: input.businessUnitId,
           customerId: toCommerceCustomerId(customer),
-          roles: Schema.decodeUnknownSync(CompanyRoles)([
+          roles: yield* Schema.decodeUnknownEffect(CompanyRoles)([
             ...new Set([
               ...directCompanyRolesForCustomer(
                 businessUnit,
@@ -1130,7 +1193,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
               ),
               ...input.roles,
             ]),
-          ]),
+          ]).pipe(Effect.orDie),
         });
       }
     ),
@@ -1169,7 +1232,10 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
 
       const linkedCustomer = yield* syncCustomerIdentity(customer, {
         acceptedIdentity: input.acceptedIdentity,
-      });
+      }).pipe(
+        // Provisioned registrant linking retains its existing conflict policy.
+        Effect.catchTag("CommerceCustomerEmailConflict", Effect.die)
+      );
       const businessUnit = yield* getBusinessUnitById(
         input.commerceAccount.businessUnitId
       );
@@ -1185,8 +1251,34 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
     listBusinessUnitMembershipsForCustomerInStore,
   });
 
-  const reconcileCustomerDisposition = Effect.fn(
-    "CommercetoolsCommerceCompanyMemberships.reconcileCustomerDisposition"
+  const hasB2CPurchasingEnrollment = (customerId: CommerceCustomerId) =>
+    Effect.tryPromise({
+      catch: (cause) =>
+        new CommercetoolsRequestFailure({
+          cause,
+          message: "Failed to read personal account enrollment",
+        }),
+      try: async () => {
+        await apiRoot
+          .customObjects()
+          .withContainerAndKey({
+            container: B2C_ACCOUNTS_CONTAINER,
+            key: customerId,
+          })
+          .get()
+          .execute();
+        return true;
+      },
+    }).pipe(
+      Effect.catchTag("CommercetoolsRequestFailure", (failure) =>
+        isNotFoundError(failure.cause)
+          ? Effect.succeed(false)
+          : failAccountRequest(failure.message, failure.cause)
+      )
+    );
+
+  const resolveCustomerDisposition = Effect.fn(
+    "CommercetoolsCommerceCompanyMemberships.resolveCustomerDisposition"
   )(function* (customerId: CommerceCustomerId) {
     const remainingBusinessUnit =
       yield* findAnyBusinessUnitMembership(customerId);
@@ -1207,6 +1299,11 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
       });
     }
 
+    if (yield* hasB2CPurchasingEnrollment(customerId)) {
+      return new B2CRetainedCommerceCompanyMemberRemoval({
+        customerDisposition: "personal",
+      });
+    }
     yield* deleteCustomer(customer);
 
     return new DeletedCommerceCompanyMemberRemoval({
@@ -1274,7 +1371,6 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         });
       }
     ),
-    reconcileCustomerDisposition,
     removeMember: Effect.fn(
       "CommercetoolsCommerceCompanyMemberships.removeMember"
     )(function* (input) {
@@ -1295,7 +1391,7 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
                     },
                   },
                 ],
-                version: Schema.decodeUnknownSync(Schema.NumberFromString)(
+                version: Schema.decodeSync(Schema.FiniteFromString)(
                   input.expectedRevision
                 ),
               },
@@ -1324,11 +1420,48 @@ const makeCommerceCapabilities = (apiRoot: ByProjectKeyRequestBuilder) => {
         )
       );
 
-      return yield* reconcileCustomerDisposition(input.customerId);
+      return yield* resolveCustomerDisposition(input.customerId);
     }),
   });
 
-  return { accounts, companyMemberships };
+  const customerProfiles = CustomerProfiles.of({
+    save: Effect.fn("CommercetoolsCustomerProfiles.save")(
+      function* (identity, names) {
+        const customer = yield* ensureAcceptedIdentityCustomer(
+          { ...identity, ...names },
+          undefined,
+          false
+        );
+        yield* commerceAccountRequest(
+          "Failed to save personal account enrollment",
+          async () => {
+            await apiRoot
+              .customObjects()
+              .post({
+                body: {
+                  container: B2C_ACCOUNTS_CONTAINER,
+                  key: customer.id,
+                  value: { authUserId: identity.authUserId },
+                },
+              })
+              .execute();
+          }
+        );
+        return new CommerceCustomerProfile({
+          customerId: CommerceCustomerId.make(customer.id),
+          email: Redacted.make(customer.email, { label: "email" }),
+          ...commerceCompanyMemberNames(customer),
+        });
+      }
+    ),
+  });
+
+  return {
+    accounts,
+    companyMemberships,
+    customerProfiles,
+    findBusinessUnitMembershipForCustomer,
+  };
 };
 
 export const commerceAccountsLayerFrom = (
@@ -1360,7 +1493,13 @@ const commerceCompanyMembershipsImplementationLayer = Layer.effect(
   })
 );
 
-export const commerceAccountsLayer = commerceAccountsImplementationLayer.pipe(
+export const commerceAccountsLayer = Layer.mergeAll(
+  companyPurchasingPoliciesLayer,
+  CommerceBuyerAccounts.layerFromAccounts,
+  CompanyMemberProvisioning.layerFromAccounts,
+  CompanyRegistrationEligibility.layerFromAccounts
+).pipe(
+  Layer.provideMerge(commerceAccountsImplementationLayer),
   Layer.provide(commercetoolsClientsLayer)
 );
 
@@ -1368,3 +1507,24 @@ export const commerceCompanyMembershipsLayer =
   commerceCompanyMembershipsImplementationLayer.pipe(
     Layer.provide(commercetoolsClientsLayer)
   );
+
+export const customerProfilesLayerFrom = (
+  apiRoot: ByProjectKeyRequestBuilder
+) =>
+  Layer.succeed(
+    CustomerProfiles,
+    makeCommerceCapabilities(apiRoot).customerProfiles
+  );
+
+export const customerProfilesLayer = Layer.effect(
+  CustomerProfiles,
+  Effect.gen(function* () {
+    const { apiRoot } = yield* CommercetoolsRestClient;
+    return makeCommerceCapabilities(apiRoot).customerProfiles;
+  })
+).pipe(Layer.provide(commercetoolsClientsLayer));
+
+/** Verify only the requested company's direct or inherited membership, independently of selling Stores. */
+export const businessUnitMembershipForCustomerWith = (
+  apiRoot: ByProjectKeyRequestBuilder
+) => makeCommerceCapabilities(apiRoot).findBusinessUnitMembershipForCustomer;

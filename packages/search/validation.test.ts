@@ -1,8 +1,34 @@
 import { describe, expect, it } from "vitest";
 
+import {
+  PRODUCT_FACETS,
+  PRODUCT_RANGE_FACETS,
+  PRODUCT_REFINEMENT_FACETS,
+} from "./product-discovery";
 import { validateSearchBatch } from "./validation";
 
 describe(validateSearchBatch, () => {
+  it("accepts filters and disjunctive batches for the installed Product facets", () => {
+    const requests = [
+      {
+        indexName: "products",
+        params: {
+          facetFilters: PRODUCT_REFINEMENT_FACETS.map(({ id }) => [
+            `${id}:first-value`,
+            `${id}:second-value`,
+          ]),
+          facets: [...PRODUCT_FACETS],
+          numericFilters: PRODUCT_RANGE_FACETS.map(({ id }) => `${id}>=100`),
+        },
+      },
+      ...PRODUCT_REFINEMENT_FACETS.map(({ id }) => ({
+        indexName: "products",
+        params: { facets: [id], hitsPerPage: 0 },
+      })),
+    ];
+    expect(validateSearchBatch({ requests })).toEqual(requests);
+  });
+
   it("accepts the portable Product listing request subset", () => {
     const requests = validateSearchBatch({
       requests: [
@@ -124,6 +150,20 @@ describe(validateSearchBatch, () => {
     [
       { indexName: "products", params: { facets: ["customerGroupId"] } },
       "facets",
+    ],
+    [
+      {
+        indexName: "products",
+        params: { facetFilters: ["attribute.not-in-the-model:value"] },
+      },
+      "facetFilters",
+    ],
+    [
+      {
+        indexName: "products",
+        params: { facetFilters: ["companyLocationIds:2"] },
+      },
+      "facetFilters",
     ],
     [{ indexName: "products", params: { hitsPerPage: 1000 } }, "hitsPerPage"],
   ])("rejects provider-native or unbounded input", (request, message) => {

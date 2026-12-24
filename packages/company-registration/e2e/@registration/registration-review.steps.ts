@@ -1,0 +1,94 @@
+import type { AuthContext } from "@repo/auth-contract/e2e/auth-context";
+import {
+  REGISTRATION_DECIDE_PERMISSION,
+  REGISTRATION_READ_PERMISSION,
+} from "@repo/company-registration/permission-definitions";
+import { Given, Then, When } from "@repo/e2e-testing";
+import type { Page } from "@repo/e2e-testing";
+
+import { parseCompanyMemberName } from "../company-member-name";
+import type { RegistrationApiDriver } from "../drivers/registration-api.driver";
+import { RegistrationReviewDriver } from "../drivers/registration-review.driver";
+import type { RegistrationTestData } from "../fixtures";
+import type { RegistrationScenario } from "../registration-scenario";
+
+interface RegistrationReviewFixtures {
+  readonly adminPage: Page;
+  readonly auth: AuthContext;
+  readonly registrationApi: RegistrationApiDriver;
+  readonly registrationScenario: RegistrationScenario;
+  readonly registrationTestData: RegistrationTestData;
+}
+
+const getRegistrationReference = (
+  registrationScenario: RegistrationScenario,
+  companyName: string
+) => {
+  const reference = registrationScenario.registrations.get(companyName);
+  if (!reference) {
+    throw new Error(
+      `The scenario does not have a Registration for ${companyName}`
+    );
+  }
+  return { companyName, ...reference };
+};
+
+Given(
+  "a Registration exists for {string}",
+  async (
+    {
+      registrationApi,
+      registrationScenario,
+      registrationTestData,
+    }: RegistrationReviewFixtures,
+    companyName: string
+  ) => {
+    const email = registrationTestData.uniqueEmail(companyName);
+    const reference = await registrationApi.submit({ companyName, email });
+    registrationScenario.registrations.set(companyName, reference);
+  }
+);
+
+Given(
+  "{string} is a Registration reviewer",
+  async (
+    { auth, registrationTestData }: RegistrationReviewFixtures,
+    name: string
+  ) => {
+    const { firstName, lastName } = parseCompanyMemberName(name);
+    await auth.givenUser(name, {
+      application: "admin",
+      email: registrationTestData.uniqueEmail(`${firstName}.${lastName}`),
+      firstName,
+      lastName,
+      permissions: [
+        REGISTRATION_READ_PERMISSION,
+        REGISTRATION_DECIDE_PERMISSION,
+      ],
+    });
+  }
+);
+
+When(
+  "I approve the Registration for {string}",
+  async (
+    { adminPage, registrationScenario }: RegistrationReviewFixtures,
+    companyName: string
+  ) => {
+    await new RegistrationReviewDriver(adminPage).approve(
+      getRegistrationReference(registrationScenario, companyName)
+    );
+  }
+);
+
+Then(
+  "the Registration for {string} is awaiting onboarding",
+  async (
+    { adminPage, registrationScenario }: RegistrationReviewFixtures,
+    companyName: string
+  ) => {
+    await new RegistrationReviewDriver(adminPage).expectAwaitingOnboarding(
+      getRegistrationReference(registrationScenario, companyName)
+    );
+  }
+);

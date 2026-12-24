@@ -1,5 +1,9 @@
 @import "@repo/design-system/styles/globals.css";
-@source "../../../../packages/commerce/**/*.{ts,tsx}";
+@source "../../../../packages/cms-contentstack/components/**/*.{ts,tsx}";
+@source "../../../../packages/commerce-core/**/*.{ts,tsx}";
+@source "../../../../packages/commerce-b2b/**/*.{ts,tsx}";
+@source "../../../../packages/commerce-b2c/**/*.{ts,tsx}";
+@source "../../../../packages/commerce-checkout/**/*.{ts,tsx}";
 @source "../../../../packages/search/**/*.{ts,tsx}";
 
 .shiki {
@@ -38,3 +42,5 @@
   content: attr(title);
   @apply inline-block text-muted-foreground text-right mb-6 text-sm;
 }
+
+@source "../../../../packages/commerce-commercetools/checkout/**/*.{ts,tsx}";

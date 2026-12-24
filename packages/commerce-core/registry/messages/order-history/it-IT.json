@@ -1,0 +1,49 @@
+{
+  "web": {
+    "orderHistory": {
+      "description": "I tuoi acquisti e aggiornamenti sulle consegne.",
+      "detailDescription": "Articoli acquistati, importi, consegna e tracciamento.",
+      "account": "Account",
+      "date": "Data",
+      "allStores": "Tutti i negozi",
+      "apply": "Applica",
+      "unattributed": "Non registrato",
+      "payment": "Pagamento",
+      "fulfillment": "Evasione",
+      "cancellation": "Annullamento",
+      "empty": "Ancora nessun ordine",
+      "emptyPage": "Nessun ordine corrispondente trovato finora. Continua la ricerca.",
+      "nextPage": "Pagina successiva",
+      "firstPage": "Ordini recenti",
+      "back": "Torna agli ordini",
+      "discounts": "Sconti",
+      "shipments": "Spedizioni",
+      "orderNumberFilter": "Numero d’ordine",
+      "purchaseOrderFilter": "Numero dell’ordine d’acquisto",
+      "dateFrom": "Dal",
+      "dateTo": "Al",
+      "anyStatus": "Qualsiasi stato",
+      "clearFilters": "Cancella filtri",
+      "continueSearch": "Continua la ricerca",
+      "emptyDescription": "I tuoi ordini appariranno qui dopo il primo acquisto.",
+      "noMatches": "Nessun ordine corrispondente",
+      "noMatchesDescription": "Prova un altro numero d’ordine o modifica i filtri.",
+      "continueShopping": "Continua gli acquisti",
+      "search": "Cerca",
+      "searchPlaceholder": "Inserisci il numero d’ordine",
+      "filters": "Filtri",
+      "statusLabel": "Stato",
+      "viewOrder": "Visualizza ordine",
+      "pagination": "Pagine degli ordini",
+      "retry": "Riprova",
+      "historyLimit": "Sono mostrati gli ordini degli ultimi {days, number} giorni. Gli ordini precedenti non sono disponibili qui.",
+      "emptyRecent": "Nessun ordine recente",
+      "emptyRecentDescription": "Non hai ordini nella cronologia disponibile."
+    },
+    "customerArea": {
+      "navigation": {
+        "orders": "Ordini"
+      }
+    }
+  }
+}

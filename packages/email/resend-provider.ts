@@ -21,18 +21,21 @@ export const layerResendEmailProvider = Layer.sync(EmailProvider, () => {
             operation: "send",
           }),
         try: async () => {
-          const result = await resend.emails.send({
-            from: emailKeys.RESEND_FROM,
-            react: message.react,
-            subject: message.subject,
-            to: message.to,
-            ...(message.replyTo !== undefined
-              ? { replyTo: message.replyTo }
-              : {}),
-          });
+          const result = await resend.emails.send(
+            {
+              from: emailKeys.RESEND_FROM,
+              react: message.react,
+              replyTo: message.replyTo,
+              subject: message.subject,
+              to: message.to,
+            },
+            message.idempotencyKey === undefined
+              ? undefined
+              : { idempotencyKey: message.idempotencyKey }
+          );
 
           if (result.error) {
-            throw result.error;
+            throw new Error(result.error.message, { cause: result.error });
           }
 
           return { providerMessageId: result.data.id };

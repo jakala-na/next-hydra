@@ -1,8 +1,8 @@
 import {
   customerAccountProviderContract,
   inviteeEmail,
-} from "@repo/registration/testing/customer-account-provider-contract";
-import type { CustomerAccountProviderHarness } from "@repo/registration/testing/customer-account-provider-contract";
+} from "@repo/company-registration/testing/customer-account-provider-contract";
+import type { CustomerAccountProviderHarness } from "@repo/company-registration/testing/customer-account-provider-contract";
 import { expect, vi } from "vitest";
 
 import {

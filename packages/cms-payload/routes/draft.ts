@@ -1,11 +1,13 @@
-import { locales } from "@repo/i18n/config";
+import { defaultLocale, locales } from "@repo/i18n/config";
 import { cookies, draftMode } from "next/headers";
+import { connection } from "next/server";
 
 import { getCms } from "../client";
 import { previewPaths } from "../extensions";
 import { contentPath } from "../lib/paths";
 
 export async function GET(request: Request) {
+  await connection();
   const cms = await getCms();
   const { user } = await cms.auth({ headers: request.headers });
   if (!user) {
@@ -13,7 +15,7 @@ export async function GET(request: Request) {
   }
   const params = new URL(request.url).searchParams;
   const locale =
-    locales.find((value) => value === params.get("locale")) ?? "en-US";
+    locales.find((value) => value === params.get("locale")) ?? defaultLocale;
   const id = Number(params.get("id"));
   if (!Number.isSafeInteger(id) || id <= 0) {
     return new Response("Invalid document", { status: 400 });

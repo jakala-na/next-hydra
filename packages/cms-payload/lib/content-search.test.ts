@@ -1,3 +1,4 @@
+import { defaultLocale, locales } from "@repo/i18n/config";
 import type { ContentIndexer } from "@repo/search/content-indexer";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -33,10 +34,11 @@ describe("Published content reconciliation", () => {
   it("projects one record per regional locale with a path localized by the Search UI", async () => {
     await reconcileContentSearch([9], publishedReader([page]), writer);
     const document = writer.upsert.mock.calls[0]?.[0].find(
-      (entry) => entry.objectID === contentObjectID(9, "fr-FR")
+      (entry) => entry.objectID === contentObjectID(9, defaultLocale)
     );
     expect(document?.contentCard.path).toBe("/articles/guide");
-    expect(document?.locales).toEqual(["fr-FR"]);
+    expect(document?.locales).toEqual([defaultLocale]);
+    expect(writer.upsert.mock.calls[0]?.[0]).toHaveLength(locales.length);
     expect(writer.delete).toHaveBeenCalledWith([]);
   });
 
@@ -49,12 +51,12 @@ describe("Published content reconciliation", () => {
     expect(writer.upsert).toHaveBeenCalledWith([]);
     expect(writer.delete).toHaveBeenCalledWith(
       expect.arrayContaining([
-        contentObjectID(9, "en-US"),
-        contentObjectID(10, "fr-FR"),
+        contentObjectID(9, defaultLocale),
+        contentObjectID(10, defaultLocale),
       ])
     );
     expect(() =>
-      toContentSearchDocument({ ...page, _status: "draft" }, "en-US")
+      toContentSearchDocument({ ...page, _status: "draft" }, defaultLocale)
     ).toThrow("Only published content may be indexed");
   });
 
@@ -65,7 +67,7 @@ describe("Published content reconciliation", () => {
       writer
     );
     const document = writer.upsert.mock.calls[0]?.[0].find(
-      (entry) => entry.objectID === contentObjectID(9, "en-US")
+      (entry) => entry.objectID === contentObjectID(9, defaultLocale)
     );
     expect(document?.contentCard.path).toBe("/articles/renamed");
   });

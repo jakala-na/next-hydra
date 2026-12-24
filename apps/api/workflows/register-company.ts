@@ -13,18 +13,19 @@ import {
   RegistrationId,
   RegistrationReviewWorkflowDecision,
   rejectRegistration,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import {
   AcceptedAuthIdentity,
   AuthUserId,
   Email,
   InvitationId,
   PersonName,
-} from "@repo/registration/domain/identity";
-import { toRegistrationDetailResponse } from "@repo/registration/http/registration-api";
-import type { RegistrationDetailResponse } from "@repo/registration/http/registration-api";
-import { registrationReviewerActorFromWorkflow } from "@repo/registration/programs/registration-review";
+} from "@repo/company-registration/domain/identity";
+import { toRegistrationDetailResponse } from "@repo/company-registration/http/registration-api";
+import type { RegistrationDetailResponse } from "@repo/company-registration/http/registration-api";
+import { registrationReviewerActorFromWorkflow } from "@repo/company-registration/programs/registration-review";
 import { Effect, Redacted, Schema } from "effect";
+import type { Layer } from "effect";
 import { defineHook, sleep } from "workflow";
 
 import { registrationLayer } from "@/lib/registration/runtime";
@@ -60,7 +61,7 @@ const invitationSchema = Schema.toStandardSchemaV1(RegistrationInvitationEvent);
 const registrationApprovalHook = defineHook({ schema: approvalSchema });
 const registrationInvitationHook = defineHook({ schema: invitationSchema });
 
-const approvalToken = (registrationId: string) =>
+export const registrationApprovalToken = (registrationId: string) =>
   `registration-approval:${registrationId}`;
 const invitationToken = (invitationId: string) =>
   `registration-invitation:${invitationId}`;
@@ -85,7 +86,9 @@ const validateHookPayload = async <Output>(
 };
 
 const createRegistrationApprovalHook = (registrationId: string) =>
-  registrationApprovalHook.create({ token: approvalToken(registrationId) });
+  registrationApprovalHook.create({
+    token: registrationApprovalToken(registrationId),
+  });
 
 export const resumeRegistrationApprovalHook = async (
   registrationId: string,
@@ -95,7 +98,10 @@ export const resumeRegistrationApprovalHook = async (
     "approval",
     approvalSchema["~standard"].validate(payload)
   );
-  await registrationApprovalHook.resume(approvalToken(registrationId), payload);
+  await registrationApprovalHook.resume(
+    registrationApprovalToken(registrationId),
+    payload
+  );
 };
 
 const createRegistrationInvitationHook = (invitationId: string) =>
@@ -118,15 +124,15 @@ export const resumeRegistrationInvitationHook = async (
 const toPlainRegistrationDetailResponse = (
   registration: RegistrationDetailResponse
 ) => ({
-  registrationId: String(registration.registrationId),
-  status: registration.status,
+  address: { ...registration.address },
   companyName: registration.companyName,
   companyPhone: registration.companyPhone,
-  vatId: registration.vatId,
   contactFirstName: registration.contactFirstName,
   contactLastName: registration.contactLastName,
   email: registration.email,
-  address: { ...registration.address },
+  registrationId: String(registration.registrationId),
+  status: registration.status,
+  vatId: registration.vatId,
   ...(registration.invitationId
     ? { invitationId: String(registration.invitationId) }
     : {}),
@@ -167,8 +173,8 @@ const toAcceptedAuthIdentity = (
     ),
   });
 
-const runWorkflowStep = async <A, R>(
-  effect: Effect.Effect<A, unknown, R>,
+const runWorkflowStep = async <A, E>(
+  effect: Effect.Effect<A, E, Layer.Success<typeof registrationLayer>>,
   input: RegistrationWorkflowInput,
   step: string,
   annotations: Record<string, string> = {}
@@ -196,7 +202,7 @@ const runWorkflowStep = async <A, R>(
     }),
     Effect.withSpan(`registration.workflow.${step}`),
     Effect.provide(registrationLayer)
-  ) as Effect.Effect<A, unknown>;
+  );
 
   return await Effect.runPromise(runnable);
 };
@@ -209,6 +215,9 @@ async function approveRegistrationStep(
 
   const registration = await runWorkflowStep(
     approveRegistration({
+      ...(decision.purchasingPolicyKey === undefined
+        ? {}
+        : { purchasingPolicyKey: decision.purchasingPolicyKey }),
       actor: registrationReviewerActorFromWorkflow(decision.reviewer),
       registrationId: RegistrationId.make(input.registrationId),
       ...(decision.reason === undefined ? {} : { reason: decision.reason }),
@@ -390,9 +399,12 @@ export async function registerCompanyWorkflow(
 ) {
   "use workflow";
 
-  await notifyAwaitingApprovalStep(input);
-
-  const decision = await createRegistrationApprovalHook(input.registrationId);
+  const [, decision] = await Promise.all([
+    // The SDK records failed notification attempts. Review can proceed after
+    // those retries are exhausted.
+    Promise.allSettled([notifyAwaitingApprovalStep(input)]),
+    createRegistrationApprovalHook(input.registrationId),
+  ]);
 
   if (decision.decision === "approved") {
     const registration = await approveRegistrationStep(input, decision);

@@ -1,0 +1,26 @@
+langcode: en
+status: true
+dependencies:
+  config:
+    - field.storage.node.canvas_slot_additional_content
+    - node.type.article
+  module:
+    - canvas
+    - content_translation
+third_party_settings:
+  content_translation:
+    translation_sync:
+      inputs: inputs
+      tree: "0"
+id: node.article.canvas_slot_additional_content
+field_name: canvas_slot_additional_content
+entity_type: node
+bundle: article
+label: "Additional content"
+description: ""
+required: false
+translatable: true
+default_value: {}
+default_value_callback: ""
+settings: {}
+field_type: component_tree

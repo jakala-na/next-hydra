@@ -8,7 +8,7 @@ import {
 } from "./model";
 import { ContentstackRecipe } from "./recipe";
 
-export const CONTENTSTACK_RECIPE_VERSION = "3";
+export const CONTENTSTACK_RECIPE_VERSION = "4";
 
 const LOCAL_URL_PLACEHOLDER = "__NEXT_HYDRA_LOCAL_URL__";
 const PRODUCTION_URL_PLACEHOLDER = "__NEXT_HYDRA_PRODUCTION_URL__";
@@ -58,6 +58,7 @@ export const contentstackRecipeLayer = Layer.effect(
         localUrl,
         productionUrl,
         targetMasterLocale,
+        locales = [],
       }) {
         const normalizedLocalUrl = yield* normalizeHttpUrl(
           "Local URL",
@@ -100,6 +101,35 @@ export const contentstackRecipeLayer = Layer.effect(
               )
             )
           );
+
+        const entryLocales = new Set([
+          "en-us",
+          normalizedMasterLocale,
+          ...locales.map((locale) => locale.toLowerCase()),
+        ]);
+        const entriesDirectory = path.join(directory, "entries");
+        yield* Effect.gen(function* () {
+          for (const type of yield* fileSystem.readDirectory(
+            entriesDirectory
+          )) {
+            for (const locale of ["en-ca", "fr-ca"]) {
+              if (!entryLocales.has(locale)) {
+                yield* fileSystem.remove(
+                  path.join(entriesDirectory, type, locale),
+                  { force: true, recursive: true }
+                );
+              }
+            }
+          }
+        }).pipe(
+          Effect.mapError((cause) =>
+            recipeError(
+              "render",
+              "Could not select the starter entry locales",
+              cause
+            )
+          )
+        );
 
         const recipesDirectory = path.join(directory, "recipes");
         const hasRecipes = yield* fileSystem
@@ -158,50 +188,57 @@ export const contentstackRecipeLayer = Layer.effect(
               "content_types",
               `${target.contentTypeUid}.json`
             );
-            const entriesPath = path.join(
-              directory,
-              "entries",
-              target.entryContentType,
-              target.entryLocale,
-              "1-entries.json"
-            );
-            const [contentType, entries] = yield* Effect.all([
-              fileSystem.readFileString(contentTypePath),
-              fileSystem.readFileString(entriesPath),
-            ]).pipe(
+            yield* Effect.gen(function* () {
+              const contentType =
+                yield* fileSystem.readFileString(contentTypePath);
+              for (const locale of new Set([
+                target.entryLocale,
+                ...entryLocales,
+              ])) {
+                const entriesPath = path.join(
+                  entriesDirectory,
+                  target.entryContentType,
+                  locale,
+                  "1-entries.json"
+                );
+                if (
+                  locale !== target.entryLocale &&
+                  !(yield* fileSystem.exists(entriesPath))
+                ) {
+                  continue;
+                }
+                const entries = yield* fileSystem.readFileString(entriesPath);
+                const materialized = yield* Effect.try({
+                  catch: (cause) =>
+                    recipeError(
+                      "render",
+                      `Could not apply Contentstack block recipe ${target.id} for ${locale}`,
+                      cause
+                    ),
+                  try: () =>
+                    applyBlockRecipe({
+                      contentType,
+                      entries,
+                      locale,
+                      recipe: recipeSource,
+                    }),
+                });
+                if (locale === target.entryLocale) {
+                  yield* fileSystem.writeFileString(
+                    contentTypePath,
+                    materialized.contentType
+                  );
+                }
+                yield* fileSystem.writeFileString(
+                  entriesPath,
+                  materialized.entries
+                );
+              }
+            }).pipe(
               Effect.mapError((cause) =>
                 recipeError(
                   "render",
-                  `Could not read targets for Contentstack block recipe ${target.id}`,
-                  cause
-                )
-              )
-            );
-            const materialized = yield* Effect.try({
-              catch: (cause) =>
-                recipeError(
-                  "render",
-                  `Could not apply Contentstack block recipe ${target.id}`,
-                  cause
-                ),
-              try: () =>
-                applyBlockRecipe({
-                  contentType,
-                  entries,
-                  recipe: recipeSource,
-                }),
-            });
-            yield* Effect.all([
-              fileSystem.writeFileString(
-                contentTypePath,
-                materialized.contentType
-              ),
-              fileSystem.writeFileString(entriesPath, materialized.entries),
-            ]).pipe(
-              Effect.mapError((cause) =>
-                recipeError(
-                  "render",
-                  `Could not write Contentstack block recipe ${target.id}`,
+                  `Could not materialize Contentstack block recipe ${target.id}`,
                   cause
                 )
               )
@@ -265,30 +302,46 @@ export const contentstackRecipeLayer = Layer.effect(
             )
           );
 
+        const additionalLocales = new Map<string, string>();
+        for (const locale of locales) {
+          const code = locale.toLowerCase();
+          if (code !== normalizedMasterLocale) {
+            additionalLocales.set(code, locale);
+          }
+        }
+        // The native starter content always includes English (US).
         if (normalizedMasterLocale !== "en-us") {
-          const localesDirectory = path.join(directory, "locales");
-          const sourceMasterLocale = yield* fileSystem
-            .readFileString(path.join(localesDirectory, "master-locale.json"))
-            .pipe(
-              Effect.mapError((cause) =>
-                recipeError(
-                  "render",
-                  "Could not read the Contentstack source master locale",
-                  cause
-                )
-              )
-            );
-
+          additionalLocales.set("en-us", "en-US");
+        }
+        if (additionalLocales.size > 0) {
+          const names = new Intl.DisplayNames(["en"], { type: "language" });
+          const records = Object.fromEntries(
+            [...additionalLocales].map(([code, tag]) => {
+              const uid =
+                code === "en-us"
+                  ? "bltnexthydraenusa"
+                  : `bltlocale${code.replaceAll("-", "")}`;
+              return [
+                uid,
+                {
+                  code,
+                  fallback_locale: normalizedMasterLocale,
+                  name: names.of(tag) ?? tag,
+                  uid,
+                },
+              ];
+            })
+          );
           yield* fileSystem
             .writeFileString(
-              path.join(localesDirectory, "locales.json"),
-              sourceMasterLocale
+              path.join(directory, "locales", "locales.json"),
+              `${JSON.stringify(records, null, 2)}\n`
             )
             .pipe(
               Effect.mapError((cause) =>
                 recipeError(
                   "render",
-                  "Could not map the English starter entries to the target stack locale",
+                  "Could not render the configured Contentstack locales",
                   cause
                 )
               )

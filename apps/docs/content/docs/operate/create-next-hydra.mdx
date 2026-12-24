@@ -1,0 +1,171 @@
+---
+title: create-next-hydra
+description: CLI commands and flags for creating a Next Hydra project.
+---
+
+Choose services at the prompts or pass them as flags. To generate a command in the [stack explorer](/#compose), select **Command** → **Copy install command**.
+
+## Preview your choices
+
+Use `--dry-run` to preview the selected integrations and setup steps without writing files.
+
+```bash
+pnpm create next-hydra@latest my-site --dry-run
+```
+
+Remove `--dry-run` when you’re ready to create the project.
+
+## Create a project
+
+```bash
+pnpm create next-hydra@latest [directory]
+```
+
+Use a new or empty directory. The CLI prompts for any required choices you omit.
+
+### Choices
+
+| Option | Values |
+| --- | --- |
+| `--cms` | `contentful`, `contentstack`, `drupal` |
+| `--commerce` | `commercetools`, `shopify` |
+| `--auth` | `clerk`, `workos` |
+| `--search` | `algolia` |
+| `--without` | `commerce`, `auth` or `search`. Equivalent to choosing **None** for that service. |
+| `--recipe` | An answer to a [recipe question](/docs/learn/recipes), as `<question>=<answer>` |
+| `--add-on` | A [built-in add-on](#add-ons) or a [reference to an external item](/docs/cookbook/publish-add-ons) |
+
+You can repeat `--without`, `--recipe` and `--add-on`.
+
+### Recipe choices [#recipe-questions]
+
+Pass each choice as `--recipe <option>=<answer>`.
+
+| Question | Option | Answers |
+| --- | --- | --- |
+| Who will buy from this storefront? | `commerce.purchasing` | `b2c`, `b2b` |
+| How should customers check out? | `commerce.checkout` | `custom`, `hosted` |
+| Which admin app will staff use? | `administration.host` | `admin`, `merchant-center` |
+
+### Execution options [#how-it-runs]
+
+| Option | What it does |
+| --- | --- |
+| `--yes` | Skips prompts. Supply all required choices. |
+| `--dry-run` | Previews your selection and setup guide without creating a project |
+| `--json` | Prints the result of a dry run as JSON |
+| `--json-errors` | Prints errors as JSON |
+| `--no-install` | Resolves the lockfile with pnpm and leaves dependency installation for later |
+| `--commit` | Creates the initial Git commit |
+| `--skip-git` | Does not create a Git repository |
+| `--ref` | Selects a branch, tag or commit in the Next Hydra repository |
+| `--repo-url` | Uses another repository, such as your fork |
+
+### Examples
+
+Choose a CMS at the prompt to create a site without visitor accounts, search or commerce.
+
+```bash
+pnpm create next-hydra@latest my-site \
+  --without commerce --without auth --without search
+```
+
+Create a B2B store with the Admin app. Set `CMS` to `contentful`, `contentstack` or `drupal`. Set `COMMERCE` to `shopify` or `commercetools`. Each platform supports one [B2B checkout option](/docs/learn/recipes#checkout-compatibility), so the CLI selects it automatically.
+
+```bash
+pnpm create next-hydra@latest my-store --yes \
+  --cms "$CMS" --commerce "$COMMERCE" --auth workos --without search \
+  --recipe commerce.purchasing=b2b \
+  --recipe administration.host=admin \
+  --add-on commerce-data
+```
+
+## Add-ons
+
+Repeat `--add-on` for each feature. The [add-on guide](/docs/learn/add-ons) lists provider requirements.
+
+| Name                           | Add-on                               |
+| ------------------------------ | ------------------------------------ |
+| `admin-app`                    | Admin app                            |
+| `commerce-data`                | Demo catalog and data import         |
+| `commerce-shopping-lists`      | Shopping lists                       |
+| `commerce-order-workflow`      | Order workflows                      |
+| `customer-impersonation`       | Customer impersonation               |
+| `commerce-fulfillment-admin`   | Fulfillment screen in Admin          |
+| `commerce-fulfillment-api`     | Fulfillment API                      |
+| `commerce-storefront-api`      | Storefront API                       |
+| `commercetools-catalog-events` | Catalog cache updates                |
+| `commercetools-connect-proxy`  | commercetools Connect event delivery |
+| `storybook`                    | Storybook                            |
+| `email-preview`                | Email preview                        |
+
+B2B includes [company registration endpoints](/docs/learn/add-ons#what-b2b-includes) without either API add-on.
+
+`commerce-storefront-api` gives other clients access to shopping and [checkout](/docs/learn/add-ons#storefront-api). `commerce-fulfillment-api` adds shipment management at `/api/admin/fulfillment`. The Admin fulfillment screen includes that API.
+
+## Other registries
+
+By default, `--cms contentful` selects `next-hydra/cms/contentful`. To use a provider from another publisher, add its shadcn registry to `components.json` in the directory where you run the CLI.
+
+```json
+{
+  "registries": {
+    "@acme": "https://registry.example.org/{name}.json"
+  }
+}
+```
+
+With this configuration, `--cms acme:contentful` requests `cms/contentful.json` from `@acme`. The CLI checks that the provider declares the ID `acme/cms/contentful`. The same syntax works for nested add-ons, such as `--add-on acme:commerce/reports`.
+
+## Catalog [#see-what-is-available]
+
+`catalog` lists the providers, recipes and add-ons from the built-in registry and any other registries you configured.
+
+```bash
+pnpm dlx create-next-hydra@latest catalog
+```
+
+The default JSON output includes `selectionName` for provider and add-on flags. Check `unavailableRegistries` for any registry the CLI couldn’t read.
+
+| Option | What it does |
+| --- | --- |
+| `--no-json` | Prints the catalog as plain text |
+| `--details` | Includes requirements, conflicts and compatible implementations |
+| `--graph` | Includes details and the complete internal dependency graph |
+
+Pass a partial selection to see what shopping lists require on your platform. Use the same `CMS` and `COMMERCE` variables as in the [examples](#examples).
+
+```bash
+pnpm dlx create-next-hydra@latest catalog --details \
+  --cms "$CMS" --auth clerk --commerce "$COMMERCE" \
+  --add-on commerce-shopping-lists
+```
+
+Shopify projects use PostgreSQL for shopping lists. commercetools has a native Shopping Lists API. In either case the purchasing model determines who can access a list.
+
+| Field | What to look for |
+| --- | --- |
+| `catalog.capabilities` | The flags and recipes that satisfy each requirement. The CLI omits internal features it always supplies. |
+| `context.capabilities` | Which requirements are satisfied, missing or in conflict. |
+| `context.addOns` | How an add-on changes the selection. Its `pendingGroups` list shows which choices it still needs. |
+| `context.automaticChoices` | Choices the CLI made for you, such as hosted checkout on Shopify. |
+| `context.validation` | Decisions still to make. Automatic selection stops at the first unanswered question. |
+
+## Read the setup guide again
+
+```bash
+pnpm dlx create-next-hydra@latest setup <directory>
+```
+
+To read the [setup guide](/docs/operate/setup-guide) in a script, add `--json`.
+
+## Scripted project creation [#use-it-with-an-agent]
+
+Scripts and coding agents can validate a configuration before creating files.
+
+1. Run `catalog` to list available options.
+2. Run the creation command with `--yes --dry-run --json` to validate the selection. Resolve missing or incompatible choices.
+3. Remove `--dry-run --json` and rerun the command to create the project.
+4. Follow the instructions in `setup-steps.json`.
+
+[`/llms.txt`](/llms.txt) links to the Markdown version of each documentation page.

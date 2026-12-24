@@ -1,4 +1,4 @@
-import { CliError, CliOutput } from "effect/unstable/cli";
+import { CliError, CliOutput } from "effect/cli";
 import { describe, expect, it } from "vitest";
 
 import {

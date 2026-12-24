@@ -1,8 +1,7 @@
 /* oxlint-disable no-await-in-loop -- Seed writes and translations apply in a stable order. */
 import path from "node:path";
 
-import type { Locale } from "@repo/i18n";
-import { locales } from "@repo/i18n/config";
+import { defaultLocale, locales, messageLocale } from "@repo/i18n/config";
 
 import { getCms } from "../client";
 import type { Page } from "../payload-types";
@@ -71,18 +70,22 @@ async function media(filename: string, alt: string) {
 }
 async function page(
   data: SeedPage,
-  translations: Partial<Record<Locale, Partial<SeedPage>>> = {}
+  translations: ReadonlyMap<string, Partial<SeedPage>> = new Map()
 ) {
   const document = await cms.create({
     collection: "pages",
     data: { ...data, _status: "published" },
-    locale: "en-US",
+    locale: defaultLocale,
     overrideAccess: true,
   });
-  for (const locale of locales.filter((value) => value !== "en-US")) {
+  for (const locale of locales.filter((value) => value !== defaultLocale)) {
     await cms.update({
       collection: "pages",
-      data: { ...data, ...translations[locale], _status: "published" },
+      data: {
+        ...data,
+        ...translations.get(messageLocale(locale)),
+        _status: "published",
+      },
       id: document.id,
       locale,
       overrideAccess: true,
@@ -126,7 +129,9 @@ try {
         publishedAt: article.publishedAt,
         slug: article.slug,
       },
-      french ? { "fr-FR": { ...french, body: lexicalBody(french.body) } } : {}
+      french
+        ? new Map([["fr-FR", { ...french, body: lexicalBody(french.body) }]])
+        : new Map()
     );
     guides.push(guide);
   }
@@ -139,7 +144,7 @@ try {
       {
         blockType: "hero",
         description: demo
-          ? "Next Hydra combines a swappable CMS, commerce provider, and production-ready Next.js application behind stable package contracts."
+          ? "Content, equipment and expertise for the work ahead."
           : "Connect content and commerce while keeping every provider replaceable.",
         image: heroImage,
         links: [
@@ -172,7 +177,7 @@ try {
       articles: guides.map((guide) => guide.id),
       blockType: "featuredArticles",
       description: demo
-        ? "Field-ready guidance from the Next Hydra editorial team."
+        ? "Field-ready guidance from our editorial team."
         : "Practical guidance for selecting, operating, and maintaining heavy equipment.",
       title: "Latest equipment guides",
     },
@@ -215,9 +220,9 @@ try {
     announcement: demo
       ? {
           enabled: true,
-          linkLabel: "Explore Next Hydra",
-          linkUrl: "https://next-hydra.dev",
-          message: "This is a Next Hydra template demo.",
+          linkLabel: "Explore resources",
+          linkUrl: "/resources",
+          message: "This is a template demonstration.",
         }
       : {
           enabled: true,
@@ -225,6 +230,12 @@ try {
           linkUrl: "/resources",
           message: "Equipment guidance for your next project",
         },
+    brandName: "Equipment & expertise",
+    footerDescription: "Practical guidance for the work ahead.",
+    footerItems: [
+      { href: "/resources", title: "Resources" },
+      { href: "/articles", title: "Articles" },
+    ],
     name: "site",
     navigation: [
       { href: "/", title: "Home" },
@@ -240,13 +251,21 @@ try {
       ...(commerceEnabled ? [{ href: "/equipment", title: "Equipment" }] : []),
     ],
   };
-  await cms.create({
+  const settings = await cms.create({
     collection: "site-settings",
     data: site,
-    locale: "en-US",
+    locale: defaultLocale,
     overrideAccess: true,
-    publishAllLocales: true,
   });
+  for (const locale of locales.filter((value) => value !== defaultLocale)) {
+    await cms.update({
+      collection: "site-settings",
+      data: site,
+      id: settings.id,
+      locale,
+      overrideAccess: true,
+    });
+  }
   console.log(
     demo
       ? "Demo starter articles, images and site announcement created."

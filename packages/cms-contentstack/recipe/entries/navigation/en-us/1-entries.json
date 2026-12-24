@@ -1,5 +1,14 @@
 {
   "bltnexthydranav001": {
+    "brand_name": "TitanMach",
+    "footer_description": "Explore equipment, practical guides and support for your next project.",
+    "footer_links": [
+      {
+        "children": [],
+        "external_url": "/",
+        "label": "Home"
+      }
+    ],
     "locale": "en-us",
     "main_navigation": {
       "items": [

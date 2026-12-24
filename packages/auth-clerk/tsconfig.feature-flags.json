@@ -8,5 +8,5 @@
     }
   },
   "include": ["../../packages/feature-flags/**/*.ts"],
-  "exclude": ["../../packages/feature-flags/node_modules"]
+  "exclude": ["../../packages/feature-flags/node_modules", "**/*.template.*"]
 }

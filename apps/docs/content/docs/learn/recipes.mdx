@@ -1,0 +1,64 @@
+---
+title: Recipes and choices
+description: How your choices determine which features the CLI installs.
+---
+
+A **recipe** lists the files, dependencies and settings the CLI needs to install a feature. The Algolia recipe adds search to the desktop and mobile headers, creates a results page and installs a command to set up the index.
+
+Some recipes depend on more than one service. For example, choosing a commerce platform adds a product collection block to your CMS.
+
+## Storefront choices
+
+A storefront uses one [purchasing model](/docs/learn/customers). In **B2C**, customers buy for themselves. In **B2B**, buyers place orders for a company. B2B includes a company registration form, an approval API and a staff interface for reviewing requests.
+
+The CLI asks you to choose whenever more than one option works with your selection. It fills in the rest automatically.
+
+| Choice | Options | Applies to |
+| --- | --- | --- |
+| Purchasing model | B2C or B2B | All stores |
+| Checkout | Custom or hosted | All stores |
+| Staff interface | Admin app or commercetools Merchant Center | B2B or customer impersonation |
+
+## Checkout compatibility
+
+**Custom checkout** runs in the storefront and uses Stripe for card payments. **Hosted checkout** uses the commerce platform’s checkout page or form.
+
+| Purchasing model | Shopify         | commercetools             |
+| ---------------- | --------------- | ------------------------- |
+| B2C              | Hosted checkout | Custom or hosted checkout |
+| B2B              | Hosted checkout | Custom checkout           |
+
+## Interactive setup
+
+After you choose a commerce platform, the CLI asks who will use the store.
+
+<Terminal>
+
+```text
+? Who will buy from this storefront? ›
+❯ B2C (consumers)
+  B2B (company buyers)
+```
+
+</Terminal>
+
+For B2C, commercetools offers both checkout options. Shopify always hosts checkout, so the CLI selects it automatically.
+
+## Scripted setup
+
+Use one `--recipe` flag per choice and `--yes` to skip the prompts. The CLI checks the combination before writing any files.
+
+For a B2C store, both platforms support hosted checkout. Set `CMS` to `contentful`, `contentstack` or `drupal`, and `COMMERCE` to `shopify` or `commercetools`.
+
+```bash
+pnpm create next-hydra@latest my-store --yes \
+  --cms "$CMS" --commerce "$COMMERCE" --auth clerk --without search \
+  --recipe commerce.purchasing=b2c \
+  --recipe commerce.checkout=hosted
+```
+
+The [CLI reference](/docs/operate/create-next-hydra) lists the available recipe keys and values.
+
+## Next
+
+[Add-ons](/docs/learn/add-ons) covers optional features such as shopping lists and Storybook.

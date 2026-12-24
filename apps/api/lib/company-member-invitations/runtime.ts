@@ -1,14 +1,14 @@
+import { identityRoleAssignmentsLayer } from "@repo/auth/identity-roles";
 import { companyMemberIdentityProjectionLayer } from "@repo/auth/invitations";
 import { commerceAccountsLayer } from "@repo/commerce-provider/commerce-accounts";
 import {
-  DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER,
-  versionedKeyValueStoreLayer,
-} from "@repo/commerce-provider/versioned-store";
+  companyInvitationsLayer,
+  withCompanyMemberIdentityProjection,
+} from "@repo/commerce-provider/registration";
 import {
   acceptCompanyMemberInvitation,
   dispatchInvitationLifecycleEvent,
-  CompanyMemberInvitationRecords,
-} from "@repo/registration";
+} from "@repo/company-registration";
 import type {
   AuthUserId,
   CompanyMemberInvitationId,
@@ -16,8 +16,8 @@ import type {
   InvitationId,
   InvitationLifecycleEventType,
   PersonName,
-} from "@repo/registration";
-import { Config, Effect, Layer, ManagedRuntime } from "effect";
+} from "@repo/company-registration";
+import { Layer, ManagedRuntime } from "effect";
 
 import { registrationInvitationLayer } from "@/lib/registration/workflow-runtime";
 
@@ -28,24 +28,14 @@ export interface AcceptedCompanyMemberIdentityInput {
   readonly lastName?: PersonName;
 }
 
-const recordsLayer = Layer.unwrap(
-  Config.String("COMPANY_MEMBER_INVITATION_CONTAINER").pipe(
-    Config.orElse(() =>
-      Config.succeed(DEFAULT_COMPANY_MEMBER_INVITATION_CONTAINER)
-    ),
-    Effect.map((container) =>
-      CompanyMemberInvitationRecords.layerStorage.pipe(
-        Layer.provide(versionedKeyValueStoreLayer({ container }))
-      )
-    )
-  )
-);
-
 const companyMemberInvitationRuntime = ManagedRuntime.make(
   Layer.mergeAll(
-    recordsLayer,
+    companyInvitationsLayer,
     commerceAccountsLayer,
-    companyMemberIdentityProjectionLayer,
+    withCompanyMemberIdentityProjection(
+      companyMemberIdentityProjectionLayer,
+      identityRoleAssignmentsLayer
+    ),
     registrationInvitationLayer
   )
 );

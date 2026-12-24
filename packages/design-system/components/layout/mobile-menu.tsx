@@ -9,6 +9,7 @@ import {
 import { Button } from "@repo/design-system/components/ui/button";
 import {
   Sheet,
+  SheetClose,
   SheetContent,
   SheetHeader,
   SheetTitle,
@@ -16,15 +17,19 @@ import {
 } from "@repo/design-system/components/ui/sheet";
 import { Menu } from "lucide-react";
 import { DynamicIcon } from "lucide-react/dynamic";
-import type { Route } from "next";
-import Link from "next/link";
+import type { ComponentProps } from "react";
 
+import { MenuLink } from "./menu-link";
+import { isNavigationIcon } from "./navigation";
 import type { NavigationItem } from "./navigation";
 
-const navigationHref = (href: string): Route =>
-  // SAFETY: NavigationItem hrefs come from the CMS navigation adapter and are
-  // application destinations accepted by the catch-all route.
-  href as Route;
+function MobileMenuLink(props: ComponentProps<typeof MenuLink>) {
+  return (
+    <SheetClose asChild>
+      <MenuLink {...props} />
+    </SheetClose>
+  );
+}
 
 type MobileMenuProps = {
   navigationItems: NavigationItem[];
@@ -76,23 +81,23 @@ export function MobileMenu({ navigationItems, Search }: MobileMenuProps) {
                       <AccordionContent className="mt-2">
                         <div className="flex flex-col gap-1">
                           {item.href ? (
-                            <Link
-                              href={navigationHref(item.href)}
+                            <MobileMenuLink
+                              href={item.href}
                               className="group flex gap-3 rounded-md border-transparent border-l-2 p-3 font-medium text-sm transition-colors hover:border-primary hover:bg-neutral-100"
                             >
                               <span className="text-primary">
                                 View all {item.title}
                               </span>
-                            </Link>
+                            </MobileMenuLink>
                           ) : null}
                           {item.children?.map((child, childIndex) => (
-                            <Link
+                            <MobileMenuLink
                               // eslint-disable-next-line react/no-array-index-key
                               key={`child-${childIndex.toString()}`}
-                              href={navigationHref(child.href)}
+                              href={child.href}
                               className="group flex gap-3 rounded-md border-transparent border-l-2 p-3 transition-colors hover:border-primary hover:bg-neutral-100"
                             >
-                              {child.icon ? (
+                              {isNavigationIcon(child.icon) ? (
                                 <div className="text-foreground transition-colors group-hover:text-primary">
                                   <DynamicIcon
                                     name={child.icon}
@@ -110,7 +115,7 @@ export function MobileMenu({ navigationItems, Search }: MobileMenuProps) {
                                   </p>
                                 ) : null}
                               </div>
-                            </Link>
+                            </MobileMenuLink>
                           ))}
                         </div>
                       </AccordionContent>
@@ -121,14 +126,14 @@ export function MobileMenu({ navigationItems, Search }: MobileMenuProps) {
 
               if (item.href) {
                 return (
-                  <Link
+                  <MobileMenuLink
                     // eslint-disable-next-line react/no-array-index-key
                     key={`link-${index.toString()}`}
-                    href={navigationHref(item.href)}
+                    href={item.href}
                     className="py-2 font-medium text-lg transition-colors hover:text-primary"
                   >
                     {item.title}
-                  </Link>
+                  </MobileMenuLink>
                 );
               }
 

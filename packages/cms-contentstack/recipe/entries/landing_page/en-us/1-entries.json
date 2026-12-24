@@ -10,21 +10,24 @@
             }
           ],
           "description": {
+            "attrs": {},
             "children": [
               {
+                "attrs": {},
                 "children": [
                   {
-                    "text": "Explore durable equipment for construction, agriculture, and material handling.",
-                    "type": "text"
+                    "text": "Explore durable equipment for construction, agriculture, and material handling."
                   }
                 ],
-                "type": "p"
+                "type": "p",
+                "uid": "c90ee225fe724768"
               }
             ],
-            "type": "doc"
+            "type": "doc",
+            "uid": "0979e91a3bb148bb"
           },
           "image_alt": "",
-          "tagline": "Next Hydra B2B starter",
+          "tagline": "B2B equipment catalog",
           "title": "Heavy machinery for every job"
         }
       }

@@ -1,5 +1,7 @@
 # Add a WorkOS-backed Invitations layer
 
+Status: superseded
+
 ## Parent
 
 `.scratch/registration/PRD.md`

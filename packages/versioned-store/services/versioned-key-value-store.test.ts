@@ -1,4 +1,5 @@
 import {
+  DateTime,
   Effect,
   Exit,
   Formatter,
@@ -34,13 +35,13 @@ class ExampleRecord extends Schema.Class<ExampleRecord>("ExampleRecord")({
 
 const key = VersionedStoreKey.make("example-1");
 const example = new ExampleRecord({
-  createdAt: new Date(0),
+  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(0)),
   email: Redacted.make("ada@example.com", { label: "email" }),
   id: key,
 });
 
 const updatedExample = new ExampleRecord({
-  createdAt: new Date(1),
+  createdAt: DateTime.toDateUtc(DateTime.makeUnsafe(1)),
   email: Redacted.make("grace@example.com", { label: "email" }),
   id: key,
 });
@@ -81,11 +82,9 @@ describe("VersionedKeyValueStore.layerMemory", () => {
         yield* store.insert(key, ExampleRecord, example);
         const stored = yield* store.get(key, ExampleRecord);
 
-        expect(Option.isSome(stored)).toBeTruthy();
-        if (Option.isSome(stored)) {
-          expect(stored.value.value.id).toBe(example.id);
-          expect(stored.value.value.createdAt).toBeInstanceOf(Date);
-        }
+        const record = Option.getOrThrow(stored).value;
+        expect(record.id).toBe(example.id);
+        expect(record.createdAt).toBeInstanceOf(Date);
       }).pipe(Effect.provide(VersionedKeyValueStore.layerMemory))
     );
   });
@@ -100,10 +99,9 @@ describe("VersionedKeyValueStore.layerMemory", () => {
           .insert(key, ExampleRecord, example)
           .pipe(Effect.exit);
 
-        expect(Exit.isFailure(exit)).toBeTruthy();
-        if (Exit.isFailure(exit)) {
-          expect(exit.cause.toString()).toContain(StoreConflict.name);
-        }
+        expect(Option.getOrThrow(Exit.getCause(exit)).toString()).toContain(
+          StoreConflict.name
+        );
       }).pipe(Effect.provide(VersionedKeyValueStore.layerMemory))
     );
   });
@@ -144,10 +142,9 @@ describe("VersionedKeyValueStore.layerMemory", () => {
           .update(key, ExampleRecord, stale, example)
           .pipe(Effect.exit);
 
-        expect(Exit.isFailure(exit)).toBeTruthy();
-        if (Exit.isFailure(exit)) {
-          expect(exit.cause.toString()).toContain(StoreConflict.name);
-        }
+        expect(Option.getOrThrow(Exit.getCause(exit)).toString()).toContain(
+          StoreConflict.name
+        );
       }).pipe(Effect.provide(VersionedKeyValueStore.layerMemory))
     );
   });
@@ -185,10 +182,9 @@ describe("VersionedKeyValueStore.layerMemory", () => {
 
         const exit = yield* store.remove(key, stale).pipe(Effect.exit);
 
-        expect(Exit.isFailure(exit)).toBeTruthy();
-        if (Exit.isFailure(exit)) {
-          expect(exit.cause.toString()).toContain(StoreConflict.name);
-        }
+        expect(Option.getOrThrow(Exit.getCause(exit)).toString()).toContain(
+          StoreConflict.name
+        );
       }).pipe(Effect.provide(VersionedKeyValueStore.layerMemory))
     );
   });

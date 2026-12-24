@@ -2,26 +2,19 @@
 
 import { Button } from "@repo/design-system/components/ui/button";
 import { ShoppingCart } from "lucide-react";
+import type { ReactNode } from "react";
 
-import { CartFlyout } from "../commerce/blocks/cart-flyout";
-import type { CartFlyoutLinks } from "../commerce/blocks/cart-flyout";
-import { useCartData, useCartState } from "../commerce/providers/cart-context";
+export interface CartButtonProps {
+  readonly totalItems: number;
+  readonly onOpen: () => void;
+  readonly flyout?: ReactNode;
+}
 
-/**
- * CartButtonClient - renders cart icon with item count.
- * This component MUST be wrapped in Suspense because it uses useCartData()
- * which calls use() to resolve the cart promise.
- */
-export function CartButtonClient(links: CartFlyoutLinks) {
-  // This causes suspension until cart promise resolves
-  const cartData = useCartData();
-  const { isOpen, openCart } = useCartState();
-
-  // Calculate total items from resolved cart
-  const totalItems =
-    cartData?.cart?.lineItems?.reduce((sum, item) => sum + item.quantity, 0) ??
-    0;
-
+export function CartButtonClient({
+  totalItems,
+  onOpen,
+  flyout,
+}: CartButtonProps) {
   return (
     <div className="relative">
       <Button
@@ -30,9 +23,7 @@ export function CartButtonClient(links: CartFlyoutLinks) {
         aria-label="Open cart"
         className="relative"
         data-cart-trigger=""
-        onClick={() => {
-          openCart();
-        }}
+        onClick={onOpen}
       >
         <ShoppingCart className="h-5 w-5" />
         {totalItems > 0 && (
@@ -41,7 +32,7 @@ export function CartButtonClient(links: CartFlyoutLinks) {
           </span>
         )}
       </Button>
-      {isOpen && <CartFlyout {...links} />}
+      {flyout}
     </div>
   );
 }

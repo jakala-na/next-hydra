@@ -1,6 +1,16 @@
 import { Effect, Layer, Option, Queue, Terminal } from "effect";
 import type { Cause } from "effect";
 
+const terminalSize = (columns: number, rows: number) =>
+  Effect.gen(function* () {
+    const sizes = yield* Effect.acquireRelease(
+      Queue.make<Terminal.Size, Cause.Done>(),
+      Queue.shutdown
+    );
+    yield* Queue.offer(sizes, { columns, rows });
+    return Queue.asDequeue(sizes);
+  });
+
 export const terminalInput = (
   answer: "yes" | "no" | "cancel",
   onPrompt = Effect.void
@@ -33,6 +43,45 @@ export const terminalInput = (
         }),
         readLine: Effect.die("Unexpected line input"),
         rows: Effect.succeed(24),
+        size: terminalSize(80, 24),
       });
     })
   );
+
+export const keyboard = (
+  answers: readonly (readonly string[])[],
+  frames?: string[]
+) => {
+  const remaining = [...answers];
+  return Layer.succeed(
+    Terminal.Terminal,
+    Terminal.make({
+      columns: Effect.succeed(100),
+      display: (text) =>
+        Effect.sync(() => {
+          frames?.push(text);
+        }),
+      readInput: Effect.gen(function* () {
+        const queue = yield* Effect.acquireRelease(
+          Queue.unbounded<Terminal.UserInput>(),
+          Queue.shutdown
+        );
+        const answer = remaining.shift();
+        if (answer === undefined) {
+          return yield* Effect.die("Unexpected extra prompt");
+        }
+        yield* Queue.offerAll(
+          queue,
+          answer.map((name) => ({
+            input: Option.none(),
+            key: { name, ctrl: false, meta: false, shift: false },
+          }))
+        );
+        return Queue.asDequeue(queue);
+      }),
+      readLine: Effect.die("Prompts must use keyboard input"),
+      rows: Effect.succeed(30),
+      size: terminalSize(100, 30),
+    })
+  );
+};

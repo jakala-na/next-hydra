@@ -17,9 +17,7 @@ interface CommercetoolsBusinessUnitResource extends CommercetoolsVersionedResour
 }
 
 export interface CommercetoolsJanitorApi {
-  readonly deleteCompanyMemberInvitationRecords: (
-    businessUnitId: string
-  ) => Promise<void>;
+  readonly deleteInvitations: (businessUnitId: string) => Promise<void>;
   readonly deleteBusinessUnit: (
     businessUnit: CommercetoolsVersionedResource
   ) => Promise<void>;
@@ -111,7 +109,7 @@ const deleteCartsForBusinessUnit = async (
   }
 };
 
-const deleteCompanyMemberInvitationRecords = async (
+const deleteInvitations = async (
   apiRoot: ByProjectKeyRequestBuilder,
   container: string,
   businessUnitId: string
@@ -178,7 +176,7 @@ export const makeCommercetoolsJanitor = (api: CommercetoolsJanitorApi) => {
 
   return {
     deleteCommerceAccount: async (account: CommercetoolsAccountReference) => {
-      await api.deleteCompanyMemberInvitationRecords(account.businessUnitId);
+      await api.deleteInvitations(account.businessUnitId);
       const businessUnit = await api.getBusinessUnit(account.businessUnitId);
       pendingCustomerIds.add(account.customerId);
       for (const associate of businessUnit?.associates ?? []) {
@@ -298,13 +296,6 @@ export const makeCommercetoolsJanitorFromApiRoot = (
     deleteCartsForBusinessUnit: async (businessUnitKey) => {
       await deleteCartsForBusinessUnit(apiRoot, businessUnitKey);
     },
-    deleteCompanyMemberInvitationRecords: async (businessUnitId) => {
-      await deleteCompanyMemberInvitationRecords(
-        apiRoot,
-        companyMemberInvitationContainer,
-        businessUnitId
-      );
-    },
     deleteCustomer: async (customer) => {
       try {
         await apiRoot
@@ -317,6 +308,13 @@ export const makeCommercetoolsJanitorFromApiRoot = (
           throw error;
         }
       }
+    },
+    deleteInvitations: async (businessUnitId) => {
+      await deleteInvitations(
+        apiRoot,
+        companyMemberInvitationContainer,
+        businessUnitId
+      );
     },
     getBusinessUnit: async (businessUnitId) => {
       try {

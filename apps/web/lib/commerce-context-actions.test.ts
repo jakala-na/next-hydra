@@ -1,14 +1,14 @@
+import type { NextCookieStore } from "@repo/actions/next-request";
+import { NextRequestApi } from "@repo/actions/next-request";
 import { NextServer } from "@repo/actions/next-server";
 import {
   BUSINESS_UNIT_COOKIE_NAME,
   BUSINESS_UNIT_COOKIE_OPTIONS,
-} from "@repo/commerce/commerce-context/business-unit-cookie";
+} from "@repo/commerce-b2b/commerce-context/business-unit-cookie";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { selectBusinessUnitProgram } from "./commerce-context-procedures";
-import type { NextCookieStore } from "./next-request-api";
-import { NextRequestApi } from "./next-request-api";
 
 const makeTestLayer = (options: {
   readonly onRefresh: () => void;

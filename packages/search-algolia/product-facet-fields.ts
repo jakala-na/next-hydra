@@ -1,4 +1,6 @@
-import type { FieldPath } from "@repo/commerce/product";
+import type { FieldPath } from "@repo/commerce-core/product";
+import type { ProductModel } from "@repo/commerce-core/product/product-model";
+import { productAttributeFacets } from "@repo/search/product-attribute-discovery";
 import type { ProductFacetFieldMapping } from "@repo/search/product-contract";
 
 import { algoliaProductFieldPath } from "./connector/commercetools/generated-product";
@@ -22,12 +24,24 @@ export const defineAlgoliaProductFacetFields =
 
 export const algoliaProductFacetFields = (
   locale: AlgoliaConnectorLocale,
-  currency: AlgoliaConnectorCurrency
+  currency: AlgoliaConnectorCurrency,
+  model?: ProductModel
 ): AlgoliaProductFacetFields =>
   defineAlgoliaProductFacetFields<AlgoliaProductRecord>()({
     availability: algoliaProductFieldPath("availability"),
     category: algoliaProductFieldPath(`category.${locale}`),
     price: algoliaProductFieldPath(`price.${currency}`),
+    ...Object.fromEntries(
+      productAttributeFacets(model).map(
+        ({ attribute, id }) =>
+          [
+            id,
+            algoliaProductFieldPath(
+              `attributeFacets.${locale}.${attribute.key}`
+            ),
+          ] as const
+      )
+    ),
   });
 
 export { algoliaProductFieldPath } from "./connector/commercetools/generated-product";

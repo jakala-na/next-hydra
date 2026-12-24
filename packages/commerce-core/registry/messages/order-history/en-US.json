@@ -1,0 +1,49 @@
+{
+  "web": {
+    "orderHistory": {
+      "description": "Your purchases and delivery updates.",
+      "detailDescription": "Purchased items, totals, delivery and tracking.",
+      "account": "Account",
+      "date": "Date",
+      "allStores": "All Stores",
+      "apply": "Apply",
+      "unattributed": "Unattributed",
+      "payment": "Payment",
+      "fulfillment": "Fulfillment",
+      "cancellation": "Cancellation",
+      "empty": "No orders yet",
+      "emptyPage": "No matching orders found yet. Continue searching.",
+      "nextPage": "Next page",
+      "firstPage": "Latest orders",
+      "back": "Back to orders",
+      "discounts": "Discounts",
+      "shipments": "Shipments",
+      "orderNumberFilter": "Order number",
+      "purchaseOrderFilter": "Purchase order number",
+      "dateFrom": "From date",
+      "dateTo": "To date",
+      "anyStatus": "Any status",
+      "clearFilters": "Clear filters",
+      "continueSearch": "Continue searching",
+      "emptyDescription": "Your orders will appear here after your first purchase.",
+      "noMatches": "No matching orders",
+      "noMatchesDescription": "Try another order number or adjust your filters.",
+      "continueShopping": "Continue shopping",
+      "search": "Search",
+      "searchPlaceholder": "Enter order number",
+      "filters": "Filters",
+      "statusLabel": "Status",
+      "viewOrder": "View order",
+      "pagination": "Order pages",
+      "retry": "Try again",
+      "historyLimit": "Showing orders from the last {days, number} days. Older orders are not available here.",
+      "emptyRecent": "No recent orders",
+      "emptyRecentDescription": "You have no orders in the available history."
+    },
+    "customerArea": {
+      "navigation": {
+        "orders": "Orders"
+      }
+    }
+  }
+}

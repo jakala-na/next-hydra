@@ -31,9 +31,11 @@ async function setIframeCompatibleDraftCookie(): Promise<void> {
 export async function enableDrupalPreview(
   context: DrupalPreviewContext
 ): Promise<void> {
-  (await draftMode()).enable();
+  const draft = await draftMode();
+  draft.enable();
   await setIframeCompatibleDraftCookie();
-  (await cookies()).set({
+  const cookieStore = await cookies();
+  cookieStore.set({
     ...DRUPAL_PREVIEW_COOKIE_OPTIONS,
     name: DRUPAL_PREVIEW_COOKIE,
     value: encodeDrupalPreviewContext(context),
@@ -43,12 +45,15 @@ export async function enableDrupalPreview(
 export async function getDrupalPreviewContext(): Promise<
   DrupalPreviewContext | undefined
 > {
-  const value = (await cookies()).get(DRUPAL_PREVIEW_COOKIE)?.value;
-  return decodeDrupalPreviewContext(value);
+  const cookieStore = await cookies();
+  return decodeDrupalPreviewContext(
+    cookieStore.get(DRUPAL_PREVIEW_COOKIE)?.value
+  );
 }
 
 export async function disableDrupalPreview(): Promise<void> {
-  (await draftMode()).disable();
+  const draft = await draftMode();
+  draft.disable();
   const cookieStore = await cookies();
   const expiredCookie = {
     expires: new Date(0),

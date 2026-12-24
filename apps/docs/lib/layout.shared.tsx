@@ -7,7 +7,7 @@ export function baseOptions(): BaseLayoutProps {
       { external: true, text: "Demo", url: "https://demo.next-hydra.dev" },
     ],
     nav: {
-      title: "next-hydra",
+      title: "Next Hydra",
       transparentMode: "top",
     },
   };

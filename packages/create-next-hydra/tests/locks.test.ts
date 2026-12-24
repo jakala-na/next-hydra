@@ -1,8 +1,8 @@
 import { expect, it } from "@effect/vitest";
 import { Effect, FileSystem, Layer, PlatformError, Stdio } from "effect";
+import { Command } from "effect/cli";
+import { ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { ChildProcessSpawner } from "effect/unstable/process";
 import { describe } from "vitest";
 
 import { command } from "../src/commands.ts";
@@ -170,10 +170,10 @@ it.effect(
         const fs = yield* FileSystem.FileSystem;
         yield* (yield* named).sync({ install: "skip" }).pipe(Effect.exit);
         const template = yield* fs.readFileString(
-          "/source/layout.tsx.template"
+          "/source/layout.template.tsx"
         );
         yield* fs.writeFileString(
-          "/source/layout.tsx.template",
+          "/source/layout.template.tsx",
           template.replace("Hello", "Recovered")
         );
         const report = yield* Effect.gen(function* () {

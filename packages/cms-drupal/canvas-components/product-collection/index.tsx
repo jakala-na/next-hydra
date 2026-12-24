@@ -1,4 +1,4 @@
-import { ProductCollectionGrid } from "@repo/commerce/product/product-collection";
+import { ProductCollectionGrid } from "@repo/commerce-core/product/product-collection";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import {
   ProductCatalogSkeleton,

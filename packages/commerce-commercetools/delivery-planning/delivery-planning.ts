@@ -6,18 +6,18 @@ import type {
   ShippingRate,
   ShippingRatePriceTier,
 } from "@commercetools/platform-sdk";
-import type { CartSnapshot } from "@repo/commerce/domain/cart-snapshot";
+import type { CartSnapshot } from "@repo/commerce-core/domain/cart-snapshot";
 import type {
   DeliveryPlan,
   ShippingOption,
-} from "@repo/commerce/domain/delivery-plan";
-import { CurrencyCode } from "@repo/commerce/domain/money";
+} from "@repo/commerce-core/domain/delivery-plan";
+import { CurrencyCode } from "@repo/commerce-core/domain/money";
 import {
   DeliveryPlanning,
   DeliveryPlanningProviderFailure,
   makeDeliveryPlanning,
-} from "@repo/commerce/services/delivery-planning";
-import type { QuoteDeliveryPlans } from "@repo/commerce/services/delivery-planning";
+} from "@repo/commerce-core/services/delivery-planning";
+import type { QuoteDeliveryPlans } from "@repo/commerce-core/services/delivery-planning";
 import { Effect, Layer } from "effect";
 
 import { CommercetoolsRestClient } from "../client/rest-client";

@@ -1,6 +1,6 @@
-import { AddressBookReference } from "@repo/commerce/domain/address-book";
-import type { CheckoutDeliveryDetails } from "@repo/commerce/domain/checkout";
-import { CountryCode } from "@repo/commerce/domain/checkout";
+import { AddressBookReference } from "@repo/commerce-core/domain/address-book";
+import type { CheckoutDeliveryDetails } from "@repo/commerce-core/domain/checkout";
+import { CountryCode } from "@repo/commerce-core/domain/checkout";
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 

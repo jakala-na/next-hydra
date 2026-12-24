@@ -1,0 +1,87 @@
+---
+title: Index Drupal articles
+description: Index published articles in Algolia and search for them in the site header.
+---
+
+Drupal’s Search API writes article records to Algolia. The Next.js site reads those records for autocomplete and search results. Each needs its own API key.
+
+This setup requires Docker, DDEV and a separate Algolia test application. The import writes sample content to that application.
+
+## 1. Create a project with search
+
+If your project already includes Drupal and Algolia, skip to [step 2](#2-create-the-index-and-keys). The project from [Getting started](/docs/getting-started) omits search, so create a separate project for this guide.
+
+```bash
+pnpm create next-hydra@latest guide --yes \
+  --cms drupal --search algolia --without commerce --without auth
+cd guide
+```
+
+From `guide`, follow [steps 2 and 3 of Getting started](/docs/getting-started#set-up-your-cms) for Drupal, replacing `my-site` with `guide`. The installer configures Drupal’s Search API. Wait until step 5 to start Next.js.
+
+## 2. Create the index and keys
+
+In the project root, create `.env.search-bootstrap.local` with the values for your test application. Use its ingestion region, either `us` or `eu`.
+
+```dotenv title=".env.search-bootstrap.local"
+ALGOLIA_APPLICATION_ID=
+ALGOLIA_ADMIN_API_KEY=
+ALGOLIA_REGION=
+```
+
+The CLI uses the Admin key to create an index and two restricted keys, one for reading and one for writing. Keep the Admin key in the bootstrap file. This command previews the changes for the `guide` index prefix.
+
+```bash
+pnpm --filter cli cli --env-file "$PWD/.env.search-bootstrap.local" \
+  search provision --index-prefix guide --locale en-US --dry-run
+```
+
+Check the application and prefix. To apply the plan, replace `--dry-run` with `--output "$PWD/.env.search.local"`. Use a fresh filename if that file already exists.
+
+## 3. Configure read and write access [#3-connect-the-reader-and-the-writer]
+
+`.env.search.local` contains separate credentials for the Next.js search client and the Drupal indexer.
+
+| Destination | Values to copy |
+| --- | --- |
+| `apps/web/.env.local` | `ALGOLIA_APPLICATION_ID`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_INDEX_PREFIX` |
+| `apps/drupal/.ddev/config.local.yaml` | `ALGOLIA_APPLICATION_ID`, `ALGOLIA_CONTENT_WRITE_API_KEY`, `ALGOLIA_CONTENT_INDEX_NAME` |
+
+In the DDEV file, add the generated values to `web_environment`. Append them to the list if it already exists.
+
+```yaml
+web_environment:
+  - ALGOLIA_APPLICATION_ID=<application-id>
+  - ALGOLIA_CONTENT_WRITE_API_KEY=<content-write-key>
+  - ALGOLIA_CONTENT_INDEX_NAME=<content-index-name>
+```
+
+## 4. Index existing articles [#4-send-the-existing-articles]
+
+DDEV keeps the remote index read-only by default. Confirm that the values point to your test application. In `apps/drupal/docroot/sites/settings/integrations/algolia.settings.php`, temporarily change the `read_only` setting from `TRUE` to `FALSE`.
+
+```bash
+cd apps/drupal
+ddev restart
+ddev drush cr
+ddev drush search-api:rebuild-tracker content
+ddev drush search-api:index content
+cd ../..
+```
+
+Look for a published article in the Algolia content index. Drupal can finish processing its queue even if the records never reach Algolia. If the index is empty, check the Drupal logs and credentials before repeating the tracker and indexing commands.
+
+Restore `read_only` to `TRUE` and run `(cd apps/drupal && ddev drush cr)` after the import. The site can still search the index, and subsequent local edits stay local.
+
+## 5. Find the article
+
+Stop any other local Drupal frontend using port 3001. Trust the local certificate if this is your first run, then start the site.
+
+```bash
+pnpm exec portless trust
+pnpm --filter @repo/drupal dev:web
+```
+
+Open `https://web.guide.localhost`. Search for part of the indexed article’s English title and verify that the result opens the correct URL. If the record exists in Algolia but the site returns no results, check the index prefix and active language.
+
+[Site search](/docs/learn/search) also covers product indexing for stores.

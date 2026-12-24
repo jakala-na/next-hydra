@@ -97,7 +97,6 @@ const responseJson = (response: Response, operation: string) =>
 
 const decodeResponse = <S extends Schema.Top>(
   schema: S,
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This helper is the schema-decoding I/O boundary.
   body: unknown,
   operation: string
 ) =>

@@ -1,0 +1,20 @@
+import { getSitemapPages } from "@repo/cms/lib/sitemap";
+import { buildSitemap } from "@repo/seo/sitemap";
+import type { SitemapPage } from "@repo/seo/sitemap";
+import type { MetadataRoute } from "next";
+import { connection } from "next/server";
+
+/*{% echo imports %}*/
+
+const pageLists: readonly (() => Promise<SitemapPage[]>)[] = [
+  getSitemapPages,
+  /*{% echo slots.pages %}*/
+];
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
+  const pages = await Promise.all(
+    pageLists.map(async (listPages) => await listPages())
+  );
+  return buildSitemap(pages.flat());
+}

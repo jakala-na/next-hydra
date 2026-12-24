@@ -1,5 +1,5 @@
 import { Cause, Formatter } from "effect";
-import { CliError } from "effect/unstable/cli";
+import { CliError } from "effect/cli";
 
 export const searchCliError = <E>(cause: Cause.Cause<E>) =>
   new CliError.UserError({

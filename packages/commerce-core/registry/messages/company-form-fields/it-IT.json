@@ -1,0 +1,22 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "companyName": {
+            "label": "Nome azienda",
+            "placeholder": "Nome azienda"
+          },
+          "companyPhone": {
+            "label": "Telefono aziendale",
+            "placeholder": "Telefono aziendale"
+          },
+          "vatId": {
+            "label": "Partita IVA / Codice fiscale",
+            "placeholder": "Partita IVA / Codice fiscale"
+          }
+        }
+      }
+    }
+  }
+}

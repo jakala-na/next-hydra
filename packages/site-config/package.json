@@ -1,0 +1,19 @@
+{
+  "name": "@repo/site-config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./localization": "./localization.ts",
+    "./schema": "./schema.ts",
+    "./test-localization": "./test-localization.ts"
+  },
+  "scripts": {
+    "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/site-config/tsconfig.json"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "typescript": "catalog:"
+  }
+}

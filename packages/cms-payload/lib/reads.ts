@@ -1,13 +1,15 @@
 import type { Locale } from "@repo/i18n";
+import { defaultLocale } from "@repo/i18n/config";
 import { cacheLife, cacheTag } from "next/cache";
 import { draftMode, headers } from "next/headers";
+import { cache } from "react";
 
 import { getCms } from "../client";
 import { contentTag } from "./paths";
 import { getContentScope } from "./scope";
 import type { ContentScope } from "./scope";
 
-export async function previewUser() {
+export const previewUser = cache(async () => {
   const draft = await draftMode();
   if (!draft.isEnabled) {
     return null;
@@ -15,7 +17,7 @@ export async function previewUser() {
   const cms = await getCms();
   const { user } = await cms.auth({ headers: await headers() });
   return user;
-}
+});
 
 async function readPage(
   slug: string,
@@ -29,7 +31,7 @@ async function readPage(
     context: scope.context,
     depth: 2,
     draft: Boolean(user),
-    fallbackLocale: "en-US",
+    fallbackLocale: defaultLocale,
     limit: 1,
     locale,
     overrideAccess: false,
@@ -41,18 +43,18 @@ async function readPage(
 
 async function cachedPage(slug: string, locale: Locale, scope: ContentScope) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("cms");
   cacheTag(contentTag);
   return await readPage(slug, locale, scope);
 }
 
-export async function getPage(slug: string, locale: Locale) {
+export const getPage = cache(async (slug: string, locale: Locale) => {
   const scope = await getContentScope();
   const user = await previewUser();
   return user
     ? await readPage(slug, locale, scope, user)
     : await cachedPage(slug, locale, scope);
-}
+});
 
 async function readSettings(
   locale: Locale,
@@ -64,7 +66,7 @@ async function readSettings(
     collection: "site-settings",
     context: scope.context,
     draft: Boolean(user),
-    fallbackLocale: "en-US",
+    fallbackLocale: defaultLocale,
     limit: 1,
     locale,
     overrideAccess: false,
@@ -76,18 +78,18 @@ async function readSettings(
 
 async function cachedSettings(locale: Locale, scope: ContentScope) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("cms");
   cacheTag(contentTag);
   return await readSettings(locale, scope);
 }
 
-export async function getSettings(locale: Locale) {
+export const getSettings = cache(async (locale: Locale) => {
   const scope = await getContentScope();
   const user = await previewUser();
   return user
     ? await readSettings(locale, scope, user)
     : await cachedSettings(locale, scope);
-}
+});
 
 export interface ArticleQuery {
   readonly ids?: readonly number[];
@@ -108,7 +110,7 @@ async function readArticles(
     context: scope.context,
     depth: 1,
     draft: Boolean(user),
-    fallbackLocale: "en-US",
+    fallbackLocale: defaultLocale,
     limit: query.ids
       ? query.ids.length
       : Math.min(24, Math.max(1, query.limit ?? 6)),
@@ -134,7 +136,7 @@ async function cachedArticles(
   scope: ContentScope
 ) {
   "use cache";
-  cacheLife("hours");
+  cacheLife("cms");
   cacheTag(contentTag);
   return await readArticles(locale, query, scope);
 }

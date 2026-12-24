@@ -1,0 +1,321 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "storybook",
+      "type": "registry:item",
+      "title": "Storybook",
+      "registryDependencies": ["dev-port-runner", "storybook-lint"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/storybook",
+          "kind": "add-on",
+          "assets": [
+            {
+              "source": "apps/storybook/public/favicon.ico",
+              "target": "apps/storybook/public/favicon.ico"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": ".gitignore",
+          "target": "~/apps/storybook/.gitignore",
+          "type": "registry:file"
+        },
+        {
+          "path": ".storybook/main.ts",
+          "target": "~/apps/storybook/.storybook/main.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": ".storybook/preview-head.html",
+          "target": "~/apps/storybook/.storybook/preview-head.html",
+          "type": "registry:file"
+        },
+        {
+          "path": ".storybook/preview.tsx",
+          "target": "~/apps/storybook/.storybook/preview.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": ".storybook/shims/logtail.ts",
+          "target": "~/apps/storybook/.storybook/shims/logtail.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "next.config.ts",
+          "target": "~/apps/storybook/next.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/apps/storybook/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "postcss.config.mjs",
+          "target": "~/apps/storybook/postcss.config.mjs",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/apps/storybook/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/skip-ci.mjs",
+          "target": "~/apps/storybook/scripts/skip-ci.mjs",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/accordion.stories.tsx",
+          "target": "~/apps/storybook/stories/accordion.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/alert-dialog.stories.tsx",
+          "target": "~/apps/storybook/stories/alert-dialog.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/alert.stories.tsx",
+          "target": "~/apps/storybook/stories/alert.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/aspect-ratio.stories.tsx",
+          "target": "~/apps/storybook/stories/aspect-ratio.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/avatar.stories.tsx",
+          "target": "~/apps/storybook/stories/avatar.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/badge.stories.tsx",
+          "target": "~/apps/storybook/stories/badge.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/breadcrumb.stories.tsx",
+          "target": "~/apps/storybook/stories/breadcrumb.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/button.stories.tsx",
+          "target": "~/apps/storybook/stories/button.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/calendar.stories.tsx",
+          "target": "~/apps/storybook/stories/calendar.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/card.stories.tsx",
+          "target": "~/apps/storybook/stories/card.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/carousel.stories.tsx",
+          "target": "~/apps/storybook/stories/carousel.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/chart.stories.tsx",
+          "target": "~/apps/storybook/stories/chart.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/checkbox.stories.tsx",
+          "target": "~/apps/storybook/stories/checkbox.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/collapsible.stories.tsx",
+          "target": "~/apps/storybook/stories/collapsible.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/command.stories.tsx",
+          "target": "~/apps/storybook/stories/command.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/context-menu.stories.tsx",
+          "target": "~/apps/storybook/stories/context-menu.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/dialog.stories.tsx",
+          "target": "~/apps/storybook/stories/dialog.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/drawer.stories.tsx",
+          "target": "~/apps/storybook/stories/drawer.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/dropdown-menu.stories.tsx",
+          "target": "~/apps/storybook/stories/dropdown-menu.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/form.stories.tsx",
+          "target": "~/apps/storybook/stories/form.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/hover-card.stories.tsx",
+          "target": "~/apps/storybook/stories/hover-card.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/input-otp.stories.tsx",
+          "target": "~/apps/storybook/stories/input-otp.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/input.stories.tsx",
+          "target": "~/apps/storybook/stories/input.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/label.stories.tsx",
+          "target": "~/apps/storybook/stories/label.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/menubar.stories.tsx",
+          "target": "~/apps/storybook/stories/menubar.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/navigation-menu.stories.tsx",
+          "target": "~/apps/storybook/stories/navigation-menu.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/pagination.stories.tsx",
+          "target": "~/apps/storybook/stories/pagination.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/popover.stories.tsx",
+          "target": "~/apps/storybook/stories/popover.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/progress.stories.tsx",
+          "target": "~/apps/storybook/stories/progress.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/radio-group.stories.tsx",
+          "target": "~/apps/storybook/stories/radio-group.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/resizable.stories.tsx",
+          "target": "~/apps/storybook/stories/resizable.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/scroll-area.stories.tsx",
+          "target": "~/apps/storybook/stories/scroll-area.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/select.stories.tsx",
+          "target": "~/apps/storybook/stories/select.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/separator.stories.tsx",
+          "target": "~/apps/storybook/stories/separator.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/sheet.stories.tsx",
+          "target": "~/apps/storybook/stories/sheet.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/sidebar.stories.tsx",
+          "target": "~/apps/storybook/stories/sidebar.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/skeleton.stories.tsx",
+          "target": "~/apps/storybook/stories/skeleton.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/slider.stories.tsx",
+          "target": "~/apps/storybook/stories/slider.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/sonner.stories.tsx",
+          "target": "~/apps/storybook/stories/sonner.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/switch.stories.tsx",
+          "target": "~/apps/storybook/stories/switch.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/table.stories.tsx",
+          "target": "~/apps/storybook/stories/table.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/tabs.stories.tsx",
+          "target": "~/apps/storybook/stories/tabs.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/textarea.stories.tsx",
+          "target": "~/apps/storybook/stories/textarea.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/toggle-group.stories.tsx",
+          "target": "~/apps/storybook/stories/toggle-group.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/toggle.stories.tsx",
+          "target": "~/apps/storybook/stories/toggle.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "stories/tooltip.stories.tsx",
+          "target": "~/apps/storybook/stories/tooltip.stories.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/apps/storybook/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vercel.json",
+          "target": "~/apps/storybook/vercel.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vite.config.ts",
+          "target": "~/apps/storybook/vite.config.ts",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

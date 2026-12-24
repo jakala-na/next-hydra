@@ -3,19 +3,20 @@ import type {
   ByProjectKeyRequestBuilder,
   OrderFromCartDraft,
 } from "@commercetools/platform-sdk";
-import { CartId } from "@repo/commerce/domain/cart";
+import { CartId } from "@repo/commerce-core/domain/cart";
 import {
   StorefrontAnonymousCheckoutScope,
   StorefrontCustomerCheckoutScope,
-} from "@repo/commerce/domain/checkout";
+  StorefrontB2CCheckoutScope,
+} from "@repo/commerce-core/domain/checkout";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
-import { OrderId } from "@repo/commerce/domain/order";
-import { Orders } from "@repo/commerce/services/orders";
-import { CommerceLocale } from "@repo/commerce/store";
+} from "@repo/commerce-core/domain/commerce-account";
+import { OrderId } from "@repo/commerce-core/domain/order";
+import { Orders } from "@repo/commerce-core/services/orders";
+import { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import { PaymentReference } from "@repo/payments";
 import { Effect, Option } from "effect";
 import { describe, expect, it } from "vitest";
@@ -46,6 +47,7 @@ const cart = {
   customerId: undefined,
   id: cartId,
   paymentInfo: { payments: [{ id: paymentReference, typeId: "payment" }] },
+  taxMode: "Disabled",
   totalPrice,
   version: 7,
 };
@@ -54,6 +56,7 @@ const order = {
   id: "order-from-provider",
   orderNumber: `checkout-${cartId}`,
   paymentInfo: { payments: [{ id: paymentReference, typeId: "payment" }] },
+  taxMode: "Disabled",
   totalPrice,
 };
 const notFound = () =>
@@ -63,10 +66,12 @@ const notFound = () =>
 
 const apiRootFrom = ({
   createOrder = () => Promise.resolve({ body: order }),
+  cartOverrides = {},
   findOrderById = notFound,
   findOrder = notFound,
 }: {
   readonly createOrder?: () => Promise<object>;
+  readonly cartOverrides?: object;
   readonly findOrderById?: () => Promise<object>;
   readonly findOrder?: () => Promise<object>;
 } = {}) => {
@@ -74,7 +79,10 @@ const apiRootFrom = ({
   const apiRoot = {
     carts: () => ({
       withId: () => ({
-        get: () => ({ execute: () => Promise.resolve({ body: cart }) }),
+        get: () => ({
+          execute: () =>
+            Promise.resolve({ body: { ...cart, ...cartOverrides } }),
+        }),
       }),
     }),
     orders: () => ({
@@ -98,6 +106,165 @@ const apiRootFrom = ({
 };
 
 describe("Commercetools Orders", () => {
+  it("validates and returns the tax-inclusive amount for Order creation and recovery", async () => {
+    const gross = { ...totalPrice, centAmount: totalPrice.centAmount + 2000 };
+    const taxedPrice = {
+      totalGross: gross,
+      totalNet: totalPrice,
+      totalTax: { ...totalPrice, centAmount: 2000 },
+    };
+    const taxedOrder = { ...order, taxMode: "Platform", taxedPrice };
+    const { apiRoot } = apiRootFrom({
+      cartOverrides: { taxMode: "Platform", taxedPrice },
+      createOrder: () => Promise.resolve({ body: taxedOrder }),
+      findOrder: () => Promise.resolve({ body: taxedOrder }),
+    });
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const orders = yield* Orders;
+        const input = {
+          cartId,
+          paymentReference,
+          scope: anonymousScope,
+          totalPrice: gross,
+        };
+        yield* orders.validateCart(input);
+        expect((yield* orders.place(input)).totalPrice).toEqual(gross);
+        expect(Option.getOrThrow(yield* orders.find(input)).totalPrice).toEqual(
+          gross
+        );
+        expect(
+          yield* orders.validateCart({ ...input, totalPrice }).pipe(Effect.flip)
+        ).toMatchObject({
+          _tag: "OrderPlacementRejected",
+          reason: "cartChanged",
+        });
+      }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+    );
+  });
+
+  it("rejects an unresolved native tax calculation before payment authorization", async () => {
+    const { apiRoot, submittedOrder } = apiRootFrom({
+      cartOverrides: { taxMode: "Platform" },
+    });
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const orders = yield* Orders;
+        expect(
+          yield* orders
+            .validateCart({
+              cartId,
+              paymentReference,
+              scope: anonymousScope,
+              totalPrice,
+            })
+            .pipe(Effect.flip)
+        ).toMatchObject({
+          _tag: "OrderPlacementRejected",
+          reason: "invalidCart",
+        });
+      }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+    );
+    expect(submittedOrder()).toBeUndefined();
+  });
+
+  it.each([
+    "DoesNotMatchCart",
+    "NotActive",
+    "NotValid",
+    "MaxApplicationReached",
+    "ApplicationStoppedByPreviousDiscount",
+  ])(
+    "rejects %s discount codes during validation and placement",
+    async (state) => {
+      const { apiRoot, submittedOrder } = apiRootFrom({
+        cartOverrides: {
+          discountCodes: [
+            { discountCode: { id: "code-1", typeId: "discount-code" }, state },
+          ],
+        },
+      });
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const orders = yield* Orders;
+          const input = {
+            cartId,
+            paymentReference,
+            scope: anonymousScope,
+            totalPrice,
+          };
+          expect(
+            yield* orders.validateCart(input).pipe(Effect.flip)
+          ).toMatchObject({
+            _tag: "OrderPlacementRejected",
+            reason: "invalidCart",
+          });
+          expect(yield* orders.place(input).pipe(Effect.flip)).toMatchObject({
+            _tag: "OrderPlacementRejected",
+            reason: "invalidCart",
+          });
+        }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+      );
+      expect(submittedOrder()).toBeUndefined();
+    }
+  );
+
+  it.each(["MatchesCart", "ApplicationStoppedByGroupBestDeal"])(
+    "allows %s discount codes during validation and placement",
+    async (state) => {
+      const { apiRoot, submittedOrder } = apiRootFrom({
+        cartOverrides: {
+          discountCodes: [
+            { discountCode: { id: "code-1", typeId: "discount-code" }, state },
+          ],
+        },
+      });
+      await Effect.runPromise(
+        Effect.gen(function* () {
+          const orders = yield* Orders;
+          const input = {
+            cartId,
+            paymentReference,
+            scope: anonymousScope,
+            totalPrice,
+          };
+          yield* orders.validateCart(input);
+          yield* orders.place(input);
+        }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+      );
+      expect(submittedOrder()).toBeDefined();
+    }
+  );
+
+  it("maps a discount code becoming inapplicable during placement to a definitive rejection", async () => {
+    const { apiRoot } = apiRootFrom({
+      createOrder: () =>
+        Promise.reject(
+          Object.assign(new Error("Code expired"), {
+            body: { errors: [{ code: "DiscountCodeNonApplicable" }] },
+            statusCode: 400,
+          })
+        ),
+    });
+    const failure = await Effect.runPromise(
+      Effect.gen(function* () {
+        const orders = yield* Orders;
+        const input = {
+          cartId,
+          paymentReference,
+          scope: anonymousScope,
+          totalPrice,
+        };
+        yield* orders.validateCart(input);
+        return yield* orders.place(input).pipe(Effect.flip);
+      }).pipe(Effect.provide(ordersLayerFrom(apiRoot)))
+    );
+    expect(failure).toMatchObject({
+      _tag: "OrderPlacementRejected",
+      reason: "invalidCart",
+    });
+  });
+
   it("creates an Order from the asserted Cart version and deterministic number", async () => {
     const { apiRoot, submittedOrder } = apiRootFrom();
 
@@ -310,4 +477,59 @@ describe("Commercetools Orders", () => {
 
     expect(Option.isNone(result)).toBeTruthy();
   });
+});
+
+describe("personal Order authority", () => {
+  const scope = new StorefrontB2CCheckoutScope({
+    channel: "storefrontPersonal",
+    customerId: CommerceCustomerId.make("personal-customer"),
+    locale: CommerceLocale.make("en-US"),
+    storeKey: StoreKey.make("personal-store"),
+  });
+  const b2cOrder = {
+    ...order,
+    customerId: "personal-customer",
+    store: { key: "personal-store" },
+  };
+
+  it("places an Order using a personal Customer cart", async () => {
+    const { apiRoot } = apiRootFrom({
+      cartOverrides: {
+        customerId: "personal-customer",
+        store: { key: "personal-store" },
+      },
+      createOrder: () => Promise.resolve({ body: b2cOrder }),
+    });
+    const result = await Effect.runPromise(
+      Orders.pipe(
+        Effect.flatMap((orders) =>
+          orders.place({ cartId, paymentReference, scope, totalPrice })
+        ),
+        Effect.provide(ordersLayerFrom(apiRoot))
+      )
+    );
+    expect(result.cartId).toBe(cartId);
+  });
+
+  it.each([
+    { ...b2cOrder, customerId: "other" },
+    { ...b2cOrder, store: { key: "other" } },
+    { ...b2cOrder, businessUnit: { key: "company" } },
+  ])(
+    "does not expose a B2C Order outside its Customer, Store and purchasing context: %#",
+    async (foreignOrder) => {
+      const { apiRoot } = apiRootFrom({
+        findOrderById: () => Promise.resolve({ body: foreignOrder }),
+      });
+      const result = await Effect.runPromise(
+        Orders.pipe(
+          Effect.flatMap((orders) =>
+            orders.findById({ id: OrderId.make(order.id), scope })
+          ),
+          Effect.provide(ordersLayerFrom(apiRoot))
+        )
+      );
+      expect(Option.isNone(result)).toBeTruthy();
+    }
+  );
 });

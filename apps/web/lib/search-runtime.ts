@@ -1,5 +1,5 @@
 import "server-only";
-import { createContentSearchProjection } from "@repo/cms/search";
+import { createContentSearchProjection } from "@repo/cms/search/runtime";
 import type { Locale } from "@repo/i18n";
 import { getPathname } from "@repo/i18n/navigation";
 import { createSearchProvider } from "@repo/search-provider/composition";
@@ -22,7 +22,7 @@ const searchResults = async (
   batch: SearchBatch,
   audience: SearchAudience
 ): Promise<SearchBatchResult> => {
-  "use cache";
+  "use cache: remote";
   cacheLife("minutes");
   cacheTag("search", `search:${audience.locale}`);
   if (audience.product !== undefined) {
@@ -46,8 +46,8 @@ const cachedSearchProvider: SearchProvider = {
 
 const getClientConfiguration = (locale: Locale): SearchClientConfiguration => ({
   autocompleteRoutes: {
-    contentPathPrefix: getPathname({ href: "/", locale }),
-    productPathPrefix: getPathname({ href: "/product", locale }),
+    locale,
+    productPathPrefix: getPathname({ href: "/products", locale }),
     searchPath: getPathname({ href: "/search", locale }),
   },
   endpoint: `/api/search/${locale}`,

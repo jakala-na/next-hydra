@@ -1,6 +1,6 @@
 # Extract Registration review decision acceptance
 
-Status: ready-for-agent
+Status: superseded
 
 ## Parent
 

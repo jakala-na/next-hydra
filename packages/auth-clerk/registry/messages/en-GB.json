@@ -1,0 +1,8 @@
+{
+  "web": {
+    "header": {
+      "signingOut": "Signing out…",
+      "signOutFailed": "Could not sign out. Please try again."
+    }
+  }
+}

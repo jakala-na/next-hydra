@@ -1,3 +1,4 @@
+import type { SessionActor } from "@repo/auth-contract/actor";
 import { AuthSession, AuthUser } from "@repo/auth-contract/session";
 import type { AuthPermissionAdapter } from "@repo/auth-contract/session";
 import type { NoUserInfo, UserInfo } from "@workos-inc/authkit-nextjs";
@@ -6,16 +7,55 @@ import { Schema } from "effect";
 export { AuthSessionReadFailure } from "@repo/auth-contract/session";
 
 interface WorkosAuthSessionFields {
+  actor?: SessionActor;
   accessToken?: string;
+  organizationId?: string;
   permissions: AuthPermissionAdapter;
   sessionId?: string;
   user: AuthUser | null;
 }
 
+export const workosSessionActor = (
+  value: unknown
+): SessionActor | undefined => {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  const claims = Schema.decodeUnknownSync(
+    Schema.Record(Schema.String, Schema.Json)
+  )(value);
+  const actor = Schema.decodeUnknownSync(
+    Schema.Struct({
+      email: Schema.NonEmptyString,
+      reason: Schema.optional(Schema.NullOr(Schema.String)),
+    })
+  )(claims);
+  return {
+    claims,
+    email: actor.email,
+    provider: "workos",
+    reason: actor.reason ?? undefined,
+  };
+};
+
+export const workosTokenActor = (value: unknown): SessionActor | undefined => {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  const claims = Schema.decodeUnknownSync(
+    Schema.Record(Schema.String, Schema.Json)
+  )(value);
+  const actor = Schema.decodeUnknownSync(
+    Schema.Struct({ sub: Schema.NonEmptyString })
+  )(claims);
+  return { claims, email: actor.sub, provider: "workos" };
+};
+
 export const workosSessionToAuthSession = (
   session: NoUserInfo | UserInfo
 ): AuthSession => {
   const authSession: WorkosAuthSessionFields = {
+    actor: workosSessionActor(session.impersonator),
     permissions: {
       has: (permission) => session.permissions?.includes(permission) ?? false,
     },
@@ -32,6 +72,9 @@ export const workosSessionToAuthSession = (
 
   if (session.accessToken !== undefined) {
     authSession.accessToken = session.accessToken;
+  }
+  if (session.organizationId !== undefined) {
+    authSession.organizationId = session.organizationId;
   }
   if (session.sessionId !== undefined) {
     authSession.sessionId = session.sessionId;

@@ -7,6 +7,7 @@ import {
   PaymentAttemptReference,
   PaymentCheckoutReference,
   PaymentConfirmationReference,
+  PaymentOrderReference,
   PaymentProvider,
   PaymentProviderFailure,
   PaymentProviderReference,
@@ -97,6 +98,81 @@ const requireCardInput = (options: PaymentOptions) => {
 };
 
 describe(CheckoutPayments, () => {
+  it.effect(
+    "runs card checkout without an AccountCredit service and rejects Net Terms",
+    () =>
+      Effect.gen(function* () {
+        const payments = yield* CheckoutPayments;
+        const checkout = checkoutWithAmount(4200, "USD");
+        const buyer = { accountReference, type: "company" as const };
+        const options = yield* payments.prepare({ buyer, checkout });
+        expect(options.methods.map(({ method }) => method)).toEqual(["card"]);
+        const cardInput = requireCardInput(options);
+        const payment = yield* payments.save({
+          attemptReference,
+          billingAddress,
+          buyer,
+          checkout,
+          selection: {
+            confirmationReference: PaymentConfirmationReference.make(
+              "browser-confirmation"
+            ),
+            method: "card",
+            preparationReference: cardInput.preparationReference,
+          },
+        });
+        expect(payment.method).toBe("card");
+        const operation = {
+          buyer,
+          checkout,
+          paymentReference: payment.paymentReference,
+        };
+        expect(
+          (yield* payments.authorize({ ...operation, payment }))._tag
+        ).toBe("Authorized");
+        yield* payments.finalize({
+          ...operation,
+          orderReference: PaymentOrderReference.make("order-from-card-only"),
+        });
+        expect(
+          yield* payments.getFinalizationStatus(payment.paymentReference)
+        ).toBe("confirmed");
+        const unavailable = yield* payments
+          .save({
+            attemptReference,
+            billingAddress,
+            buyer,
+            checkout,
+            selection: { method: "netTerms" },
+          })
+          .pipe(Effect.flip);
+        expect(unavailable).toMatchObject({
+          _tag: "PaymentMethodUnavailable",
+          method: "netTerms",
+          reason: "notEligible",
+        });
+      }).pipe(
+        Effect.provide(
+          CheckoutPayments.cardOnlyLayer.pipe(
+            Layer.provide(
+              Layer.mergeAll(
+                CardPayments.layerMemory({
+                  clientTokenFor: () => "card-client-token",
+                  confirmationAvailabilityFor: () => "available",
+                  provider: "Memory Card Provider",
+                  providerReferenceFor: () => cardProviderReference,
+                  publicConfiguration,
+                }),
+                PaymentRepository.layerMemory({
+                  cardPaymentReferenceFor: () => cardPaymentReference,
+                  netTermsPaymentReferenceFor: () => netTermsPaymentReference,
+                })
+              )
+            )
+          )
+        )
+      )
+  );
   it.effect(
     "derives Card and Net Terms eligibility from explicit inputs",
     () => {

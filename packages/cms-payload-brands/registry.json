@@ -9,29 +9,40 @@
       "docs": "Use a new database for this POC. Brand content and preview are scoped; Search and Commerce need dedicated integration recipes. See packages/cms-payload-brands/README.md.",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/payload-brands",
+          "id": "next-hydra/add-on/payload-brands",
           "kind": "add-on",
-          "compatibility": {
-            "requires": ["next-hydra/cms/payload"],
-            "conflicts": [
-              "next-hydra/search/algolia",
-              "next-hydra/commerce/commercetools"
-            ]
-          },
+          "compatibility": { "requires": ["next-hydra/cms/payload"] }
+        }
+      },
+      "registryDependencies": ["cms-payload-brands-runtime"],
+      "files": []
+    },
+    {
+      "name": "cms-payload-brands-runtime",
+      "type": "registry:item",
+      "title": "Payload Brands implementation",
+      "description": "Opt-in brand isolation and domain or directory routing for Payload.",
+      "docs": "Use a new database for this POC. Brand content and preview are scoped; Search and Commerce need dedicated integration recipes. See packages/cms-payload-brands/README.md.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/payload-brands",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/payload"] },
           "packages": [
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/plugin-multi-tenant",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "packages/cms-payload",
               "section": "dependencies",
               "name": "@payloadcms/plugin-multi-tenant",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             }
-          ]
+          ],
+          "providerSlots": { "commerce": "forbidden", "search": "forbidden" }
         },
         "composition": {
           "slotBindings": [
@@ -86,13 +97,13 @@
           "type": "registry:file"
         },
         {
-          "path": "migrations/20261029_224817_v4_brands_initial.json",
-          "target": "~/packages/cms-payload-brands/migrations/20261029_224817_v4_brands_initial.json",
+          "path": "migrations/20261224_014242_v4_brands_initial.json",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_014242_v4_brands_initial.json",
           "type": "registry:file"
         },
         {
-          "path": "migrations/20261029_224817_v4_brands_initial.ts",
-          "target": "~/packages/cms-payload-brands/migrations/20261029_224817_v4_brands_initial.ts",
+          "path": "migrations/20261224_014242_v4_brands_initial.ts",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_014242_v4_brands_initial.ts",
           "type": "registry:file"
         },
         {
@@ -133,11 +144,6 @@
         {
           "path": "scripts/seed.ts",
           "target": "~/packages/cms-payload-brands/scripts/seed.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "scripts/verify.ts",
-          "target": "~/packages/cms-payload-brands/scripts/verify.ts",
           "type": "registry:file"
         },
         {

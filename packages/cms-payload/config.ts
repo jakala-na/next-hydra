@@ -6,7 +6,7 @@ import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import { sharpTransformer } from "@payloadcms/transformer-sharp";
-import { locales } from "@repo/i18n/config";
+import { defaultLocale, locales } from "@repo/i18n/config";
 import { buildConfig } from "payload";
 import type { Access, CollectionConfig, GeneratePreviewURL } from "payload";
 import sharp from "sharp";
@@ -20,7 +20,11 @@ import {
 } from "./extensions";
 import { keys } from "./keys";
 import { enqueueInvalidation } from "./lib/outbox";
-import { contentPath } from "./lib/paths";
+import { pagePath } from "./lib/paths";
+
+// Keep Payload's GeneratedTypes augmentation visible to config-only consumers,
+// including the independently typechecked CLI and optional Brands package.
+export type { Config as PayloadSchema } from "./payload-types";
 
 // oxlint-disable-next-line unicorn/prefer-import-meta-properties -- Turbopack does not preserve import.meta.dirname in the server bundle.
 const directory = path.dirname(fileURLToPath(import.meta.url));
@@ -75,7 +79,7 @@ const Pages: CollectionConfig = {
       unique: true,
       validate: (value: string | null | undefined) => {
         try {
-          contentPath(String(value), "en-US");
+          pagePath(String(value));
           return true;
         } catch {
           return "Use a lowercase relative path, for example articles/maintenance";
@@ -143,6 +147,17 @@ const SiteSettings: CollectionConfig = {
       required: true,
       type: "text",
       unique: true,
+    },
+    { name: "brandName", localized: true, required: true, type: "text" },
+    { name: "footerDescription", localized: true, type: "textarea" },
+    {
+      name: "footerItems",
+      localized: true,
+      type: "array",
+      fields: [
+        { name: "title", required: true, type: "text" },
+        { name: "href", required: true, type: "text" },
+      ],
     },
     {
       fields: [
@@ -287,7 +302,10 @@ export default buildConfig({
         update: () => false,
       },
       admin: { hidden: true },
-      fields: [{ name: "tag", type: "text", required: true }],
+      fields: [
+        { name: "tag", type: "text", required: true },
+        { name: "paths", type: "json" },
+      ],
       slug: "cache-events",
       versions: false,
       authorship: false,
@@ -306,7 +324,7 @@ export default buildConfig({
     maxComplexity: 200,
   },
   localization: {
-    defaultLocale: "en-US",
+    defaultLocale,
     fallback: true,
     locales: [...locales],
   },
@@ -318,6 +336,19 @@ export default buildConfig({
   typescript: {
     autoGenerate: false,
     outputFile: path.join(directory, "payload-types.ts"),
+    schema: [
+      ({ jsonSchema }) => ({
+        ...jsonSchema,
+        properties: {
+          ...jsonSchema.properties,
+          locale: { type: "string", tsType: 'import("@repo/i18n").Locale' },
+          fallbackLocale: {
+            tsType:
+              'false | import("@repo/i18n").Locale | import("@repo/i18n").Locale[]',
+          },
+        },
+      }),
+    ],
   },
   upload: {
     transformers: [

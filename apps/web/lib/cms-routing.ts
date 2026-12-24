@@ -1,19 +1,13 @@
-const SURROUNDING_SLASHES = /^\/+|\/+$/g;
-const NEXT_DYNAMIC_ROUTE_PLACEHOLDER = /^%%drp:url:[0-9a-f]*%%$/;
-
-function toCmsHomepagePath(homepageSlug: string): string {
-  const normalizedSlug = homepageSlug.trim().replace(SURROUNDING_SLASHES, "");
-
-  return normalizedSlug ? `/${normalizedSlug}` : "/";
-}
+// Next.js can supply a scalar fallback parameter while rendering a draft.
+const NEXT_DYNAMIC_ROUTE_PLACEHOLDER = /^%%drp:url:[0-9a-f]*%%$/u;
 
 export function resolveCmsPagePath(
-  url: string | readonly string[] | undefined,
-  homepageSlug: string
-): string {
-  const requestedPath = typeof url === "string" ? url : url?.join("/");
-
-  return requestedPath && !NEXT_DYNAMIC_ROUTE_PLACEHOLDER.test(requestedPath)
-    ? requestedPath
-    : toCmsHomepagePath(homepageSlug);
+  url: string | readonly string[] | undefined
+) {
+  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- Next supplies a scalar or an array of route segments.
+  const path = typeof url === "string" ? url : url?.join("/");
+  if (!path || NEXT_DYNAMIC_ROUTE_PLACEHOLDER.test(path)) {
+    return "/";
+  }
+  return `/${path.replaceAll(/^\/+|\/+$/gu, "")}`;
 }

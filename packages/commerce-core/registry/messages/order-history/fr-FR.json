@@ -1,0 +1,49 @@
+{
+  "web": {
+    "orderHistory": {
+      "description": "Vos achats et le suivi de vos livraisons.",
+      "detailDescription": "Articles achetés, montants, livraison et suivi.",
+      "account": "Compte",
+      "date": "Date",
+      "allStores": "Toutes les boutiques",
+      "apply": "Appliquer",
+      "unattributed": "Non renseignée",
+      "payment": "Paiement",
+      "fulfillment": "Traitement",
+      "cancellation": "Annulation",
+      "empty": "Aucune commande pour le moment",
+      "emptyPage": "Aucune commande correspondante trouvée pour le moment. Continuez la recherche.",
+      "nextPage": "Page suivante",
+      "firstPage": "Commandes récentes",
+      "back": "Retour aux commandes",
+      "discounts": "Réductions",
+      "shipments": "Expéditions",
+      "orderNumberFilter": "Numéro de commande",
+      "purchaseOrderFilter": "Numéro de bon de commande",
+      "dateFrom": "À partir du",
+      "dateTo": "Jusqu’au",
+      "anyStatus": "Tous les statuts",
+      "clearFilters": "Effacer les filtres",
+      "continueSearch": "Continuer la recherche",
+      "emptyDescription": "Vos commandes apparaîtront ici après votre premier achat.",
+      "noMatches": "Aucune commande correspondante",
+      "noMatchesDescription": "Essayez un autre numéro de commande ou modifiez vos filtres.",
+      "continueShopping": "Continuer mes achats",
+      "search": "Rechercher",
+      "searchPlaceholder": "Saisir un numéro de commande",
+      "filters": "Filtres",
+      "statusLabel": "Statut",
+      "viewOrder": "Voir la commande",
+      "pagination": "Pages de commandes",
+      "retry": "Réessayer",
+      "historyLimit": "Les commandes des {days, number} derniers jours sont affichées. Les commandes plus anciennes ne sont pas disponibles ici.",
+      "emptyRecent": "Aucune commande récente",
+      "emptyRecentDescription": "Vous n’avez aucune commande dans l’historique disponible."
+    },
+    "customerArea": {
+      "navigation": {
+        "orders": "Commandes"
+      }
+    }
+  }
+}

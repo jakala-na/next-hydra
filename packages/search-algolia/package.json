@@ -8,11 +8,12 @@
     "./cli": "./cli/index.ts",
     "./cli/commerce": "./cli/commerce.ts",
     "./composition": "./composition.ts",
+    "./content-indexer": "./content-indexer.ts",
     "./content-mapping": "./content-mapping.ts",
     "./keys": "./keys.ts",
     "./product-keys": "./product-keys.ts",
     "./provider": "./provider.ts",
-    "./content-indexer": "./content-indexer.ts"
+    "./cli/shopify": "./cli/shopify.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -20,6 +21,7 @@
     "typecheck": "pnpm --workspace-root exec tsc --noEmit --project packages/search-algolia/tsconfig.json"
   },
   "dependencies": {
+    "@repo/site-config": "workspace:*",
     "@algolia/ingestion": "^1.57.0",
     "@repo/cli-core": "workspace:*",
     "@repo/search": "workspace:*",
@@ -31,6 +33,7 @@
     "zod": "^3.25.28"
   },
   "devDependencies": {
+    "@effect/platform-node": "catalog:",
     "@repo/testing": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",

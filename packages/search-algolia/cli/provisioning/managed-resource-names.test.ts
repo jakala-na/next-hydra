@@ -29,22 +29,6 @@ describe(managedAlgoliaResourceNames, () => {
     });
   });
 
-  it("retains the old unprefixed names only as reconciliation aliases", () => {
-    const names = managedAlgoliaResourceNames(undefined);
-
-    expect({
-      connectorKey: names.connectorKey.legacyNames,
-      productConnector: names.productConnector("default-store").legacyNames,
-      searchKey: names.searchKey.legacyNames,
-    }).toEqual({
-      connectorKey: ["Managed connector key (unprefixed)"],
-      productConnector: [
-        "Managed Product connector (unprefixed/default-store)",
-      ],
-      searchKey: ["Managed runtime search key (unprefixed)"],
-    });
-  });
-
   it("uses a real prefix to distinguish independently managed resources", () => {
     const names = managedAlgoliaResourceNames("staging");
 

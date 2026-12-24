@@ -1,4 +1,4 @@
-import { getPathname } from "@repo/i18n/navigation";
+import { routing } from "@repo/i18n/routing";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -9,20 +9,22 @@ import {
 describe(createDrupalSearchProjection, () => {
   it("provides the Drupal Search API handoff for the provisioned index", () => {
     const handoff = createContentIndexingHandoff("acceptance--content");
+    const instructions = handoff.tasks
+      .map((task) =>
+        [
+          task.detail,
+          ...("commands" in task ? (task.commands ?? []) : []),
+        ].join("\n")
+      )
+      .join("\n");
 
-    expect(handoff.instructions.join("\n")).toContain(
+    expect(instructions).toContain(
       'ALGOLIA_CONTENT_INDEX_NAME="acceptance--content"'
     );
-    expect(handoff.instructions.join("\n")).toContain(
-      "drush search-api:rebuild-tracker content"
-    );
-    expect(handoff.instructions.join("\n")).toContain(
-      "drush search-api:index content"
-    );
-    expect(handoff.instructions.join("\n")).toContain(
-      "New Content saves are indexed directly"
-    );
-    expect(handoff.instructions.join("\n")).toContain("Drupal cron");
+    expect(instructions).toContain("drush search-api:rebuild-tracker content");
+    expect(instructions).toContain("drush search-api:index content");
+    expect(instructions).toContain("New Content saves are indexed directly");
+    expect(instructions).toContain("Drupal cron");
   });
 
   it("describes Drupal Search API's flat Content index", () => {
@@ -57,7 +59,7 @@ describe(createDrupalSearchProjection, () => {
       contentCard: {
         contentType: "article",
         id: "217995f4-bf92-49e5-9785-49d92a5e4256",
-        path: "/articles/compact-excavator?preview=0",
+        path: "/articles/compact-excavator",
         summary: "A guide to compact equipment",
         title: "Choosing a compact excavator",
       },
@@ -80,29 +82,31 @@ describe(createDrupalSearchProjection, () => {
     ).toMatchObject({ contentCard: { summary: "" } });
   });
 
-  it.each([
-    ["/fr-FR/homepage", "/fr-FR/homepage"],
-    [
-      "https://cms.example.com/fr-FR/homepage?preview=0#intro",
-      "/fr-FR/homepage?preview=0#intro",
-    ],
-    ["/homepage", "/fr-FR/homepage"],
-    ["/fr-FR", "/fr-FR"],
-    ["/fr-FR?preview=0#intro", "/fr-FR?preview=0#intro"],
-    ["/fr-FR-guide", "/fr-FR/fr-FR-guide"],
-  ])("localizes indexed Content path %s exactly once", (path, destination) => {
+  it("extracts the decoded page path from a Drupal URL", () => {
+    const locale = routing.defaultLocale;
+    const prefix = `/${locale}`;
     const projection = createDrupalSearchProjection("acceptance--content");
     const record = {
       content_type: "landing_page",
       id: "2f08ddbd-32d8-4097-8941-5691240bd36a",
-      objectID: "entity:node/8:fr",
-      path,
+      objectID: "entity:node/8",
       title: "Accueil",
     };
-    const hit = projection.toContentSearchHit(record, { locale: "fr-FR" });
-
-    expect(getPathname({ href: hit.contentCard.path, locale: "fr-FR" })).toBe(
-      destination
-    );
+    for (const [path, expected] of [
+      [`${prefix.toLowerCase()}/guides`, "/guides"],
+      [
+        `https://cms.example.com${prefix}/homepage?preview=0#intro`,
+        "/homepage",
+      ],
+      ["/homepage", "/homepage"],
+      [prefix, "/"],
+      [`${prefix}?preview=0#intro`, "/"],
+      [`${prefix}/guides/%C3%A9t%C3%A9`, "/guides/été"],
+      [`${prefix}-guide`, `${prefix}-guide`],
+    ]) {
+      const input = { ...record, path };
+      const hit = projection.toContentSearchHit(input, { locale });
+      expect(hit.contentCard.path).toBe(expected);
+    }
   });
 });

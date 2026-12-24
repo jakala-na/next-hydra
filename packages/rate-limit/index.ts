@@ -15,5 +15,3 @@ export const createRateLimiter = (props: Omit<RatelimitConfig, "redis">) =>
     prefix: props.prefix ?? "next-hydra",
     redis,
   });
-
-export const { slidingWindow } = Ratelimit;

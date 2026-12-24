@@ -1,5 +1,7 @@
 /* oxlint-disable max-classes-per-file, unicorn/throw-new-error, anti-slop/no-runtime-typeof, promise/prefer-await-to-callbacks -- The session DTOs, typed failure, reader service, and provider-reader constructor form one public auth contract. The typeof checks implement the declared Schema boundary for the behavioral permission adapter, and Effect combinators use callback APIs to transform Effects. */
-import { Context, Effect, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
+
+import { ImpersonationRecorder, SessionActor } from "./actor";
 
 export interface AuthPermissionAdapter {
   readonly has: (permission: string) => boolean;
@@ -25,6 +27,8 @@ export class AuthUser extends Schema.Class<AuthUser>("AuthUser")({
 
 export class AuthSession extends Schema.Class<AuthSession>("AuthSession")({
   accessToken: Schema.optional(Schema.NonEmptyString),
+  actor: Schema.optional(SessionActor),
+  organizationId: Schema.optional(Schema.NonEmptyString),
   permissions: AuthPermissionAdapterSchema,
   sessionId: Schema.optional(Schema.NonEmptyString),
   user: Schema.NullOr(AuthUser),
@@ -78,3 +82,48 @@ export const makeAuthSessionAdapter = <Source>({
       try: read,
     }).pipe(Effect.map(decode)),
   });
+
+/** Optional archive integration. Recorder failure prevents an unaudited assisted request. */
+export const recordedAuthSessionAdapterLayer = Layer.effect(
+  AuthSessionAdapter,
+  Effect.gen(function* () {
+    const adapter = yield* AuthSessionAdapter;
+    const recorder = yield* ImpersonationRecorder;
+    return AuthSessionAdapter.of({
+      read: adapter.read.pipe(
+        Effect.tap((session) => {
+          if (!session.actor) {
+            return Effect.void;
+          }
+          if (!session.user || !session.sessionId) {
+            return Effect.fail(
+              new AuthSessionReadFailure({
+                cause: new Error(
+                  "Impersonation requires a customer and session"
+                ),
+                message: "Impersonation audit identity is incomplete",
+                provider: session.actor.provider,
+              })
+            );
+          }
+          return recorder
+            .observe({
+              actor: session.actor,
+              sessionId: session.sessionId,
+              userId: session.user.id,
+            })
+            .pipe(
+              Effect.mapError(
+                (cause) =>
+                  new AuthSessionReadFailure({
+                    cause,
+                    message: "Impersonation audit recording is unavailable",
+                    provider: session.actor?.provider ?? "unknown",
+                  })
+              )
+            );
+        })
+      ),
+    });
+  })
+);

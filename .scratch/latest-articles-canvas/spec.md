@@ -1,5 +1,7 @@
 # Latest Articles Canvas element
 
+Status: superseded
+
 ## Summary
 
 - **Design source:** Prompt / prose

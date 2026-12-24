@@ -9,7 +9,10 @@ import { Array as EffectArray, Order } from "effect";
 import type { Route } from "next";
 import { useEffect, useMemo, useRef } from "react";
 
-import { autocompleteSearchHref } from "./autocomplete-routing";
+import {
+  autocompleteLinks,
+  autocompleteSearchHref,
+} from "./autocomplete-routing";
 import type { SearchAutocompleteRoutes } from "./autocomplete-routing";
 import { createAutocompleteProxySearchClient } from "./client";
 import { searchCollections } from "./collections";
@@ -65,12 +68,13 @@ const keywordLabel = (
 ): string =>
   item.__exactQuery === true ? `Search for "${item.query}"` : item.query;
 
-const sectionHeading = (label: string, html: HTMLTemplate) => html`<h2
-  class="${styles.sectionHeading}"
-  data-autocomplete-section="${label}"
->
-  ${label}
-</h2>`;
+const sectionHeading = (label: string, html: HTMLTemplate) =>
+  html`<h2
+    class="${styles.sectionHeading}"
+    data-autocomplete-section="${label}"
+  >
+    ${label}
+  </h2>`;
 
 export function SearchAutocomplete({
   endpoint,
@@ -89,6 +93,7 @@ export function SearchAutocomplete({
       return;
     }
 
+    const links = autocompleteLinks(routes);
     const querySuggestionsPlugin = createQuerySuggestionsPlugin({
       getSearchParams: () => ({
         analytics: false,
@@ -103,20 +108,23 @@ export function SearchAutocomplete({
         templates: {
           ...source.templates,
           header: ({ html }) => sectionHeading("Search results", html),
-          item: ({ html, item }) => html`<a
-            class="${styles.resultLink}"
-            data-autocomplete-result-section="Search results"
-            href="${autocompleteSearchHref(item.query, routes)}"
-          >
-            <span
-              class="${styles.resultIcon} ${fieldStyles.searchIcon}"
-              aria-hidden="true"
-            ></span>
-            <span class="${styles.resultBody}">
-              <span class="${styles.resultTitle}"> ${keywordLabel(item)} </span>
-              <span class="${styles.resultMeta}">Search all results</span>
-            </span>
-          </a>`,
+          item: ({ html, item }) =>
+            html`<a
+              class="${styles.resultLink}"
+              data-autocomplete-result-section="Search results"
+              href="${autocompleteSearchHref(item.query, routes)}"
+            >
+              <span
+                class="${styles.resultIcon} ${fieldStyles.searchIcon}"
+                aria-hidden="true"
+              ></span>
+              <span class="${styles.resultBody}">
+                <span class="${styles.resultTitle}">
+                  ${keywordLabel(item)}
+                </span>
+                <span class="${styles.resultMeta}">Search all results</span>
+              </span>
+            </a>`,
         },
       }),
     });
@@ -153,7 +161,7 @@ export function SearchAutocomplete({
 
         return autocompleteCollections.map((collection) => ({
           getItemUrl: ({ item }: { item: SearchAutocompleteItem }) =>
-            collection.autocomplete(item, routes).href,
+            collection.autocomplete(item, links).href,
           getItems: () =>
             getAlgoliaResults<SearchAutocompleteItem>({
               queries: [
@@ -181,7 +189,7 @@ export function SearchAutocomplete({
               html: HTMLTemplate;
               item: SearchAutocompleteItem;
             }) => {
-              const result = collection.autocomplete(item, routes);
+              const result = collection.autocomplete(item, links);
               return html`<a
                 class="${styles.resultLink}"
                 data-autocomplete-result-section="${collection.autocompleteLabel}"

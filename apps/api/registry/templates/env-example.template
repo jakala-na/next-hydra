@@ -1,0 +1,3 @@
+# Copy the settings used by this API to its local or deployment environment.
+
+/*{% echo slots.variables %}*/

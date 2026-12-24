@@ -1,5 +1,7 @@
 import { Effect, Schema } from "effect";
 
+import { RecipeSelections } from "./recipe-groups.ts";
+import type { SetupInstructions } from "./setup-instructions.ts";
 import { Binding } from "./templates.ts";
 
 export const Selection = Schema.Struct({
@@ -12,17 +14,9 @@ export const Selection = Schema.Struct({
     commerce: Schema.optionalKey(Schema.NonEmptyString),
     search: Schema.optionalKey(Schema.NonEmptyString),
   }).pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))),
+  recipes: Schema.optionalKey(RecipeSelections),
 });
 export type Selection = typeof Selection.Type;
-
-export const SelectionRequest = Schema.Union([
-  Selection,
-  Schema.Struct({
-    addOns: Selection.fields.addOns,
-    preset: Schema.NonEmptyString,
-  }),
-]);
-export type SelectionRequest = typeof SelectionRequest.Type;
 
 export const DevelopmentPort = Schema.Finite.check(
   Schema.isInt(),
@@ -51,10 +45,9 @@ export interface PreparedWorkspace {
   readonly inputs: SourceInputs;
 }
 
-export interface RegistryInstruction {
-  readonly item: string;
-  readonly text: string;
-}
+export type RegistryInstruction =
+  | { readonly item: string; readonly text: string }
+  | { readonly item: string; readonly setup: SetupInstructions };
 
 // Derived during preparation, never a second authored inventory or receipt.
 export interface SourceInputs {
@@ -65,7 +58,9 @@ export interface SourceInputs {
 }
 
 const SourceTransforms = Schema.optionalKey(
-  Schema.Array(Schema.Literal("remove-demo-architecture"))
+  Schema.Array(
+    Schema.Literals(["remove-demo-architecture", "remove-demo-announcement"])
+  )
 );
 
 export const FileOrigin = Schema.Union([
@@ -80,18 +75,19 @@ export const FileOrigin = Schema.Union([
   }),
   Schema.Struct({
     kind: Schema.Literal("source"),
-    transforms: SourceTransforms,
     owner: Schema.NullOr(Schema.String),
     source: Schema.String,
+    transforms: SourceTransforms,
   }),
   Schema.Struct({
     bindings: Schema.Array(
       Schema.Struct({ ...Binding.fields, owner: Schema.String })
     ),
     kind: Schema.Literal("template"),
-    transforms: SourceTransforms,
+    external: Schema.optionalKey(Schema.Literal(true)),
     owner: Schema.String,
     source: Schema.String,
+    transforms: SourceTransforms,
   }),
   Schema.Struct({
     kind: Schema.Literal("policy"),

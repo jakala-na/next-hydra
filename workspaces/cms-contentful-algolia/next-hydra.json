@@ -1,0 +1,5 @@
+{
+  "providers": { "cms": "contentful", "search": "algolia" },
+  "recipes": {},
+  "addOns": []
+}

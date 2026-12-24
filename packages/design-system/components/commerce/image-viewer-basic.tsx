@@ -38,7 +38,6 @@ const ImageViewer_Basic = ({
   thumbnailUrl,
 }: ImageViewerProps) => {
   const handleImgError = (event: React.SyntheticEvent<HTMLImageElement>) => {
-    console.error("Image failed to load", event.currentTarget.src);
     if (placeholderUrl) {
       event.currentTarget.src = placeholderUrl;
     }

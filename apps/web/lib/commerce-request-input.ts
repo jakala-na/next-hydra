@@ -1,31 +1,32 @@
+import type { NextCookieStore } from "@repo/actions/next-request";
 /* oxlint-disable promise/prefer-await-to-callbacks, promise/prefer-await-to-then -- Effect combinators use callback APIs to transform Effect values. */
 import "server-only";
 import {
   BUSINESS_UNIT_COOKIE_NAME,
   getBusinessUnitIdFromCookieValue,
-} from "@repo/commerce/commerce-context/business-unit-cookie";
-import { CartId } from "@repo/commerce/domain/cart";
-import { currentCartOperationFailure } from "@repo/commerce/domain/cart-errors";
+} from "@repo/commerce-b2b/commerce-context/business-unit-cookie";
+import { PURCHASING_CONTEXT_COOKIE_NAME } from "@repo/commerce-core/commerce-context/purchasing-context-cookie";
+import { CartId } from "@repo/commerce-core/domain/cart";
+import { currentCartOperationFailure } from "@repo/commerce-core/domain/cart-errors";
 import {
   AnonymousCommerceContextRequest,
   CustomerCommerceContextRequest,
-} from "@repo/commerce/domain/commerce-request-context";
+  B2CPurchasingContextRequest,
+} from "@repo/commerce-core/domain/commerce-request-context";
 import {
   ANONYMOUS_CART_COOKIE_NAME,
   ANONYMOUS_CART_COOKIE_OPTIONS,
   encodeAnonymousCartCookie,
   getAnonymousCartIdFromCookieValue,
   makeAnonymousCartCookie,
-} from "@repo/commerce/lib/cart/utils/anonymous-cart-cookies";
-import type { CurrentCartCookie } from "@repo/commerce/lib/current-cart/cookie";
-import { decodeCommerceAuthUserId } from "@repo/commerce/runtime/commerce-request";
-import type { CommerceRequestInput } from "@repo/commerce/runtime/commerce-request";
-import { CommerceLocale, resolveStore } from "@repo/commerce/store";
-import type { StoreKey } from "@repo/commerce/store";
+} from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import type { CurrentCartCookie } from "@repo/commerce-core/lib/current-cart/cookie";
+import { decodeCommerceAuthUserId } from "@repo/commerce-core/runtime/commerce-request";
+import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
+import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
+import type { StoreKey } from "@repo/commerce-core/store";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
-
-import type { NextCookieStore } from "./next-request-api";
 
 export interface NextCommerceRequestOptions {
   readonly selectedStoreKey?: StoreKey;
@@ -95,6 +96,18 @@ export const makeCommerceRequest = (
 
         return {
           context: new AnonymousCommerceContextRequest(anonymousContext),
+          currentCartCookie,
+        };
+      }
+
+      if (
+        cookieStore.get(PURCHASING_CONTEXT_COOKIE_NAME)?.value === "personal"
+      ) {
+        return {
+          context: new B2CPurchasingContextRequest({
+            authUserId: decodedAuthUserId,
+            store,
+          }),
           currentCartCookie,
         };
       }

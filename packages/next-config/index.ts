@@ -1,12 +1,38 @@
 import withBundleAnalyzer from "@next/bundle-analyzer";
 import type { NextConfig } from "next";
 
+import { publishedCacheLife } from "./cache-life";
+import { buildKeys, cmsCacheKeys, developmentKeys } from "./keys";
+
 const otelRegex = /@opentelemetry\/instrumentation/u;
+
+const build = buildKeys();
+const development = developmentKeys();
+const { CMS_CACHE_MODE: cmsCacheMode } = cmsCacheKeys();
+const developmentOrigins = () => [
+  ...new Set(
+    [
+      development.NEXT_PUBLIC_WEB_URL,
+      development.PORTLESS_URL,
+      development.PORTLESS_NGROK_URL,
+      development.PORTLESS_TAILSCALE_URL,
+    ].flatMap((origin) => {
+      if (origin === undefined) {
+        return [];
+      }
+      const url = URL.parse(origin);
+      return url && (url.protocol === "http:" || url.protocol === "https:")
+        ? [url.hostname]
+        : [];
+    })
+  ),
+];
 
 export const baseConfig: NextConfig = {
   cacheComponents: true,
-  // Preserve existing prefetch behavior while upgrading the framework.
-  partialPrefetching: false,
+  cacheLife: { cms: publishedCacheLife(cmsCacheMode) },
+  // Report the mode selected at build time even if runtime variables change.
+  env: { CMS_CACHE_MODE: cmsCacheMode },
   experimental: {
     useTypeScriptCli: true,
   },
@@ -47,6 +73,7 @@ export const baseConfig: NextConfig = {
 // baseConfig and do not expose the analytics ingestion proxy.
 export const config: NextConfig = {
   ...baseConfig,
+  allowedDevOrigins: developmentOrigins(),
   // oxlint-disable-next-line require-await -- Next requires rewrites to be async.
   async rewrites() {
     return [
@@ -67,5 +94,6 @@ export const config: NextConfig = {
   skipTrailingSlashRedirect: true,
 };
 
-export const withAnalyzer = (sourceConfig: NextConfig): NextConfig =>
-  withBundleAnalyzer()(sourceConfig);
+export const withAnalyzer = withBundleAnalyzer({
+  enabled: build.ANALYZE === "true",
+});

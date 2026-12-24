@@ -1,4 +1,6 @@
 import { InlineToolbarFeatureClient as InlineToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from "@payloadcms/richtext-lexical/client";
+/* THIS FILE WAS GENERATED AUTOMATICALLY BY PAYLOAD. */
+/* DO NOT MODIFY IT BECAUSE IT COULD BE REWRITTEN AT ANY TIME. */
 import { HorizontalRuleFeatureClient as HorizontalRuleFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from "@payloadcms/richtext-lexical/client";
 import { UploadFeatureClient as UploadFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from "@payloadcms/richtext-lexical/client";
 import { BlockquoteFeatureClient as BlockquoteFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from "@payloadcms/richtext-lexical/client";
@@ -93,6 +95,8 @@ export const importMap: ImportMap = {
     FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/ui/rsc#LLMInstructionsCell":
     LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a,
+  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler":
+    VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
   "@payloadcms/ui/rsc#WelcomeWidget":
     WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui/rsc#CollectionCards":
@@ -111,6 +115,4 @@ export const importMap: ImportMap = {
     UploadDropzoneWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui#UploadDropzoneCollectionsField":
     UploadDropzoneCollectionsField_3817bf644402e67bfe6577f60ef982de,
-  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler":
-    VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
 };

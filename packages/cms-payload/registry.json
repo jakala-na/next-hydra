@@ -21,37 +21,37 @@
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/db-postgres",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/live-preview-react",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/next",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/richtext-lexical",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/storage-s3",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/storage-vercel-blob",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
@@ -63,25 +63,25 @@
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "payload",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "sharp",
-              "specifier": "0.35.5"
+              "specifier": "0.35.6"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/transformer-sharp",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             },
             {
               "cwd": "apps/web",
               "section": "dependencies",
               "name": "@payloadcms/ui",
-              "specifier": "4.0.0-beta.6"
+              "specifier": "4.0.0-beta.15"
             }
           ],
           "typeScriptAliases": [
@@ -117,17 +117,17 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/cms-payload/registry/templates/blocks.ts.template",
+              "source": "packages/cms-payload/registry/templates/blocks.template.ts",
               "target": "packages/cms-payload/blocks.ts",
               "slots": { "blocks": "members" }
             },
             {
-              "source": "packages/cms-payload/registry/templates/component-registry.ts.template",
+              "source": "packages/cms-payload/registry/templates/component-registry.template.ts",
               "target": "packages/cms-payload/components/component-registry.ts",
               "slots": { "blocks": "members" }
             },
             {
-              "source": "packages/cms-payload/registry/templates/extensions.ts.template",
+              "source": "packages/cms-payload/registry/templates/extensions.template.ts",
               "target": "packages/cms-payload/extensions.ts",
               "slots": {
                 "hooks": "members",
@@ -142,7 +142,7 @@
               }
             },
             {
-              "source": "packages/cms-payload/registry/templates/import-map.ts.template",
+              "source": "packages/cms-payload/registry/templates/import-map.template.ts",
               "target": "packages/cms-payload/import-map.ts",
               "slots": { "maps": "members" }
             }
@@ -203,6 +203,37 @@
               "module": "./blocks/editorial",
               "export": "latestArticles",
               "order": 30
+            },
+            {
+              "target": "apps/web/app/[locale]/robots.txt/route.ts",
+              "slot": "robots",
+              "module": "@repo/cms/routes/robots",
+              "export": "cmsRobots"
+            }
+          ],
+          "messageDirectory": "packages/cms-core/registry/messages/articles"
+        },
+        "setup": {
+          "group": "cms",
+          "title": "CMS · Payload",
+          "order": 10,
+          "steps": [
+            {
+              "id": "cms.payload.provision",
+              "title": "Provision PostgreSQL and starter content",
+              "order": 10,
+              "detail": "For local development, start Docker and provision a fresh database and empty media storage. The command writes private connection and bootstrap environment files, applies migrations and seeds native content. See packages/cms-payload/README.md.",
+              "commands": ["pnpm --filter cli cli cms provision"]
+            },
+            {
+              "id": "cms.payload.deploy",
+              "title": "Configure hosted PostgreSQL and media storage",
+              "order": 20,
+              "detail": "For Vercel, configure DATABASE_URI, PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, CMS_REVALIDATION_SECRET and either Vercel Blob or S3. Set bootstrap credentials privately, then migrate and seed the fresh database before exposing the editor. A pooled runtime URL may require a separate direct migration URL.",
+              "commands": [
+                "pnpm --filter cli cli cms migrate",
+                "pnpm --filter cli cli cms seed"
+              ]
             }
           ]
         }
@@ -314,6 +345,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/page-metadata.ts",
+          "target": "~/packages/cms-payload/lib/page-metadata.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/paths.test.ts",
           "target": "~/packages/cms-payload/lib/paths.test.ts",
           "type": "registry:file"
@@ -329,6 +365,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/schema.test.ts",
+          "target": "~/packages/cms-payload/lib/schema.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/scope.test.ts",
           "target": "~/packages/cms-payload/lib/scope.test.ts",
           "type": "registry:file"
@@ -339,18 +380,23 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/sitemap.ts",
+          "target": "~/packages/cms-payload/lib/sitemap.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/storage.test.ts",
           "target": "~/packages/cms-payload/lib/storage.test.ts",
           "type": "registry:file"
         },
         {
-          "path": "migrations/20261029_224231_v4_initial.json",
-          "target": "~/packages/cms-payload/migrations/20261029_224231_v4_initial.json",
+          "path": "migrations/20261224_014241_v4_initial.json",
+          "target": "~/packages/cms-payload/migrations/20261224_014241_v4_initial.json",
           "type": "registry:file"
         },
         {
-          "path": "migrations/20261029_224231_v4_initial.ts",
-          "target": "~/packages/cms-payload/migrations/20261029_224231_v4_initial.ts",
+          "path": "migrations/20261224_014241_v4_initial.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_014241_v4_initial.ts",
           "type": "registry:file"
         },
         {
@@ -449,6 +495,11 @@
           "type": "registry:file"
         },
         {
+          "path": "routes/robots.ts",
+          "target": "~/packages/cms-payload/routes/robots.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "scripts/normalize-import-map.ts",
           "target": "~/packages/cms-payload/scripts/normalize-import-map.ts",
           "type": "registry:file"
@@ -456,16 +507,6 @@
         {
           "path": "scripts/seed.ts",
           "target": "~/packages/cms-payload/scripts/seed.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "scripts/verify-transactions.ts",
-          "target": "~/packages/cms-payload/scripts/verify-transactions.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "scripts/verify.ts",
-          "target": "~/packages/cms-payload/scripts/verify.ts",
           "type": "registry:file"
         },
         {
@@ -498,7 +539,8 @@
           "target": "~/packages/cms-payload/vitest.config.ts",
           "type": "registry:file"
         }
-      ]
+      ],
+      "registryDependencies": ["cms-core", "payload-lint"]
     },
     {
       "name": "cms-payload-commerce",
@@ -506,14 +548,14 @@
       "title": "Payload Commerce integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/payload-commerce",
+          "id": "next-hydra/recipe/cms/payload-commerce",
           "kind": "recipe",
           "compatibility": { "requires": ["next-hydra/cms/payload"] },
           "packages": [
             {
               "cwd": "packages/cms-payload",
               "section": "dependencies",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*"
             }
           ]
@@ -556,7 +598,7 @@
       "title": "Payload Search integration",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/cms/payload-search",
+          "id": "next-hydra/recipe/cms/payload-search",
           "kind": "recipe",
           "compatibility": {
             "requires": ["next-hydra/cms/payload", "next-hydra/search/algolia"]
@@ -632,11 +674,6 @@
           "type": "registry:file"
         },
         {
-          "path": "scripts/verify-search.ts",
-          "target": "~/packages/cms-payload/scripts/verify-search.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "cli/search.ts",
           "target": "~/packages/cms-payload/cli/search.ts",
           "type": "registry:file"
@@ -660,8 +697,14 @@
           "path": "scripts/search.ts",
           "target": "~/packages/cms-payload/scripts/search.ts",
           "type": "registry:file"
+        },
+        {
+          "path": "search/runtime.ts",
+          "target": "~/packages/cms-payload/search/runtime.ts",
+          "type": "registry:file"
         }
-      ]
+      ],
+      "registryDependencies": ["search-algolia-content-writer"]
     }
   ]
 }

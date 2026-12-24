@@ -1,0 +1,8 @@
+{
+  "web": {
+    "header": {
+      "signingOut": "A terminar sessão…",
+      "signOutFailed": "Não foi possível terminar a sessão. Tenta novamente."
+    }
+  }
+}

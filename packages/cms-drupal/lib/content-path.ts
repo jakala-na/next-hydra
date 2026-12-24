@@ -1,4 +1,4 @@
-import { locales } from "@repo/i18n/config";
+import { isLocalePrefix } from "@repo/cms-core/routing";
 import { z } from "zod";
 
 const LOCALE_PREFIX = /^\/(?<locale>[^/?#]+)(?=[/?#]|$)/u;
@@ -14,9 +14,7 @@ export function toContentPath(path: string): string {
   const unprefixedPath = applicationPath
     .parse(relativePath)
     .replace(LOCALE_PREFIX, (prefix, locale: string) =>
-      locales.some((configuredLocale) => configuredLocale === locale)
-        ? ""
-        : prefix
+      isLocalePrefix(locale) ? "" : prefix
     );
 
   return applicationPath.parse(

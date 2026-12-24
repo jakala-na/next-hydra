@@ -37,6 +37,7 @@ Temporary Items
 ### NextJS ###
 # dependencies
 /node_modules
+/.pnpm-store/
 /.pnp
 .pnp.js
 
@@ -290,6 +291,11 @@ repos/
 # Local ad hoc agent research. Durable Wayfinder research belongs under the
 # relevant tracked `.scratch/<effort>/research/` directory instead.
 /.scratch/research/
+
+# GraphQL query cache, which depends on the selected providers
+/packages/cms-contentful/gql/graphql-cache.d.ts
+/packages/cms-contentstack/gql/graphql-cache.d.ts
+/packages/cms-drupal/gql/graphql-cache.d.ts
 
 # Local compiler caches
 apps/api/.swc/

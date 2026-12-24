@@ -18,6 +18,7 @@ export const toCommercetoolsAddress = (
     country: address.country,
     postalCode: address.postalCode,
     streetName: address.addressLine1,
+    streetNumber: "",
   };
   const withKey = key === undefined ? base : { ...base, key };
   const withAddressLine2 =

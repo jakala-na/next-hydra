@@ -1,4 +1,4 @@
-import { CountryCode } from "@repo/commerce/domain/checkout";
+import { CountryCode } from "@repo/commerce-core/domain/checkout";
 import {
   PaymentAttemptReference,
   PaymentConfirmationReference,
@@ -61,6 +61,7 @@ describe(buildSavePaymentOptionsActions, () => {
           postalCode: payment.billingAddress.postalCode,
           state: payment.billingAddress.region,
           streetName: payment.billingAddress.addressLine1,
+          streetNumber: "",
         },
       },
     ]);
@@ -93,6 +94,7 @@ describe(buildSavePaymentOptionsActions, () => {
         country: "US",
         postalCode: "10001",
         streetName: "1 Parameterized Way",
+        streetNumber: "",
       },
     });
   });

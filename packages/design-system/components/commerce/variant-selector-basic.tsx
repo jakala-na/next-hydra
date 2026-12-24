@@ -1,6 +1,9 @@
 "use client";
 
-import * as RadioGroupPrimitive from "@radix-ui/react-radio-group";
+import {
+  Root as RadioGroup,
+  Item as RadioGroupItem,
+} from "@radix-ui/react-radio-group";
 import { cn } from "@repo/design-system/lib/utils";
 
 export interface VariantItem {
@@ -35,7 +38,7 @@ const VariantSelectorBasic = ({
   value,
   variants,
 }: VariantSelectorBasicProps) => (
-  <RadioGroupPrimitive.Root
+  <RadioGroup
     aria-label={label}
     className={cn("flex flex-wrap gap-3", className)}
     value={value}
@@ -43,7 +46,7 @@ const VariantSelectorBasic = ({
   >
     {variants.map((variant) => (
       <div key={variant.id} className="flex items-center">
-        <RadioGroupPrimitive.Item
+        <RadioGroupItem
           id={variant.id}
           value={variant.value}
           disabled={variant.disabled}
@@ -69,10 +72,10 @@ const VariantSelectorBasic = ({
               key={option.name}
             />
           ))}
-        </RadioGroupPrimitive.Item>
+        </RadioGroupItem>
       </div>
     ))}
-  </RadioGroupPrimitive.Root>
+  </RadioGroup>
 );
 
 export default VariantSelectorBasic;

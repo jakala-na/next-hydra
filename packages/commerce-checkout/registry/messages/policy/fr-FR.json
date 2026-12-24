@@ -1,0 +1,9 @@
+{
+  "web": {
+    "checkout": {
+      "violations": {
+        "generic": "Le paiement ne peut pas continuer tant que ce problème n’est pas résolu."
+      }
+    }
+  }
+}

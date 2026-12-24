@@ -1,0 +1,127 @@
+---
+title: Local development
+description: Start local applications, configure your editor and run project checks.
+---
+
+## Start the project
+
+Run `pnpm install` from the project root and configure the [environment variables](/docs/operate/environment-variables). Trust the local HTTPS certificate once per machine.
+
+```bash
+pnpm exec portless trust
+```
+
+Choose your CMS to start an existing project. For a new project, [set up the CMS](/docs/getting-started#set-up-your-cms) first.
+
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tab value="Contentful" forceMount>
+
+Run `pnpm dev` for all applications or `pnpm --filter web dev` for the site alone. The site reads your Contentful space and environment from `apps/web/.env.local`.
+
+</Tab>
+<Tab value="Contentstack" forceMount>
+
+Run `pnpm dev` for all applications or `pnpm --filter web dev` for the site alone. Check that `CONTENTSTACK_ENVIRONMENT` matches the environment where you published your pages.
+
+</Tab>
+<Tab value="Drupal" forceMount>
+
+Start DDEV and use `dev:web` to run Next.js on port 3001, where Drupal sends publishing notifications.
+
+```bash
+(cd apps/drupal && ddev start)
+pnpm --filter @repo/drupal dev:web
+```
+
+To run other applications such as API and Admin, use `pnpm exec turbo run dev --filter='!web'` in a second terminal.
+
+</Tab>
+</Tabs>
+
+## Addresses
+
+[Portless](https://portless.sh) gives each running application a local HTTPS address. Replace `<project>` with your project name.
+
+| Application   | Address                                 |
+| ------------- | --------------------------------------- |
+| Site          | `https://web.<project>.localhost`       |
+| API           | `https://api.<project>.localhost`       |
+| Admin         | `https://admin.<project>.localhost`     |
+| Storybook     | `https://storybook.<project>.localhost` |
+| Email preview | `https://email.<project>.localhost`     |
+
+If your project uses Merchant Center, its app runs at `http://localhost:3001`. See `apps/ct-admin/README.md` for the login flow.
+
+Run `pnpm exec portless doctor` to diagnose certificate and port issues.
+
+In a Git worktree, the branch name prefixes the hostname, as in `https://my-branch.web.<project>.localhost`. Each branch can run independently.
+
+## Local sign-in [#sign-in-on-your-computer]
+
+Register a callback URL with your sign-in provider so visitors return to your local site after signing in. For WorkOS, use the following URL.
+
+```text
+https://web.<project>.localhost/api/auth/callback
+```
+
+## Webhooks and local tunnels [#let-a-service-reach-your-computer]
+
+External services can’t reach `.localhost`. Use a tunnel to forward webhooks from a public URL to your local API. For company registration, do this before sending invitations.
+
+If the API needs a webhook signing secret at startup, [reserve a stable address first](/docs/cookbook/b2b-store#4-let-workos-reach-your-api). For an API that is already configured, use a temporary [ngrok](https://ngrok.com) URL. Stop any existing API process before running these commands.
+
+```bash
+# First terminal: everything except the API
+pnpm exec turbo run dev --filter='!api'
+
+# Second terminal: the API with a public address
+pnpm --filter api dev:public
+```
+
+Register the public URL printed by the second command with the webhook provider. Update the destination whenever the temporary URL changes.
+
+## Check your changes
+
+| Command | What it does |
+| --- | --- |
+| `pnpm typecheck` | Checks TypeScript types |
+| `pnpm test` | Runs the test suites |
+| `pnpm lint` | Checks lint rules |
+| `pnpm format` | Formats files and applies automatic fixes |
+| `pnpm build` | Builds all applications |
+| `pnpm test:e2e` | Runs the tests in a browser. `tests/e2e/README.md` lists the settings. |
+
+Type checking, unit tests, lint and formatting run without service credentials. Builds require the project’s [environment variables](/docs/operate/environment-variables).
+
+## Edit GraphQL in your editor
+
+Your CMS package includes a local GraphQL schema. [GraphQLSP](https://github.com/0no-co/GraphQLSP#configuration-platforms-and-limits) uses it to suggest fields. gql.tada infers the TypeScript result from the fields you select. Neither needs a running CMS.
+
+Use the project’s TypeScript 7.1.2 in your editor. GraphQLSP supports TypeScript 7 on macOS and Linux.
+
+### Cursor and VS Code
+
+Install the recommended [TypeScript Native Preview](https://marketplace.visualstudio.com/items?itemName=TypeScriptTeam.native-preview) and [GraphQLSP](https://marketplace.visualstudio.com/items?itemName=0no-co.vscode-graphqlsp) extensions. If your editor doesn’t list one, use a compatible VSIX from its publisher. Reload the window and select the workspace TypeScript version when prompted. Your project’s `.vscode/settings.json` points the native server at `./node_modules/typescript`.
+
+### Zed
+
+Open a TypeScript file. The project’s `.zed/settings.json` starts GraphQLSP, which launches the workspace TypeScript server. Restart the language server if you installed dependencies after opening the project.
+
+### Check the connection
+
+Try the [collection query for your CMS](/docs/learn/fetching-content#fetching-a-collection).
+
+- In `graphql()`, completions should include article fields from the schema in your CMS package’s `tsconfig.json`.
+- In TypeScript, hover over an article in the result to see the fields you selected.
+
+If TypeScript works but GraphQL suggestions are missing, check that GraphQLSP is running. Compare the TypeScript version in the editor with `pnpm exec tsc --version`. If only new fields are missing, [refresh the schema](#after-you-change-content-types).
+
+## After you change content types
+
+Regenerate the local GraphQL schema and types after changing the CMS content model. Replace `<settings-file>` with the absolute path to the CMS settings file.
+
+```bash
+pnpm --filter cli cli cms generate --env-file <settings-file>
+```
+
+Commit the generated files so the editor and the build server use the same schema.

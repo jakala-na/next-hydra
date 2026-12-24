@@ -35,12 +35,9 @@ const workos = vi.hoisted(() => ({
 
 vi.mock("@workos-inc/node", () => ({
   WorkOS: class {
+    readonly userManagement = { getUser: workos.getUser };
     readonly webhooks = { constructEvent: workos.constructEvent };
   },
-}));
-
-vi.mock(import("../admin"), () => ({
-  getWorkosUser: workos.getUser,
 }));
 
 vi.mock("@repo/observability/log", () => ({

@@ -10,7 +10,7 @@
         "composition": {
           "templates": [
             {
-              "source": "tokens.ts.template",
+              "source": "tokens.template.ts",
               "target": "packages/tokens/index.ts",
               "slots": {}
             }
@@ -33,7 +33,7 @@
         "composition": {
           "templates": [
             {
-              "source": "absent.ts.template",
+              "source": "absent.template.ts",
               "target": "packages/tokens/optional.ts",
               "slots": {}
             }

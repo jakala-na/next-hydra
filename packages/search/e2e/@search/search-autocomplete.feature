@@ -7,7 +7,7 @@ Feature: Search autocomplete
     And search autocomplete has these direct results:
       | Section  | Result                                    | URL                                           |
       | Content  | Choosing the right excavator for the job | /resources/choosing-the-right-excavator      |
-      | Products | A789 BC Deep Mining Excavator            | /product/a789-bc-deep-mining-excavator       |
+      | Products | A789 BC Deep Mining Excavator            | /products/a789-bc-deep-mining-excavator       |
     And the Search provider returns these keyword suggestions for "excavator":
       | Keyword                  |
       | excavator attachments   |

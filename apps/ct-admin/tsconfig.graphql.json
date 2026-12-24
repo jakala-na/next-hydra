@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "plugins": [
+      {
+        "name": "gql.tada/ts-plugin",
+        "schema": "./gql/schema.graphql",
+        "tadaOutputLocation": "./gql/mc-env.d.ts"
+      }
+    ]
+  },
+  "include": ["./lib/graphql.ts"]
+}

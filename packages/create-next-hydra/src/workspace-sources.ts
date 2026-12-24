@@ -9,7 +9,7 @@ import {
   Stream,
 } from "effect";
 import type { PlatformError, Scope } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { SourceAcquisitionFailed, SourceStorageRetained } from "./errors.ts";
 import { confirmStopped } from "./process-group.ts";

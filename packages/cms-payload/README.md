@@ -1,10 +1,10 @@
 # Payload CMS
 
-An embedded Payload 4.0.0-beta.6 provider for Next.js 16.4.3. Supports CMS-only sites and mixed Commerce/Search storefronts. The native editor lives at `/cms`; REST lives at `/api/cms`, GraphQL at `/api/cms/graphql`, and public pages use the existing localized catch-all. Commerce and Search install conditional recipes; omitted capabilities do not add their editor blocks, dependencies or CLI commands.
+An embedded Payload 4.0.0-beta.15 provider for Next.js 16.5.3. Supports CMS-only sites and mixed Commerce/Search storefronts. The native editor lives at `/cms`; REST lives at `/api/cms`, GraphQL at `/api/cms/graphql`, and public pages use the existing localized catch-all. Commerce and Search install conditional recipes; omitted capabilities do not add their editor blocks, dependencies or CLI commands.
 
 ## Local development
 
-From the repository root, with Node 24.22.1 or newer on the 24.x line, pnpm and Docker running:
+From the repository root, with Node 24.22.3 or newer on the 24.x line, pnpm and Docker running:
 
 ```sh
 pnpm --filter create-next-hydra compose cms-payload
@@ -12,8 +12,10 @@ pnpm --filter create-next-hydra compose cms-payload --check
 cd workspaces/cms-payload/apps/cli
 pnpm cli cms provision --app-directory ../web --port 5448 --url http://localhost:3018
 cd ../web
-pnpm dev --port 3018
+pnpm dev:app --port 3018
 ```
+
+The example uses Next directly on the fixed verification port. For Portless development, first obtain the app’s actual URL with `pnpm exec portless get web.cms-payload`, then pass that origin to `cms provision --url`. Keep `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` aligned with the chosen origin; Brands route records must include its hostname.
 
 Provisioning creates PostgreSQL 17 in an isolated Docker Compose project and named volume, bound to `127.0.0.1:5448`. It generates private application secrets in `apps/web/.env` and bootstrap credentials in `packages/cms-payload/.cache/editorial.env`, both mode 0600. Open `/cms` and use the credentials from that private file. The initial user is an administrator, despite its product-neutral `editor@example.test` address.
 
@@ -34,21 +36,21 @@ Migration and seed commands also load `--app-directory`'s `.env` when present. S
 
 ## Delivery and editorial behavior
 
-The storefront uses the Local API, with explicit `overrideAccess: false`. Anonymous reads use `user: null` and published-only access rules. Pages and site settings support drafts and versions; media is public website imagery. One Pages collection owns unique lowercase paths across landing pages and articles. Paths are shared across locales; titles, content, navigation and SEO are localized with `en-US` fallback. `/cms` and `/api` are reserved. Seed content includes an illustrated homepage, resource center, three complete articles, navigation and announcement. Commerce compositions also receive an Equipment page with a product collection. The native Pages editor exposes article body fields when `kind` is `article`, and landing-page blocks otherwise. Article pages and cards format publication dates for the reader's locale using UTC calendar days. Featured Articles preserves editorial selection order; Latest Articles sorts by publication date and creation time. Public article collections enforce published-only access, while authenticated previews can include drafts.
+The storefront uses the Local API, with explicit `overrideAccess: false`. Anonymous reads use `user: null` and published-only access rules. Pages and site settings support drafts and versions; media is public website imagery. One Pages collection owns unique lowercase paths across landing pages and articles. Paths are shared across locales; titles, content, navigation and SEO are localized with the installed default-locale fallback. `/cms` and `/api` are reserved. Seed content includes an illustrated homepage, resource center, three complete articles, brand name, navigation, footer and announcement. Commerce compositions also receive an Equipment page with a product collection. The native Pages editor exposes article body fields when `kind` is `article`, and landing-page blocks otherwise. Article pages and cards format publication dates for the reader's locale using UTC calendar days. Featured Articles preserves editorial selection order; Latest Articles sorts by publication date and creation time. Public article collections enforce published-only access, while authenticated previews can include drafts.
 
-Public reads run inside `"use cache"`, use `cacheLife("hours")`, and share the `payload:content` tag. Cache Components stays enabled. Request headers and Draft Mode are inspected outside the cached functions. Preview requires both a Draft Mode cookie and a currently valid Payload editorial session. Preview reads drafts without entering the shared cache. `/api/draft` derives its destination from the stored document and sets the requested locale cookie; `/api/disable-draft` exits preview. Native live preview saves drafts and refreshes the authenticated iframe after autosave.
+Public reads run inside `"use cache"`, use `cacheLife("cms")`, and share the `cms` tag. Cache Components stays enabled. Request headers and Draft Mode are inspected outside the cached functions. Preview requires both a Draft Mode cookie and a currently valid Payload editorial session. Preview reads drafts without entering the shared cache. `/api/draft` derives its destination from the stored document and sets the requested locale cookie; `/api/disable-draft` exits preview. Native live preview saves drafts and refreshes the authenticated iframe after autosave.
 
-The Payload Next config disables `experimental.varyParams` on Next 16.3. Browser verification found sibling article content being reused during client navigation when Draft Mode bypassed PPR; published navigation was correct. Concrete URL parameters remain in client cache keys while prefetching, provider data caching and Cache Components remain enabled. This avoids a preview bypass variant of the [reported sibling prefetch cache problem](https://github.com/vercel/next.js/issues/98037); remove the workaround only after verifying preview navigation on an upgraded Next release.
+The native Payload wrapper supports Cache Components and opts editor modules out of instant navigation. The public site retains the shared application's partial-prefetch behavior. Saved draft/live-preview reads bypass public caches.
 
 REST and GraphQL remain available for integrations and a later transport change. They enforce the same native collection access rules. GraphQL production introspection/playground are disabled and query complexity is bounded. Storefront rendering currently uses the Local API; it has not been rewritten around generated GraphQL operations.
 
-Changes to pages, media and site settings enqueue a cache event in the same PostgreSQL transaction. REST, GraphQL and native admin server functions drain committed events after their top-level operation. Search compositions also drain their separate indexing queue. A rollback removes its cache event with the document changes. Expiration happens before event deletion; failed deliveries remain available for retry. The initial broad tag intentionally invalidates related pages, navigation and media together.
+Changes to pages, media and site settings enqueue a cache event in the same PostgreSQL transaction. REST, GraphQL and native admin server functions drain committed events after their top-level operation. Search compositions also drain their separate indexing queue. A rollback removes its cache event with the document changes. Expiration happens before event deletion; failed deliveries remain available for retry. The broad recovery tag intentionally invalidates related pages, navigation, metadata, sitemaps and media together. Page events also expire current and previous paths in every installed locale, targeting next-intl’s internal destinations.
 
 SDK writes outside Next.js (seeds, imports and maintenance scripts) leave committed events for a protected runner. Call `GET /api/cms/revalidate` with `Authorization: Bearer <CMS_REVALIDATION_SECRET>` after such writes, and periodically retry failures. Each call drains at most 100 events per queue; repeat while `remaining` is true. A concurrent Search worker also reports remaining work. No scheduler is installed automatically. A Vercel Cron caller would need its authorization secret wired deliberately; this route does not implicitly use `CRON_SECRET`.
 
 ## Optional Commerce and Search
 
-`cms-payload-commerce` adds the Product Collection editor block and renderer, using the selected Commerce core to resolve category IDs and stream products. An empty category selects the full catalog. `cms-payload-search` adds the shared Resource projection, PostgreSQL indexing queue, Algolia Content writer and `cms search` commands commands. The complete named workspace is `storefront-payload` (Web 3038, API 3039, admin 3040, PostgreSQL 5458); `cms-payload` remains CMS-only.
+`cms-payload-commerce` adds the Product Collection editor block and renderer, using the selected Commerce core to resolve category IDs and stream products. An empty category selects the full catalog. `cms-payload-search` adds the shared Resource projection, PostgreSQL indexing queue, Algolia Content writer and `cms search` commands. The complete named workspace is `storefront-payload` (Web 3038, API 3039, admin 3040, PostgreSQL 5458); `cms-payload` remains CMS-only.
 
 Payload's Search projection uses one record per page and regional locale, the shared `contentCard` contract, and locale facet filtering. It indexes only published landing pages and articles. Locale fallback matches public delivery, but a locale must itself be published. Queue events contain document identities, never draft bodies, and join the originating PostgreSQL transaction. A worker re-reads published state, waits for Algolia tasks, then acknowledges the batch. Unpublishing a locale removes its record while preserving other published locales; deleting a document removes all its regional records. PostgreSQL advisory locking serializes workers; failures leave pending events. Media changes queue card reconciliation too.
 
@@ -75,7 +77,7 @@ Reindex, prune and clear accept repeatable `--id <page-id>` to limit the request
 
 The runner returns a structured HTTP 503 response when Search delivery fails, keeping pending Search events for retry while allowing Next to finish cache-tag expiration. Search availability does not block fresh published content. Resource seeding uses one curated collection on `/resources`; `/articles` separately demonstrates the automatic Latest Articles collection.
 
-Native types and migration snapshots are generated from canonical source with all integrations selected. Checked-in SQL migrations include the optional tables to keep one stable migration history across selections. CMS-only compositions omit the corresponding native fields, collections and integration code. Do not create a new native migration from a reduced composition: it could propose dropping optional tables. Generate schema migrations from the canonical full configuration, review them, then apply them explicitly to each database before releasing compatible code.
+Native types and migration snapshots are generated from canonical source with all integrations selected. Checked-in SQL migrations include the optional tables to keep one stable migration history across selections. CMS-only compositions omit the corresponding native fields, collections and integration code. Do not create a new native migration from a reduced composition: it could propose dropping optional tables. Generate schema migrations with every optional integration and every shipped locale enabled, review them, then apply them explicitly to each database before releasing compatible code.
 
 ## PostgreSQL, storage and Vercel
 
@@ -97,38 +99,29 @@ The initial provider was verified locally with Docker PostgreSQL and a productio
 
 ## Verification and source ownership
 
-After changing canonical source, refresh and check composition before application verification. Do not edit the copied application/provider to implement a change.
+After changing canonical source, refresh and check composition before application verification. Provider unit/contract tests run from source; application checks run in the checked named workspace.
 
 ```sh
-# Repository root: provider unit checks and source typecheck
 pnpm --filter @repo/cms-payload test
 pnpm --filter @repo/cms-payload typecheck
 pnpm registry:check
 pnpm test:environment
 pnpm --filter create-next-hydra compose cms-payload
 pnpm --filter create-next-hydra compose cms-payload --check
-
-# Web production build/start, in a separate terminal
-cd workspaces/cms-payload/apps/web
-pnpm build
-pnpm start --port 3018
-
-# After the server is ready, from the composed provider in another terminal
-cd workspaces/cms-payload/packages/cms-payload
-node --env-file ../../apps/web/.env --import tsx scripts/verify-transactions.ts
-node --env-file ../../apps/web/.env --env-file .cache/editorial.env --import tsx scripts/verify.ts
+pnpm --dir workspaces/cms-payload typecheck
+pnpm --dir workspaces/cms-payload --filter web build
 ```
 
-The PostgreSQL check proves rollback and committed SDK cache-event delivery against the running server. The HTTP check exercises uploads, image optimization, anonymous REST/GraphQL draft isolation, saved preview authorization, locale negotiation, SEO, cached missing routes, publication, rename, unpublish, deletion and the protected retry runner. Manually verify native rich-text editing, upload drawers and autosave/live preview in the checked workspace too.
+Verify native editing, upload drawers, saved preview, live preview, locale-specific publishing and public cache invalidation against that server. One-off HTTP/database verification scripts are maintainer research and are not installed into customer projects. Source contract tests cover Search delivery and maintenance behavior; the composition suite covers independent Search selection and Brands constraints.
 
-In a full workspace whose Search credentials are intentionally absent, run `scripts/verify-transactions.ts --search-unavailable` to assert structured retry failures while proving that committed cache expiration still reaches public pages.
-
-Regenerate native types/import map after changing configuration, then reconcile those outputs into canonical source. `scripts/normalize-import-map.ts` supplies the portable `ImportMap` annotation missing from the native generator. Keep the provider and Web on the same TypeScript peer version: differing peer contexts can install duplicate Payload UI instances and break editor contexts even when compilation succeeds.
+Regenerate native types/import map after configuration changes and reconcile outputs into canonical source. `scripts/normalize-import-map.ts` supplies the portable `ImportMap` annotation missing from the native generator. Keep provider and Web on the same TypeScript/React peer versions to avoid duplicate native editor contexts.
 
 ## Payload v4 beta baseline
 
-This WIP integration targets exact matching `4.0.0-beta.6` releases, Next.js 16.4.3 and Node 24.22.1+. Application typechecks use native TypeScript 7.0.2, satisfying Payload's minimum supported TypeScript version of 6.0.3. The source checkout patches its native compiler with `@effect/tsgo`; JavaScript TypeScript 6.0.3 remains available to tools that import the compiler API, including composition transforms and Algolia generation. The official v3→v4 codemods were applied to both provider packages; native types and import maps are regenerated from the selected configuration. See [Payload's migration guide](https://payloadcms.com/docs/beta/migration-guide/v4) for upstream changes.
+This integration pins matching `4.0.0-beta.15` packages, Next.js16.5.3, Node24.22.3+ on the24.x line and React19.3.1. Payload4 remains a prerelease as of December23,2026. The workspace uses main's native TypeScript7.1.2 and Effect4.2.1 toolchain. No Payload-specific JavaScript compiler fallback is installed. See the [versioned upgrade guide](https://github.com/payloadcms/payload/blob/v4.0.0-beta.15/docs/migration-guide/v4.mdx).
+
+The fresh schemas include native array/block physical IDs and public row UUIDs, expanded auth-session metadata, file transform/stored metadata and cloud upload sessions. They were generated with cloud client uploads enabled and the union of the shipped editorial and Commerce locale profiles (including Canadian English/French); local configurations use a subset of that baseline. Native generated SDK locale types reference the installed i18n Locale, rather than freezing the maintainer profile into every customer. PostgreSQL migrations also encode installed locales. After customizing localization, generate/review the corresponding native migration before provisioning or serving that profile. This provider has native code-first schema/provision/seed commands; the portable `cms data` importer offered by Contentful/Contentstack is not implemented here.
 
 The v4 schema history is a fresh initial baseline, not an upgrade path for the previous WIP databases. Recreate the local editorial database/volume, then run `cms provision` to migrate and seed from scratch. Do not apply this initial migration over a database initialized by the earlier v3 implementation. This reset is intentional for the zero-user prototype. CMS commands remain in the existing Effect CLI.
 
-Public Local API reads continue to pass `overrideAccess: false`; trusted provisioning and queue work explicitly bypass access. Historical page/settings versions require a current editorial session. The v4 editor defaults publication to the active locale; use its Publish all locales action when appropriate. Publication status is locale-specific, so field fallback alone does not publish another locale. Starter pages explicitly populate and publish each supported locale, using curated translations when available and English starter content otherwise. Public caching still uses Cache Components with request/preview context outside cached functions. Next's `partialPrefetching: false` preserves the existing link behavior during this upgrade.
+Public Local API reads continue to pass `overrideAccess: false`; trusted provisioning and queue work explicitly bypass access. Historical page/settings versions require a current editorial session. The v4 editor defaults publication to the active locale; use its Publish all locales action when appropriate. Publication status is locale-specific, so field fallback alone does not publish another locale. Starter pages explicitly populate and publish each supported locale, using curated translations when available and English starter content otherwise. Public caching still uses Cache Components with request/preview context outside cached functions. Partial prefetching follows the shared application configuration.

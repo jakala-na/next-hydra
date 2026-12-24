@@ -1,0 +1,11 @@
+{
+  "web": {
+    "customerAccount": {
+      "connectingAccount": "Conectando tu cuenta de cliente…",
+      "continueToAccount": "Continuar a tu cuenta"
+    },
+    "orderHistory": {
+      "findPreviousOrders": "Buscar pedidos anteriores"
+    }
+  }
+}

@@ -1,0 +1,44 @@
+---
+title: Site search
+description: How pages and products appear in autocomplete and search results.
+---
+
+Algolia searches an **index**, a copy of the fields you want visitors to search.
+
+## Content indexing
+
+Header autocomplete and the results page at `/search` read the same content index. Publishing a page and updating its index record happen separately.
+
+If a page opens by URL but searching for its title returns nothing, check its record in Algolia. Each CMS sends records to Algolia differently.
+
+- [Contentful](#index-contentful-articles-and-landing-pages) sends signed webhooks when editors publish or unpublish articles and landing pages.
+- [Contentstack](/docs/cookbook/search-contentstack) uses the Algolia app to sync landing pages.
+- [Drupal](/docs/cookbook/search-drupal) uses Search API to index published content, including articles.
+
+### Index Contentful articles and landing pages
+
+Follow **Search · Contentful** in your [setup guide](/docs/operate/setup-guide) to connect Contentful to Algolia. Publishing an entry updates its published translations in the index. Unpublishing a translation removes its result.
+
+To index all published articles and landing pages without republishing them, run these commands from the project root.
+
+```sh
+pnpm --filter cli cli search reindex --dry-run
+pnpm --filter cli cli search reindex
+```
+
+Use `--type article` for articles only, `--locale fr-FR` for French or `--entry <entry-id>` for a single entry.
+
+## Product indexing
+
+A store has a separate index for products. The site uses it for product listings, categories and filters. Search results can include products alongside articles.
+
+Individual product pages and CMS product blocks read from the commerce platform directly. They work without Algolia.
+
+- **Shopify** uses the Algolia AI Search & Discovery app. Publish products to Online Store for indexing and to Headless for display in the storefront.
+- **commercetools** uses a connector configured by the project CLI. Set up the catalog, stores and sales channels before provisioning search.
+
+When checking prices in search results, select the market where the product is available. For company pricing, compare the result as a visitor and as a signed-in company buyer.
+
+## Next
+
+[Stores and languages](/docs/learn/stores) explains how the site selects a locale and currency. [Products and search](/docs/learn/catalog) covers product attributes and filters.

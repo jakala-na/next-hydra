@@ -1,10 +1,16 @@
 import { Effect, FileSystem, Schema, Sink, Stream } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 // Outputs of a successful controlled installer for the authored application example.
 export const installedApplication = (directory: string) =>
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
+    if (!(yield* fs.exists(`${directory}/pnpm-lock.yaml`))) {
+      yield* fs.writeFileString(
+        `${directory}/pnpm-lock.yaml`,
+        "lockfileVersion: '9.0'\n"
+      );
+    }
     yield* fs.makeDirectory(`${directory}/node_modules/.pnpm`, {
       recursive: true,
     });
@@ -50,27 +56,30 @@ export const packageManager = (
   Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     return ChildProcessSpawner.make((command) =>
-      Effect.succeed(
-        ChildProcessSpawner.makeHandle({
-          all: Stream.empty,
-          exitCode:
-            command._tag === "StandardCommand" &&
+      Effect.gen(function* () {
+        const exitCode = yield* Effect.cached(
+          command._tag === "StandardCommand" &&
             command.args.includes("--version")
-              ? Effect.succeed(ChildProcessSpawner.ExitCode(0))
-              : Effect.suspend(() => {
-                  if (
-                    command._tag !== "StandardCommand" ||
-                    !command.options.cwd
-                  ) {
-                    return Effect.die(
-                      "Expected an installer working directory"
-                    );
-                  }
-                  return install(command.options.cwd);
-                }).pipe(
-                  Effect.provideService(FileSystem.FileSystem, fs),
-                  Effect.map(ChildProcessSpawner.ExitCode)
-                ),
+            ? Effect.succeed(ChildProcessSpawner.ExitCode(0))
+            : Effect.suspend(() => {
+                if (
+                  command._tag !== "StandardCommand" ||
+                  !command.options.cwd
+                ) {
+                  return Effect.die("Expected an installer working directory");
+                }
+                return install(command.options.cwd);
+              }).pipe(
+                Effect.provideService(FileSystem.FileSystem, fs),
+                Effect.map(ChildProcessSpawner.ExitCode)
+              )
+        );
+        return ChildProcessSpawner.makeHandle({
+          all: Stream.empty,
+          exitCode,
+          exitStatus: exitCode.pipe(
+            Effect.map((code) => ({ _tag: "Exited", code }))
+          ),
           getInputFd: () => Sink.drain,
           getOutputFd: () => Stream.empty,
           isRunning: Effect.succeed(false),
@@ -78,9 +87,9 @@ export const packageManager = (
           pid: ChildProcessSpawner.ProcessId(2_147_483_647),
           stderr: Stream.empty,
           stdin: Sink.drain,
-          stdout: Stream.make(new TextEncoder().encode("10.11.0\n")),
+          stdout: Stream.make(new TextEncoder().encode("12.16.1\n")),
           unref: Effect.succeed(Effect.void),
-        })
-      )
+        });
+      })
     );
   });

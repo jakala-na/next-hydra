@@ -1,40 +1,56 @@
 import { createCanonicalContentSearchProjection } from "@repo/search/content-search-projection";
+import { PRODUCT_DISCOVERY } from "@repo/search/product-discovery";
+import { localization } from "@repo/site-config";
 import { describe, expect, it } from "vitest";
 
-import { algoliaProductFieldPath } from "./connector/commercetools/generated-product";
+import {
+  ALGOLIA_CONNECTOR_CURRENCIES,
+  ALGOLIA_CONNECTOR_LOCALES,
+  algoliaProductFieldPath,
+} from "./connector/commercetools/generated-product";
 import { contentIndexSettings } from "./content-mapping";
 import { productIndexSettings } from "./index-settings";
+
+const { storefronts } = localization;
+const [{ currency, locale }] = storefronts;
 
 describe("Algolia index settings", () => {
   it("configures localized Product fields without duplicating Product records", () => {
     const settings = productIndexSettings({
-      currency: "USD",
+      currency,
       sort: "price-asc",
-      storefronts: [
-        { currency: "USD", locale: "en-US" },
-        { currency: "EUR", locale: "es-ES" },
-      ],
+      storefronts,
     });
 
-    expect(settings.searchableAttributes).toEqual([
-      "productCard.title.en-US",
-      "unordered(productCard.description.en-US)",
-      "unordered(categories.label.en-US)",
-      "productCard.title.es-ES",
-      "unordered(productCard.description.es-ES)",
-      "unordered(categories.label.es-ES)",
-    ]);
+    expect(settings.searchableAttributes).toEqual(
+      ALGOLIA_CONNECTOR_LOCALES.flatMap((siteLocale) => [
+        `productCard.title.${siteLocale}`,
+        `unordered(productCard.description.${siteLocale})`,
+        `unordered(categories.label.${siteLocale})`,
+        `unordered(attributeFacets.${siteLocale})`,
+      ])
+    );
     expect(settings.attributesForFaceting).toEqual(
       expect.arrayContaining([
-        "searchable(category.en-US)",
-        "searchable(category.es-ES)",
+        ...ALGOLIA_CONNECTOR_LOCALES.map(
+          (siteLocale) => `searchable(category.${siteLocale})`
+        ),
         "availability",
-        "price.USD",
-        "price.EUR",
+        ...ALGOLIA_CONNECTOR_CURRENCIES.map((code) => `price.${code}`),
         "filterOnly(priceAudienceIds)",
       ])
     );
-    expect(settings.ranking?.[0]).toBe("asc(price.USD)");
+    expect(settings.ranking?.[0]).toBe(`asc(price.${currency})`);
+    for (const siteLocale of ALGOLIA_CONNECTOR_LOCALES) {
+      for (const { id, control } of PRODUCT_DISCOVERY.facets.filter(
+        ({ id: facetId }) => facetId.startsWith("attribute.")
+      )) {
+        const field = `attributeFacets.${siteLocale}.${id.slice("attribute.".length)}`;
+        expect(settings.attributesForFaceting).toContain(
+          control === "range" ? field : `searchable(${field})`
+        );
+      }
+    }
   });
 
   it("derives scalar and localized Algolia paths from generated Product types", () => {
@@ -44,20 +60,20 @@ describe("Algolia index settings", () => {
     expect(algoliaProductFieldPath("variants.attributes.model")).toBe(
       "variants.attributes.model"
     );
-    expect(algoliaProductFieldPath("variants.attributes.color.en-US")).toBe(
-      "variants.attributes.color.en-US"
+    expect(algoliaProductFieldPath(`variants.attributes.color.${locale}`)).toBe(
+      `variants.attributes.color.${locale}`
     );
 
-    // @ts-expect-error en-NZ is not one of the generated application locales.
-    algoliaProductFieldPath("variants.attributes.color.en-NZ");
+    // @ts-expect-error the path must end in a configured locale.
+    algoliaProductFieldPath("variants.attributes.color.unconfigured");
     // @ts-expect-error numeric Product attributes have no localized child path.
-    algoliaProductFieldPath("variants.attributes.model.en-US");
+    algoliaProductFieldPath(`variants.attributes.model.${locale}`);
   });
 
   it("keeps Content locale filtering out of returned records", () => {
     const settings = contentIndexSettings(
       createCanonicalContentSearchProjection("content"),
-      ["en-US", "de-DE"]
+      ALGOLIA_CONNECTOR_LOCALES
     );
 
     expect(settings.attributesForFaceting).toContain("filterOnly(locales)");

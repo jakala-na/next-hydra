@@ -1,16 +1,16 @@
-import type { CartId } from "@repo/commerce/domain/cart";
+import type { CartId } from "@repo/commerce-core/domain/cart";
 import {
   DeliveryGroupReference,
   DeliveryPlanQuoteReference,
   DeliveryPlanReference,
   ShippingOptionReference,
-} from "@repo/commerce/domain/delivery-plan";
+} from "@repo/commerce-core/domain/delivery-plan";
 import type {
   DeliveryGroupReference as DeliveryGroupReferenceValue,
   DeliveryPlanQuoteReference as DeliveryPlanQuoteReferenceValue,
   DeliveryPlanReference as DeliveryPlanReferenceValue,
   ShippingOptionReference as ShippingOptionReferenceValue,
-} from "@repo/commerce/domain/delivery-plan";
+} from "@repo/commerce-core/domain/delivery-plan";
 import { Option, Schema } from "effect";
 
 const PLAN_PREFIX = "delivery-plan-";

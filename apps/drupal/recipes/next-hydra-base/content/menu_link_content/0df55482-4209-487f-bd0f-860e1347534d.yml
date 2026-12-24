@@ -1,0 +1,42 @@
+_meta:
+  version: "1.0"
+  entity_type: menu_link_content
+  uuid: 0df55482-4209-487f-bd0f-860e1347534d
+  bundle: menu_link_content
+  default_langcode: en
+  depends:
+    86f0e2fb-8e92-4698-b85e-27cd4154ca9e: node
+default:
+  enabled:
+    - value: true
+  title:
+    - value: Resources
+  description:
+    - value: "Equipment selection, operation, and maintenance guidance."
+  menu_name:
+    - value: footer
+  link:
+    - title: null
+      options: {}
+      target_uuid: 86f0e2fb-8e92-4698-b85e-27cd4154ca9e
+  external:
+    - value: false
+  rediscover:
+    - value: false
+  weight:
+    - value: 1
+  expanded:
+    - value: false
+  revision_translation_affected:
+    - value: true
+translations:
+  en-ca:
+    title:
+      - value: Resources
+    description:
+      - value: Equipment selection, operation, and maintenance guidance.
+  fr-ca:
+    title:
+      - value: Ressources
+    description:
+      - value: Conseils sur le choix, l’utilisation et l’entretien de l’équipement.

@@ -1,0 +1,5 @@
+{
+  "id": "company-registration",
+  "schema": ["../company-registration/postgres/schema.ts"],
+  "migrations": "../company-registration/postgres/migrations"
+}

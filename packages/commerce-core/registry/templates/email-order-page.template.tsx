@@ -1,0 +1,38 @@
+import { EmailOrderPage } from "@repo/commerce-core/orders/email-page";
+/*{% echo imports %}*/
+import { orderIdFromRoute } from "@repo/commerce-core/orders/history-selection";
+import { EmailOrderDetailSkeleton } from "@repo/commerce-core/orders/loading";
+import { loadEmailOrder } from "@repo/commerce-provider/orders/email-runtime";
+import { hasLocale } from "@repo/i18n";
+import { routing } from "@repo/i18n/routing";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+export const metadata: Metadata = {
+  referrer: "no-referrer",
+  robots: { follow: false, index: false },
+};
+
+async function OrderPage({
+  params,
+}: {
+  readonly params: Promise<{ readonly locale: string; readonly id: string }>;
+}) {
+  const { locale, id } = await params;
+  const orderId = orderIdFromRoute(id);
+  if (!hasLocale(routing.locales, locale) || !orderId) {
+    notFound();
+  }
+  return (
+    <EmailOrderPage locale={locale} orderId={orderId} load={loadEmailOrder} />
+  );
+}
+
+export default function Order(props: Parameters<typeof OrderPage>[0]) {
+  return (
+    <Suspense fallback={<EmailOrderDetailSkeleton />}>
+      <OrderPage {...props} />
+    </Suspense>
+  );
+}

@@ -24,7 +24,9 @@ jobs:
           fetch-depth: 0
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/setup@v1
+        with:
+          install: false
 
       - name: Install Node.js
         uses: actions/setup-node@v7
@@ -97,12 +99,12 @@ jobs:
       - name: Sync Drupal storefront
         if: github.event_name == 'workflow_dispatch' || steps.drupal.outputs.affected == 'true'
         run: |
-          pnpm --filter create-next-hydra compose storefront-drupal --no-install
-          pnpm --filter create-next-hydra compose storefront-drupal --check
+          pnpm --filter create-next-hydra compose commercetools-b2b-drupal --no-install
+          pnpm --filter create-next-hydra compose commercetools-b2b-drupal --check
 
       - name: Prepare Algolia Search dependencies
         if: github.event_name == 'workflow_dispatch' || steps.drupal.outputs.affected == 'true'
-        working-directory: workspaces/storefront-drupal/apps/drupal
+        working-directory: workspaces/commercetools-b2b-drupal/apps/drupal
         env:
           COMPOSER_MEMORY_LIMIT: -1
         run: |
@@ -111,7 +113,7 @@ jobs:
 
       - name: Deploy composed Drupal storefront
         if: github.event_name == 'workflow_dispatch' || steps.drupal.outputs.affected == 'true'
-        working-directory: workspaces/storefront-drupal
+        working-directory: workspaces/commercetools-b2b-drupal
         env:
           ACQUIA_ENVIRONMENT_ALIAS: ${{ vars.ACQUIA_ENVIRONMENT_ALIAS }}
           COMPOSER_MEMORY_LIMIT: -1

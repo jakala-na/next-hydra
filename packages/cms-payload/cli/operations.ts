@@ -1,5 +1,5 @@
 import type { Effect } from "effect";
-import type { Command } from "effect/unstable/cli";
+import type { Command } from "effect/cli";
 
 export type CmsOperationRunner<E, R> = (
   script: string,

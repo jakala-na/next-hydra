@@ -62,6 +62,16 @@
       "non_localizable": false,
       "uid": "link_url",
       "unique": false
+    },
+    {
+      "uid": "source_key",
+      "display_name": "Source key",
+      "data_type": "text",
+      "mandatory": false,
+      "multiple": false,
+      "non_localizable": true,
+      "unique": true,
+      "field_metadata": {}
     }
   ],
   "title": "Announcement",

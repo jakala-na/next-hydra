@@ -2,14 +2,94 @@
   "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
   "items": [
     {
-      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
-      "name": "commerce-api",
+      "name": "commerce-http-host",
       "type": "registry:item",
-      "title": "Commerce backend application",
-      "description": "The Commerce backend: Checkout, Address Book, company Registration and its workflow. Installed with the whole Commerce package.",
+      "title": "Commerce HTTP host",
+      "registryDependencies": ["commerce-api-base"],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/commerce/api",
+          "id": "next-hydra/recipe/commerce-http-host",
+          "kind": "recipe",
+          "providerDependencies": [
+            { "cwd": "apps/api", "slot": "auth", "section": "dependencies" },
+            { "cwd": "apps/api", "slot": "commerce", "section": "dependencies" }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-customer-http",
+      "type": "registry:item",
+      "title": "Buyer HTTP authentication",
+      "registryDependencies": ["commerce-http-host"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-customer-http",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-registration-customer-env"]
+            },
+            {
+              "providers": ["commerce"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-registration-customer-env"]
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-personal-http",
+      "type": "registry:item",
+      "title": "Personal order programs",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-personal-http",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-b2c",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-company-http",
+      "type": "registry:item",
+      "title": "Company order programs",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce-company-http",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-registration-api",
+      "type": "registry:item",
+      "title": "Company registration API",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/registration/api",
           "kind": "recipe",
           "providerDependencies": [
             { "cwd": "apps/api", "section": "dependencies", "slot": "auth" },
@@ -24,53 +104,138 @@
               "source": "apps/api/app/icon.png",
               "target": "apps/api/app/icon.png"
             }
+          ],
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/email",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/company-registration",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "svix",
+              "specifier": "^1.66.0",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            },
+            {
+              "cwd": "apps/api",
+              "name": "@repo/commerce-b2b",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-registration-customer-env"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-registration-customer-env"]
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/auth/keys",
+              "export": "keys",
+              "as": "auth"
+            },
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/auth/keys",
+              "export": "webhookKeys",
+              "as": "authWebhook"
+            },
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/email/keys",
+              "export": "keys",
+              "as": "email"
+            },
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/company-registration/api/environment",
+              "export": "registrationApiKeys",
+              "as": "registrationApiKeys"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/company-registration/registry/env/api-example.ts",
+              "export": "registration"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/email/registry/env/api-example.ts",
+              "export": "email"
+            },
+            {
+              "target": "apps/api/app/api/storefront/[[...rest]]/route.ts",
+              "slot": "layers",
+              "module": "@/lib/registration/submission",
+              "export": "registrationSubmission"
+            },
+            {
+              "target": "apps/api/lib/storefront-api.ts",
+              "slot": "apis",
+              "module": "@repo/company-registration/http/registration-api",
+              "export": "RegistrationSubmissionApi"
+            },
+            {
+              "target": "apps/api/app/api/admin/[[...rest]]/route.ts",
+              "slot": "layers",
+              "module": "@/lib/registration/http-runtime",
+              "export": "registrationReview"
+            },
+            {
+              "target": "apps/api/lib/admin-api.ts",
+              "slot": "apis",
+              "module": "@repo/company-registration/http/registration-api",
+              "export": "RegistrationReviewApi"
+            }
+          ],
+          "templates": [
+            {
+              "source": "apps/api/registry/templates/application-api.template.ts",
+              "target": "apps/api/lib/openapi.ts",
+              "slots": {}
+            }
           ]
         }
       },
       "files": [
         {
-          "path": "__tests__/address-book-rest-route.test.ts",
-          "target": "~/apps/api/__tests__/address-book-rest-route.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "__tests__/checkout-rest-route.test.ts",
-          "target": "~/apps/api/__tests__/checkout-rest-route.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "__tests__/health.test.ts",
-          "target": "~/apps/api/__tests__/health.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "__tests__/registration-rest-route.test.ts",
           "target": "~/apps/api/__tests__/registration-rest-route.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": ".env.example",
-          "target": "~/apps/api/.env.example",
-          "type": "registry:file"
-        },
-        {
-          "path": ".gitignore",
-          "target": "~/apps/api/.gitignore",
-          "type": "registry:file"
-        },
-        {
-          "path": "AGENTS.md",
-          "target": "~/apps/api/AGENTS.md",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/address-book/route.ts",
-          "target": "~/apps/api/app/address-book/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/checkout/[[...rest]]/route.ts",
-          "target": "~/apps/api/app/checkout/[[...rest]]/route.ts",
           "type": "registry:file"
         },
         {
@@ -84,58 +249,8 @@
           "type": "registry:file"
         },
         {
-          "path": "app/global-error.tsx",
-          "target": "~/apps/api/app/global-error.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/health/route.ts",
-          "target": "~/apps/api/app/health/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/layout.tsx",
-          "target": "~/apps/api/app/layout.tsx",
-          "type": "registry:file"
-        },
-        {
           "path": "app/openapi.json/route.ts",
           "target": "~/apps/api/app/openapi.json/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/registrations/[[...rest]]/route.ts",
-          "target": "~/apps/api/app/registrations/[[...rest]]/route.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "CLAUDE.md",
-          "target": "~/apps/api/CLAUDE.md",
-          "type": "registry:file"
-        },
-        {
-          "path": "env.ts",
-          "target": "~/apps/api/env.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "instrumentation.ts",
-          "target": "~/apps/api/instrumentation.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/address-book/http.ts",
-          "target": "~/apps/api/lib/address-book/http.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/address-book/runtime.ts",
-          "target": "~/apps/api/lib/address-book/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/auth/admin-runtime.ts",
-          "target": "~/apps/api/lib/auth/admin-runtime.ts",
           "type": "registry:file"
         },
         {
@@ -149,43 +264,8 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/checkout/http.ts",
-          "target": "~/apps/api/lib/checkout/http.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/checkout/runtime.ts",
-          "target": "~/apps/api/lib/checkout/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/commerce/runtime.ts",
-          "target": "~/apps/api/lib/commerce/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/company-member-invitation-composition.test.ts",
-          "target": "~/apps/api/lib/company-member-invitation-composition.test.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/company-member-invitations/runtime.ts",
           "target": "~/apps/api/lib/company-member-invitations/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/openapi-docs.ts",
-          "target": "~/apps/api/lib/openapi-docs.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/openapi.ts",
-          "target": "~/apps/api/lib/openapi.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/registration/http-runtime.ts",
-          "target": "~/apps/api/lib/registration/http-runtime.ts",
           "type": "registry:file"
         },
         {
@@ -224,18 +304,102 @@
           "type": "registry:file"
         },
         {
-          "path": "next.config.ts",
-          "target": "~/apps/api/next.config.ts",
+          "path": "workflows/register-company.ts",
+          "target": "~/apps/api/workflows/register-company.ts",
           "type": "registry:file"
         },
         {
-          "path": "package.json",
+          "path": "lib/registration/submission.ts",
+          "target": "~/apps/api/lib/registration/submission.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": [
+        "email-resend-setup",
+        "commerce-api-base",
+        "commerce-api-workflow",
+        "storefront-http-router",
+        "admin-http-router"
+      ]
+    },
+    {
+      "name": "commerce-api-base",
+      "type": "registry:item",
+      "title": "Commerce API application shell",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/api/base",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "apps/api/registry/templates/env.template.ts",
+              "target": "apps/api/env.ts",
+              "slots": { "environments": "factory" }
+            },
+            {
+              "source": "apps/api/registry/templates/next-config.template.ts",
+              "target": "apps/api/next.config.ts",
+              "slots": { "finalConfiguration": "call" }
+            },
+            {
+              "source": "apps/api/registry/templates/env-example.template",
+              "target": "apps/api/.env.example",
+              "slots": { "variables": "string-lines" }
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "__tests__/health.test.ts",
+          "target": "~/apps/api/__tests__/health.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": ".gitignore",
+          "target": "~/apps/api/.gitignore",
+          "type": "registry:file"
+        },
+        {
+          "path": "AGENTS.md",
+          "target": "~/apps/api/AGENTS.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/global-error.tsx",
+          "target": "~/apps/api/app/global-error.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/health/route.ts",
+          "target": "~/apps/api/app/health/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "app/layout.tsx",
+          "target": "~/apps/api/app/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "CLAUDE.md",
+          "target": "~/apps/api/CLAUDE.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "instrumentation.ts",
+          "target": "~/apps/api/instrumentation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/api/package.json",
           "target": "~/apps/api/package.json",
           "type": "registry:file"
         },
         {
-          "path": "scripts/skip-ci.js",
-          "target": "~/apps/api/scripts/skip-ci.js",
+          "path": "scripts/skip-ci.mjs",
+          "target": "~/apps/api/scripts/skip-ci.mjs",
           "type": "registry:file"
         },
         {
@@ -252,13 +416,193 @@
           "path": "vitest.config.ts",
           "target": "~/apps/api/vitest.config.ts",
           "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-api-workflow",
+      "type": "registry:item",
+      "title": "API Workflow SDK host",
+      "registryDependencies": ["commerce-api-base"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/api/workflow",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "workflow",
+              "specifier": "5.4.0",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/next.config.ts",
+              "slot": "finalConfiguration",
+              "module": "workflow/next",
+              "export": "withWorkflow"
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "commerce-registration-admin-api",
+      "type": "registry:item",
+      "title": "Standalone Admin registration reviewer authentication",
+      "registryDependencies": ["commerce-registration-api"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/registration-admin-api",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-registration-admin-env"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-registration-admin-env"]
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/api/env.ts",
+              "slot": "environments",
+              "module": "@repo/auth/keys",
+              "export": "adminKeys",
+              "as": "adminAuth"
+            },
+            {
+              "target": "apps/api/.env.example",
+              "slot": "variables",
+              "module": "packages/company-registration/registry/env/api-example.ts",
+              "export": "standaloneReview"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "lib/auth/admin-runtime.ts",
+          "target": "~/apps/api/lib/auth/admin-runtime.ts",
+          "type": "registry:file"
         },
         {
-          "path": "workflows/register-company.ts",
-          "target": "~/apps/api/workflows/register-company.ts",
+          "path": "lib/registration/http-runtime.ts",
+          "target": "~/apps/api/lib/registration/http-runtime.ts",
           "type": "registry:file"
         }
       ]
+    },
+    {
+      "name": "commerce-impersonation-api",
+      "type": "registry:item",
+      "title": "Staff impersonation API host",
+      "registryDependencies": ["commerce-api-base", "auth-impersonation-http"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/impersonation-api-host",
+          "kind": "recipe",
+          "providerDependencies": [
+            { "cwd": "apps/api", "slot": "auth", "section": "dependencies" }
+          ],
+          "packages": [
+            {
+              "cwd": "apps/api",
+              "name": "@repo/auth-contract",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-impersonation-api-env"]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "app/impersonation/[[...rest]]/route.ts",
+          "target": "~/apps/api/app/impersonation/[[...rest]]/route.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "storefront-http-router",
+      "type": "registry:item",
+      "title": "Storefront HTTP router",
+      "registryDependencies": ["commerce-api-base"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/storefront-http-router",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "apps/api/registry/templates/storefront-route.template.ts",
+              "target": "apps/api/app/api/storefront/[[...rest]]/route.ts",
+              "slots": { "layers": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/storefront-api.template.ts",
+              "target": "apps/api/lib/storefront-api.ts",
+              "slots": { "apis": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/storefront-openapi.template.ts",
+              "target": "apps/api/app/api/storefront/openapi.json/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
+    },
+    {
+      "name": "admin-http-router",
+      "type": "registry:item",
+      "title": "Admin HTTP router",
+      "registryDependencies": ["commerce-api-base"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/admin-http-router",
+          "kind": "recipe"
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "apps/api/registry/templates/admin-route.template.ts",
+              "target": "apps/api/app/api/admin/[[...rest]]/route.ts",
+              "slots": { "layers": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/admin-api.template.ts",
+              "target": "apps/api/lib/admin-api.ts",
+              "slots": { "apis": "members" }
+            },
+            {
+              "source": "apps/api/registry/templates/admin-openapi.template.ts",
+              "target": "apps/api/app/api/admin/openapi.json/route.ts",
+              "slots": {}
+            }
+          ]
+        }
+      },
+      "files": []
     }
   ]
 }

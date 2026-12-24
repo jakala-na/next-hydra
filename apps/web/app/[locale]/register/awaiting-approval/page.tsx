@@ -1,4 +1,5 @@
-import { getTranslations, hasLocale, setRequestLocale } from "@repo/i18n";
+import { getTranslations, hasLocale } from "@repo/i18n";
+import { Link } from "@repo/i18n/navigation";
 import { routing } from "@repo/i18n/routing";
 import { notFound } from "next/navigation";
 
@@ -9,7 +10,6 @@ export default async function AwaitingApprovalPage({
   if (!hasLocale(routing.locales, locale)) {
     notFound();
   }
-  setRequestLocale(locale);
 
   const t = await getTranslations({
     locale,
@@ -29,9 +29,9 @@ export default async function AwaitingApprovalPage({
           {t("description")}
         </p>
         <div className="mt-8 flex justify-center gap-4">
-          <a className="text-sm text-stone-900 underline" href="/">
+          <Link className="text-sm text-stone-900 underline" href="/">
             {t("backToSite")}
-          </a>
+          </Link>
         </div>
       </div>
     </main>

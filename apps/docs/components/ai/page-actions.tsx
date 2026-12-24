@@ -27,7 +27,7 @@ export function LLMCopyButton({
 }: {
   markdownUrl: string;
 }) {
-  const [isLoading, setLoading] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
   const [checked, onClick] = useCopyButton(async () => {
     const cached = cache.get(markdownUrl);
     if (cached) {
@@ -35,7 +35,7 @@ export function LLMCopyButton({
       return;
     }
 
-    setLoading(true);
+    setIsLoading(true);
 
     try {
       await navigator.clipboard.write([
@@ -49,12 +49,13 @@ export function LLMCopyButton({
         }),
       ]);
     } finally {
-      setLoading(false);
+      setIsLoading(false);
     }
   });
 
   return (
     <button
+      type="button"
       disabled={isLoading}
       className={cn(
         buttonVariants({
@@ -87,7 +88,7 @@ export function ViewOptions({
 }) {
   const items = useMemo(() => {
     const fullMarkdownUrl =
-      typeof window === "undefined"
+      globalThis.window === undefined
         ? "loading"
         : new URL(markdownUrl, window.location.origin);
     const q = `Read ${fullMarkdownUrl}, I want to ask questions about it.`;

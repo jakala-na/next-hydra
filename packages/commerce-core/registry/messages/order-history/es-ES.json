@@ -1,0 +1,49 @@
+{
+  "web": {
+    "orderHistory": {
+      "description": "Tus compras y actualizaciones de entrega.",
+      "detailDescription": "Artículos comprados, importes, entrega y seguimiento.",
+      "account": "Cuenta",
+      "date": "Fecha",
+      "allStores": "Todas las tiendas",
+      "apply": "Aplicar",
+      "unattributed": "Sin registrar",
+      "payment": "Pago",
+      "fulfillment": "Preparación",
+      "cancellation": "Cancelación",
+      "empty": "Aún no hay pedidos",
+      "emptyPage": "Aún no se han encontrado pedidos coincidentes. Sigue buscando.",
+      "nextPage": "Página siguiente",
+      "firstPage": "Pedidos recientes",
+      "back": "Volver a los pedidos",
+      "discounts": "Descuentos",
+      "shipments": "Envíos",
+      "orderNumberFilter": "Número de pedido",
+      "purchaseOrderFilter": "Número de orden de compra",
+      "dateFrom": "Desde",
+      "dateTo": "Hasta",
+      "anyStatus": "Cualquier estado",
+      "clearFilters": "Borrar filtros",
+      "continueSearch": "Seguir buscando",
+      "emptyDescription": "Tus pedidos aparecerán aquí después de tu primera compra.",
+      "noMatches": "No hay pedidos coincidentes",
+      "noMatchesDescription": "Prueba otro número de pedido o ajusta los filtros.",
+      "continueShopping": "Seguir comprando",
+      "search": "Buscar",
+      "searchPlaceholder": "Introducir número de pedido",
+      "filters": "Filtros",
+      "statusLabel": "Estado",
+      "viewOrder": "Ver pedido",
+      "pagination": "Páginas de pedidos",
+      "retry": "Reintentar",
+      "historyLimit": "Se muestran los pedidos de los últimos {days, number} días. Los pedidos anteriores no están disponibles aquí.",
+      "emptyRecent": "No hay pedidos recientes",
+      "emptyRecentDescription": "No tienes pedidos en el historial disponible."
+    },
+    "customerArea": {
+      "navigation": {
+        "orders": "Pedidos"
+      }
+    }
+  }
+}

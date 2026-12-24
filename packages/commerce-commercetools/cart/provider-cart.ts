@@ -1,13 +1,14 @@
 import type {
   CartLineItemSummaryAttribute,
   ProductTypeKey,
-} from "@repo/commerce/domain/cart-snapshot";
+} from "@repo/commerce-core/domain/cart-snapshot";
 import type {
   CheckoutDetails,
   ShippingAddress,
-} from "@repo/commerce/domain/checkout";
-import type { CommerceBusinessUnitId } from "@repo/commerce/domain/commerce-account";
-import type { CurrencyCode } from "@repo/commerce/domain/money";
+} from "@repo/commerce-core/domain/checkout";
+import type { CommerceBusinessUnitId } from "@repo/commerce-core/domain/commerce-account";
+import type { CurrencyCode } from "@repo/commerce-core/domain/money";
+import type { CartDiscount } from "@repo/commerce-core/domain/promotions";
 
 export type CommercetoolsAddress = {
   readonly additionalStreetInfo?: string | null;
@@ -18,6 +19,7 @@ export type CommercetoolsAddress = {
   readonly region?: string | null;
   readonly state?: string | null;
   readonly streetName?: string | null;
+  readonly streetNumber?: string | null;
 };
 
 export type CommercetoolsMoney = {
@@ -26,6 +28,7 @@ export type CommercetoolsMoney = {
 };
 
 export type CommercetoolsPrice = {
+  readonly customerGroup?: { readonly id: string } | null;
   readonly value: CommercetoolsMoney;
   readonly discounted: {
     readonly value: CommercetoolsMoney | null;
@@ -33,6 +36,14 @@ export type CommercetoolsPrice = {
 };
 
 export type CommercetoolsCart = {
+  readonly deletedDiscountCodeIds?: readonly string[];
+  readonly productDiscountsApplied?: boolean;
+  readonly discountCodes?: readonly {
+    readonly id: string;
+    readonly code: string;
+    readonly applicable: boolean;
+  }[];
+  readonly discounts?: readonly CartDiscount[];
   readonly id: string;
   readonly version: number;
   readonly customerId?: string;
@@ -58,6 +69,13 @@ export type CommercetoolsCart = {
   readonly payments?: readonly CommercetoolsPayment[];
   readonly totalLineItemQuantity: number;
   readonly totalPrice: CommercetoolsMoney;
+  readonly taxMode?: string;
+  readonly taxIncludedInPrice?: boolean;
+  readonly taxedPrice?: {
+    readonly totalGross: CommercetoolsMoney;
+    readonly totalNet: CommercetoolsMoney;
+    readonly totalTax: CommercetoolsMoney | null;
+  } | null;
   readonly checkoutDetails?: CheckoutDetails;
   readonly shippingAddress?: ShippingAddress | null;
   readonly itemShippingAddresses: readonly CommercetoolsAddress[];
@@ -93,8 +111,10 @@ export type CommercetoolsPayment = {
 };
 
 export type CommercetoolsLineItem = {
+  readonly discounts?: readonly CartDiscount[];
   readonly id: string;
   readonly productId: string;
+  readonly distributionChannel?: { readonly id: string } | null;
   readonly productType?: ProductTypeKey;
   readonly name?: string | null;
   readonly variant: {

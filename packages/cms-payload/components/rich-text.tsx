@@ -4,7 +4,7 @@ import type { Locale } from "@repo/i18n";
 import { z } from "zod";
 
 import { scopedMediaUrl } from "../lib/media";
-import { contentPath } from "../lib/paths";
+import { contentPath, localizeLink } from "../lib/paths";
 import { getContentScope, scopedLink } from "../lib/scope";
 import type { Page } from "../payload-types";
 
@@ -32,7 +32,7 @@ export async function ContentRichText({
   const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
     ...defaultConverters,
     link: ({ node, nodesToJSX }) => {
-      let href = scopedLink(node.fields.url ?? "", scope);
+      let href = scopedLink(localizeLink(node.fields.url ?? "", locale), scope);
       if (node.fields.linkType === "internal") {
         const document = documentLink.safeParse(node.fields.doc);
         href = "#";

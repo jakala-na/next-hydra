@@ -2,6 +2,7 @@ import { runtimeEnvironmentManifestFromSchema } from "@repo/cli-core/runtime-env
 import { Schema } from "effect";
 
 import type { RuntimeCredentials } from "./model";
+import { commerceRuntimeApplications } from "./runtime-applications";
 
 const commerceRuntimeEnvironmentSchema = {
   COMMERCETOOLS_CLIENT_ID: Schema.String,
@@ -12,10 +13,10 @@ const commerceRuntimeEnvironmentSchema = {
 } as const;
 
 export const commerceRuntimeEnvironmentManifest =
-  runtimeEnvironmentManifestFromSchema(commerceRuntimeEnvironmentSchema, [
-    "web",
-    "api",
-  ]);
+  runtimeEnvironmentManifestFromSchema(
+    commerceRuntimeEnvironmentSchema,
+    commerceRuntimeApplications
+  );
 
 export const commerceRuntimeEnvironment = (
   credentials: RuntimeCredentials

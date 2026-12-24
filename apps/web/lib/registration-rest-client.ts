@@ -1,30 +1,19 @@
 import "server-only";
-import { RegistrationHttpApi } from "@repo/registration/http/registration-api";
+import { resolveRegistrationApiBaseUrl } from "@repo/company-registration/http/client";
+import { RegistrationSubmissionApi } from "@repo/company-registration/http/registration-api";
 import { Context, Effect, Layer } from "effect";
-import {
-  FetchHttpClient,
-  HttpClient,
-  HttpClientRequest,
-} from "effect/unstable/http";
-import { HttpApiClient } from "effect/unstable/httpapi";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { HttpApiClient } from "effect/http-api";
 
 import {
   classifyRegistrationResponse,
   exposeRegistrationResponseError,
 } from "./registration-http-response-error";
 
-const TRAILING_SLASH_PATTERN = /\/$/u;
-
-const resolveApiBaseUrl = (baseUrl?: string) => {
-  if (baseUrl !== undefined) {
-    return Effect.succeed(baseUrl.replace(TRAILING_SLASH_PATTERN, ""));
-  }
-
-  return Effect.promise(async () => {
-    const { env } = await import("@/env");
-    return env.NEXT_PUBLIC_API_URL.replace(TRAILING_SLASH_PATTERN, "");
-  });
-};
+const publicApiUrl = Effect.promise(async () => {
+  const { env } = await import("@/env");
+  return env.NEXT_PUBLIC_API_URL;
+});
 
 export const makeRegistrationRestClient = Effect.fn(
   "RegistrationRestClient.make"
@@ -32,9 +21,12 @@ export const makeRegistrationRestClient = Effect.fn(
   accessToken?: string,
   baseUrl?: string
 ) {
-  const resolvedBaseUrl = yield* resolveApiBaseUrl(baseUrl);
+  const resolvedBaseUrl = yield* resolveRegistrationApiBaseUrl(
+    baseUrl,
+    publicApiUrl
+  );
 
-  return yield* HttpApiClient.make(RegistrationHttpApi, {
+  return yield* HttpApiClient.make(RegistrationSubmissionApi, {
     baseUrl: resolvedBaseUrl,
     transformClient: HttpClient.mapRequest((request) => {
       const acceptedRequest = HttpClientRequest.acceptJson(request);
@@ -47,24 +39,20 @@ export const makeRegistrationRestClient = Effect.fn(
   }).pipe(
     Effect.map((client) => ({
       registrations: {
-        approve: (
-          request: Parameters<typeof client.registrations.approve>[number]
+        create: (
+          request: Omit<
+            NonNullable<
+              Parameters<typeof client.registrationSubmission.create>[number]
+            >,
+            "responseMode"
+          >
         ) =>
           exposeRegistrationResponseError(
-            client.registrations.approve(request)
+            client.registrationSubmission.create({
+              ...request,
+              responseMode: "decoded-only",
+            })
           ),
-        create: (
-          request: Parameters<typeof client.registrations.create>[number]
-        ) =>
-          exposeRegistrationResponseError(client.registrations.create(request)),
-        get: (request: Parameters<typeof client.registrations.get>[number]) =>
-          exposeRegistrationResponseError(client.registrations.get(request)),
-        list: (request: Parameters<typeof client.registrations.list>[number]) =>
-          exposeRegistrationResponseError(client.registrations.list(request)),
-        reject: (
-          request: Parameters<typeof client.registrations.reject>[number]
-        ) =>
-          exposeRegistrationResponseError(client.registrations.reject(request)),
       },
     })),
     Effect.provide(FetchHttpClient.layer)

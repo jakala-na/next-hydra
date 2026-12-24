@@ -1,4 +1,3 @@
-import type { Locale } from "@repo/i18n/types";
 import { initGraphQLTada } from "gql.tada";
 
 import type { introspection } from "./gql/graphql-env.d.ts";
@@ -9,7 +8,7 @@ export const graphql = initGraphQLTada<{
     Long: number;
     Currency: string;
     DateTime: string;
-    Locale: Locale;
+    Locale: string;
     Country: string;
     Json: JSON;
     KeyReferenceInput: string;

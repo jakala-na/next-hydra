@@ -28,7 +28,7 @@ const fingerprint = (content: Uint8Array, mode: number): Fingerprint => ({
 
 function compareFile(
   previous: WorkspaceObservation["entries"][number] | undefined,
-  wanted: PreparedFile | undefined,
+  wanted: PreparedWorkspace["files"][number] | undefined,
   before: Fingerprint | null,
   returning = false
 ) {
@@ -41,9 +41,17 @@ function compareFile(
       : desired;
   let conflict = !same(before, desired);
   if (!returning) {
+    // A clean checkout can already contain the committed generated task policy.
+    // Adopt only exact output; differing unowned files still require reconciliation.
     conflict = previous
       ? !same(before, previous.applied) && !same(before, after)
-      : before !== null;
+      : before !== null &&
+        !(
+          wanted?.target === "turbo.json" &&
+          wanted.origin.kind === "policy" &&
+          wanted.origin.policy === "application-tasks" &&
+          same(before, desired)
+        );
   }
   return { after, conflict, desired };
 }
@@ -247,6 +255,18 @@ export class WorkspaceFiles extends Context.Service<
           observation.entries.map((entry) => [entry.target, entry])
         );
         const changes = new Map<string, FileChange>();
+        if (
+          observation.pending?.kind === "installation" &&
+          !same(
+            yield* observe(observation.directory, "pnpm-lock.yaml"),
+            observation.pending.lockfile ?? null
+          )
+        ) {
+          changes.set("pnpm-lock.yaml", {
+            kind: "conflict",
+            target: "pnpm-lock.yaml",
+          });
+        }
         const targets = new Set([
           ...applied.keys(),
           ...desired.keys(),

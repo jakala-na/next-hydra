@@ -19,8 +19,8 @@ describe(makeSearchRuntime, () => {
     const runtime = makeSearchRuntime({
       getClientConfiguration: () => ({
         autocompleteRoutes: {
-          contentPathPrefix: "/",
-          productPathPrefix: "/product",
+          locale: audience.locale,
+          productPathPrefix: "/products",
           searchPath: "/search",
         },
         endpoint: "/api/search/en-US",

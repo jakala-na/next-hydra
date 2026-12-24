@@ -18,6 +18,7 @@
   "exclude": [
     "../../apps/admin/.next",
     "../../apps/admin/app/api/auth",
-    "../../apps/admin/node_modules"
+    "../../apps/admin/node_modules",
+    "**/*.template.*"
   ]
 }

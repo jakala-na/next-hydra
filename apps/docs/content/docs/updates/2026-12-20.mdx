@@ -1,0 +1,57 @@
+---
+title: December 20, 2026
+description: Contentful support, registry namespaces and purchasing options.
+---
+
+## Build a site with Contentful
+
+The Contentful provider supports editorial sites and storefronts with Shopify or commercetools. The starter homepage includes a hero and featured articles. Storefronts also include a product collection.
+
+Create an editorial site with [Algolia search](/docs/learn/search).
+
+```sh
+pnpm dlx create-next-hydra@latest my-site --yes \
+  --cms contentful --search algolia --without auth --without commerce
+```
+
+Follow the generated setup guide to install a Contentful app in an empty environment. Run `cms provision` with the app credentials to create content types, import starter entries and generate GraphQL types.
+
+## Edit the homepage
+
+Configure Live Preview with the URL from `cms preview`. Editors can then select the hero heading to edit it, reorder featured articles and embed blocks in rich text. Visitors continue to see the published page.
+
+## Choose a registry
+
+By default, `--cms contentful` installs the built-in Contentful provider. To use another publisher’s version, prefix the name with its registry namespace, as in `--cms acme:contentful`. Add-ons use the same syntax, such as `--add-on acme:commerce/reports`. See [Other registries](/docs/operate/create-next-hydra#other-registries).
+
+## Choose how customers buy
+
+The `commerce.purchasing` recipe replaces the previous storefront add-ons. Select `b2c` for personal purchases or `b2b` for company purchases. Each store uses one purchasing model and one checkout. B2B also requires a staff interface for registration approvals.
+
+## Shopping lists [#compose-shopping-lists]
+
+The purchasing model determines who can access each list. commercetools stores lists in its Shopping Lists service. Shopify projects use PostgreSQL. The CLI checks storage and access requirements before writing files.
+
+Run `catalog --details` with your provider and recipe flags to inspect requirements and missing choices.
+
+## Drupal and Canvas
+
+The Drupal starter now installs core 11.4.14. Existing installations should run database updates, rebuild node access records and clear caches after upgrading. The Drupal app README includes the commands.
+
+Canvas Translate beta supports independent translated layouts with the bundled Canvas patches. The editor now supports saved patterns and Library previews. Translated previews open the translated alias when it exists. Canvas drafts keep drop zones in empty template slots. The base recipe includes local video and document media types and an optional per-article slot below the body. The starter refreshes the Library after installing Drupal and generates component types for the selected workspace. Large pages keep working cache invalidation when Drupal sends more tags than Next.js accepts.
+
+## Rendering and navigation
+
+The web app uses Next.js 16.5.3. Contentful, Drupal and Contentstack supply page metadata and published sitemap entries. Preview requests stay outside the published page cache. The web app prerenders the default locale’s homepage and loads other CMS paths on demand. Canvas shares the localized template across routes. Drupal tags and shorter cache limits apply to each page and template. Preview article lists use the previewer account.
+
+Desktop and mobile menus keep local page transitions in Next.js. Pointing at a link or focusing it with the keyboard starts prefetching that destination.
+
+Published Contentful queries use automatic persisted queries. The frontend caches the page and its linked content separately from navigation, announcements and the sitemap. See the Contentful package README for webhook tags.
+
+## Connect publishing to the frontend
+
+Contentstack projects include a private Contentstack Admin app for managing webhooks across branches, environments and frontend URLs. Contentful projects can manage webhooks with `cms webhooks`. Both receivers look up direct parents on publication to refresh pages with previously missing references. Follow the [publishing guide](/docs/learn/content#publishing) to verify delivery before extending the default cache lifetime.
+
+## Migration
+
+Upgrade the CLI before using this version of the registry. If you maintain a custom integration, run `catalog --graph` and update its internal IDs to use the new `next-hydra/recipe/` and `next-hydra/package/` paths.

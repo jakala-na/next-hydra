@@ -12,12 +12,14 @@ import { ProductListingRoot } from "./product-listing-root";
 import {
   createProductListingUrl,
   parseProductListingUrl,
-  productListingStateMapping,
+  productListingStateMappingFor,
 } from "./product-listing-routing";
 import type { ProductListingRouteState } from "./product-listing-routing";
+import { categorySearchClient } from "./product-listing-scope";
 import { ProductListingSkeleton } from "./product-listing-skeleton";
 
 export interface ProductListingProps {
+  readonly categoryKey?: string;
   readonly endpoint: string;
   readonly locale: Locale;
   readonly serverUrl: string;
@@ -25,6 +27,7 @@ export interface ProductListingProps {
 }
 
 export function ProductListing({
+  categoryKey,
   endpoint,
   locale,
   serverUrl,
@@ -35,7 +38,12 @@ export function ProductListing({
     () => true,
     () => false
   );
-  const client = useMemo(() => createProxySearchClient(endpoint), [endpoint]);
+  const client = useMemo(() => {
+    const proxy = createProxySearchClient(endpoint);
+    return categoryKey === undefined
+      ? proxy
+      : categorySearchClient(proxy, categoryKey);
+  }, [endpoint, categoryKey]);
   const router = useMemo(
     () =>
       history<ProductListingRouteState>({
@@ -62,10 +70,11 @@ export function ProductListing({
   return (
     <InstantSearchSSRProvider {...serverState}>
       <ProductListingRoot
+        categoryKey={categoryKey}
         locale={locale}
         routing={{
           router,
-          stateMapping: productListingStateMapping,
+          stateMapping: productListingStateMappingFor(categoryKey),
         }}
         searchClient={client}
       />

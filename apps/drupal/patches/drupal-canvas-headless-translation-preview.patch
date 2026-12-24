@@ -1,0 +1,223 @@
+diff --git a/modules/canvas_headless/src/Controller/AssertionController.php b/modules/canvas_headless/src/Controller/AssertionController.php
+index 1aa43682..3f90dd6a 100644
+--- a/modules/canvas_headless/src/Controller/AssertionController.php
++++ b/modules/canvas_headless/src/Controller/AssertionController.php
+@@ -12,6 +12,7 @@ use Drupal\Component\Plugin\Exception\PluginNotFoundException;
+ use Drupal\Core\Controller\ControllerBase;
+ use Drupal\Core\Entity\Exception\UndefinedLinkTemplateException;
+ use Drupal\Core\Routing\TrustedRedirectResponse;
++use Drupal\Core\TypedData\TranslatableInterface;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+ use Symfony\Component\HttpFoundation\JsonResponse;
+ use Symfony\Component\HttpFoundation\Request;
+@@ -74,7 +75,8 @@ class AssertionController extends ControllerBase {
+    * when the app reports wherever the editor currently is).
+    */
+   public function mint(Request $request): JsonResponse {
+-    $path = $this->resolvePath($request);
++    $context = $this->previewContext($request);
++    $path = $this->resolvePath($request, $context['language'] ?? NULL);
+     // The host marks its in-place renewal lane: those assertions are
+     // relayed into the embedded app over postMessage, so the grant demands
+     // PKCE proof of the running session to redeem them. Activation and
+@@ -84,7 +86,7 @@ class AssertionController extends ControllerBase {
+     $assertion = $this->previewUrlGenerator->issueForPath(
+       $path,
+       $renewal,
+-      $this->previewContext($request),
++      $context,
+     );
+     // The route requires the permission the generator checks, so a NULL here
+     // means the two got out of sync — fail loudly, not with a broken preview.
+@@ -117,9 +119,10 @@ class AssertionController extends ControllerBase {
+    * The Canvas editor cannot know the edited entity's public path (the SPA
+    * boots from a generic route; see CanvasPathProcessor), so activation
+    * passes the entity instead and the path is resolved — and access-checked
+-   * — server-side.
++   * — server-side. A preview in another language enters at the path of that
++   * translation, which may have its own path alias.
+    */
+-  protected function resolvePath(Request $request): string {
++  protected function resolvePath(Request $request, ?string $language = NULL): string {
+     $entity_type = (string) $request->query->get('entity_type', '');
+     $entity_id = (string) $request->query->get('entity', '');
+     if ($entity_type === '' && $entity_id === '') {
+@@ -136,6 +139,11 @@ class AssertionController extends ControllerBase {
+     if ($entity === NULL) {
+       throw new NotFoundHttpException('The entity does not exist.');
+     }
++    $url_options = [];
++    if ($language !== NULL && $entity instanceof TranslatableInterface && $entity->hasTranslation($language)) {
++      $entity = $entity->getTranslation($language);
++      $url_options['language'] = $entity->language();
++    }
+     if (!$entity->access('view')) {
+       throw new AccessDeniedHttpException('The entity may not be viewed.');
+     }
+@@ -146,7 +154,7 @@ class AssertionController extends ControllerBase {
+       return '/';
+     }
+     try {
+-      $path = $entity->toUrl()->toString(TRUE)->getGeneratedUrl();
++      $path = $entity->toUrl('canonical', $url_options)->toString(TRUE)->getGeneratedUrl();
+     }
+     catch (UndefinedLinkTemplateException) {
+       throw new BadRequestHttpException('The entity has no canonical URL.');
+diff --git a/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php b/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php
+index 0230c571..4f07faab 100644
+--- a/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php
++++ b/modules/canvas_headless/tests/src/Kernel/AssertionControllerTest.php
+@@ -7,6 +7,7 @@ namespace Drupal\Tests\canvas_headless\Kernel;
+ use Drupal\canvas\Entity\PageVariant;
+ use Drupal\canvas\Entity\Pattern;
+ use Drupal\canvas_headless\PreviewAssertionFactory;
++use Drupal\Core\Entity\EntityTypeManagerInterface;
+ use Drupal\Core\Url;
+ use Drupal\KernelTests\KernelTestBase;
+ use Drupal\language\Entity\ConfigurableLanguage;
+@@ -200,6 +201,8 @@ class AssertionControllerTest extends KernelTestBase {
+    * resolves — and access-checks — the entity's canonical path server-side.
+    */
+   public function testMintForEntity(): void {
++    ConfigurableLanguage::createFromLangcode('es')->save();
++    ConfigurableLanguage::createFromLangcode('fr')->save();
+     $node = Node::create([
+       'type' => 'article',
+       'title' => 'Published article',
+@@ -219,6 +222,26 @@ class AssertionControllerTest extends KernelTestBase {
+     $claims = self::decodeAssertion($response->getContent());
+     self::assertSame('/node/' . $node->id() . '?_canvas_viewMode=teaser', $claims->claims()->get('path'));
+     self::assertFalse($claims->claims()->has('previewContext'));
++
++    // A preview in the language of a translation enters at the path of that
++    // translation. A language without a translation keeps the entity's path.
++    $node->addTranslation('es', ['title' => 'Artículo publicado'])->save();
++    $this->container->get(EntityTypeManagerInterface::class)->getStorage('path_alias')->create([
++      'path' => '/node/' . $node->id(),
++      'alias' => '/articulo',
++      'langcode' => 'es',
++    ])->save();
++    foreach (['es' => '/articulo', 'fr' => '/node/' . $node->id()] as $langcode => $expected_path) {
++      $response = $this->request(self::mintRequest([
++        'entity_type' => 'node',
++        'entity' => (string) $node->id(),
++        'language' => $langcode,
++      ]));
++      self::assertSame(200, $response->getStatusCode());
++      $path = self::decodeAssertion($response->getContent())->claims()->get('path');
++      self::assertIsString($path);
++      self::assertStringEndsWith($expected_path . '?_canvas_language=' . $langcode, $path);
++    }
+   }
+ 
+   /**
+diff --git a/ui/src/features/layout/preview/HeadlessPreview.test.tsx b/ui/src/features/layout/preview/HeadlessPreview.test.tsx
+index bac3364b..15190427 100644
+--- a/ui/src/features/layout/preview/HeadlessPreview.test.tsx
++++ b/ui/src/features/layout/preview/HeadlessPreview.test.tsx
+@@ -119,6 +119,19 @@ describe('HeadlessPreview', () => {
+     vi.useRealTimers();
+   });
+ 
++  it('previews the forked translation open in the editor in its language', async () => {
++    activate.mockClear();
++    renderPreview(500, '/canvas_page/42?translation=es');
++
++    await waitFor(() =>
++      expect(activate).toHaveBeenCalledWith({
++        entity_type: 'canvas_page',
++        entity: '42',
++        language: 'es',
++      }),
++    );
++  });
++
+   it('activates a content-template preview through its selected content entity', async () => {
+     renderPreview(
+       500,
+diff --git a/ui/src/features/layout/preview/HeadlessPreview.tsx b/ui/src/features/layout/preview/HeadlessPreview.tsx
+index ff6e8e91..2a50d8f8 100644
+--- a/ui/src/features/layout/preview/HeadlessPreview.tsx
++++ b/ui/src/features/layout/preview/HeadlessPreview.tsx
+@@ -6,7 +6,7 @@ import {
+   useRef,
+   useState,
+ } from 'react';
+-import { useParams } from 'react-router';
++import { useParams, useSearchParams } from 'react-router';
+ import { ExclamationTriangleIcon } from '@radix-ui/react-icons';
+ import { Callout } from '@radix-ui/themes';
+ 
+@@ -23,6 +23,7 @@ import {
+   setFirstLoadComplete,
+   unsetUpdatingComponent,
+ } from '@/features/ui/uiSlice';
++import { EDITED_TRANSLATION_PARAM } from '@/services/baseQuery';
+ 
+ import type { HeadlessSettings } from '@drupal-canvas/types';
+ import type { AutoSavesHashRecord } from '@/types/AutoSaves';
+@@ -39,6 +40,7 @@ interface PreviewFrameDescriptor {
+   entityType: string;
+   entityId: string;
+   viewMode?: string;
++  language?: string;
+   autoSavesHash: AutoSavesHashRecord;
+ }
+ 
+@@ -62,6 +64,7 @@ const HeadlessPreviewFrame: React.FC<HeadlessPreviewFrameProps> = ({
+   entityType,
+   entityId,
+   viewMode,
++  language,
+   viewportWidth,
+   viewportMinHeight,
+   active,
+@@ -92,7 +95,7 @@ const HeadlessPreviewFrame: React.FC<HeadlessPreviewFrameProps> = ({
+     entityId,
+     autoSavesHash,
+     effectiveMinHeight,
+-    { viewMode },
++    { viewMode, language },
+   );
+ 
+   // Floors at effectiveMinHeight (the selected device-viewport preset for the
+@@ -268,6 +271,9 @@ const HeadlessPreview: React.FC<HeadlessPreviewProps> = ({
+   // The pattern editor routes by pattern ID alone.
+   const entityType = routeEntityType ?? (patternId ? 'pattern' : undefined);
+   const contentEntityId = entityId ?? previewEntityId ?? patternId;
++  // A forked translation open in the editor is previewed in its language.
++  const [searchParams] = useSearchParams();
++  const language = searchParams.get(EDITED_TRANSLATION_PARAM) || undefined;
+   const autoSavesHashRef = useRef(autoSavesHash);
+   autoSavesHashRef.current = autoSavesHash;
+   const currentFrame = useMemo<PreviewFrameDescriptor | null>(() => {
+@@ -275,13 +281,14 @@ const HeadlessPreview: React.FC<HeadlessPreviewProps> = ({
+       return null;
+     }
+     return {
+-      frameKey: `${entityType}:${contentEntityId}:${viewMode ?? ''}`,
++      frameKey: `${entityType}:${contentEntityId}:${viewMode ?? ''}:${language ?? ''}`,
+       entityType,
+       entityId: contentEntityId,
+       viewMode,
++      language,
+       autoSavesHash: autoSavesHashRef.current,
+     };
+-  }, [contentEntityId, entityType, viewMode]);
++  }, [contentEntityId, entityType, language, viewMode]);
+   const [frames, setFrames] = useState<PreviewFrameState>(() => ({
+     active: currentFrame,
+     pending: null,
+diff --git a/ui/src/features/layout/preview/useHeadlessDraftSession.ts b/ui/src/features/layout/preview/useHeadlessDraftSession.ts
+index ffaaafaa..5b96260c 100644
+--- a/ui/src/features/layout/preview/useHeadlessDraftSession.ts
++++ b/ui/src/features/layout/preview/useHeadlessDraftSession.ts
+@@ -36,7 +36,7 @@ export interface HeadlessDraftSession {
+ }
+ 
+ export interface HeadlessPreviewContext {
+-  /** Selected language for the standalone read-only preview, not the editor. */
++  /** Language of the previewed translation: shown, or forked and edited. */
+   language?: string;
+   viewMode?: string;
+   componentPreviewId?: string;

@@ -32,3 +32,14 @@ default:
     - value: "menu_link_content:d53f6b84-47d8-4f88-b01b-fb40e8f46f9e"
   revision_translation_affected:
     - value: true
+translations:
+  en-ca:
+    title:
+      - value: All equipment guides
+    description:
+      - value: Browse every guide in the resource center.
+  fr-ca:
+    title:
+      - value: Tous les guides sur l’équipement
+    description:
+      - value: Consultez tous les guides dans le centre de ressources.

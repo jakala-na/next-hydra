@@ -1,0 +1,220 @@
+---
+title: Create an add-on
+description: Package an announcement bar so you can add it to new projects with one CLI flag.
+---
+
+For a single site, you can import an announcement bar in the layout. To reuse it across projects, package the component and its layout changes as an add-on.
+
+<div className="my-6 rounded-lg bg-fd-primary px-4 py-3 text-center text-sm font-medium text-fd-primary-foreground">
+  Free shipping on orders over $50
+</div>
+
+## How the registry works
+
+A **registry** lists the items the CLI can install. Each item describes which files to copy, where to put them and which dependencies to install.
+
+Next Hydra uses the [shadcn registry format](https://ui.shadcn.com/docs/registry). `meta.nextHydra` identifies the add-on. `meta.composition` tells the CLI how to connect it to the rest of the site.
+
+The registry and its source files can live in a separate repository.
+
+## 1. Write the component
+
+Create an `announcement-bar` folder and add the React component.
+
+```tsx title="announcement-bar/announcement-bar.tsx"
+import type { ReactNode } from "react";
+
+export function AnnouncementBar({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <p className="bg-primary px-4 py-2 text-center text-primary-foreground text-sm">
+        Free shipping on orders over $50
+      </p>
+      {children}
+    </>
+  );
+}
+```
+
+## 2. Describe the add-on
+
+A **slot** is a named place in a template where the CLI can insert code. Several add-ons can use the same slot.
+
+The `providers` slot in `document-shell.tsx` accepts components that wrap the page. Use `slotBindings` to tell the CLI to import `AnnouncementBar` and place it in that slot.
+
+Create `registry.json` alongside the `announcement-bar` folder.
+
+```json title="registry.json"
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "name": "acme",
+  "homepage": "https://example.com",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "announcement-bar",
+      "type": "registry:item",
+      "title": "Announcement bar",
+      "files": [
+        {
+          "path": "announcement-bar/announcement-bar.tsx",
+          "target": "~/apps/web/components/announcement-bar.tsx",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "acme/add-on/announcement-bar",
+          "kind": "add-on"
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "apps/web/components/layout/document-shell.tsx",
+              "slot": "providers",
+              "module": "@/components/announcement-bar",
+              "export": "AnnouncementBar"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
+```
+
+| Field | What it does |
+| --- | --- |
+| `files` | Maps each source `path` to a `target` in the generated project. `~` stands for the project root. |
+| `id` | Identifies the item. Use your organization’s namespace, such as `acme`. |
+| `kind` | Set this to `add-on` so the CLI can install the item with `--add-on`. |
+| `slotBindings` | Specifies which export to import and which template slot to use. |
+
+## 3. Build the registry [#4-build-it]
+
+Run the build from the directory containing `registry.json`.
+
+```bash
+pnpm dlx shadcn@latest build registry.json --output dist
+```
+
+The build writes the component and its settings to `dist/announcement-bar.json`.
+
+## 4. Install it in a new project [#5-install-it-in-a-new-project]
+
+```bash
+pnpm create next-hydra@latest bar-site \
+  --without commerce --without auth --without search \
+  --add-on ./dist/announcement-bar.json
+```
+
+Select your CMS at the prompt. Check that the summary lists **Announcement bar** under **Add-ons**.
+
+In the new project, check the generated import and wrapper in `apps/web/components/layout/document-shell.tsx`.
+
+```tsx title="apps/web/components/layout/document-shell.tsx"
+<AnnouncementBar>
+  <AnalyticsProvider>
+    <DesignSystemProvider>{children}</DesignSystemProvider>
+  </AnalyticsProvider>
+</AnnouncementBar>
+```
+
+Edit the message in `apps/web/components/announcement-bar.tsx`. To preview it, run `cd bar-site` and follow [Getting started](/docs/getting-started#set-up-your-cms) from step 2. Replace `my-site` with `bar-site`.
+
+## Template slots [#3-choose-a-slot]
+
+New files such as routes can go straight into the project. Use a slot when you need to change an existing template.
+
+The following paths are relative to `apps/web`.
+
+| File | Slot | Use it to |
+| --- | --- | --- |
+| `components/layout/document-shell.tsx` | `providers` | Wrap every page |
+| `components/layout/document-shell.tsx` | `toolbar` | Render a component after the page content |
+| `app/[locale]/sitemap.ts` | `pages` | Add pages to the sitemap |
+| `env.ts` | `environment` | Validate the feature’s environment variables |
+| `proxy.ts` | `proxy` | Run code before each request |
+| `next.config.ts` | `configuration` | Change the Next.js settings |
+
+The Admin app also provides a `screens` slot, and the project CLI provides a `commands` slot. See the `registry.json` files in the [Next Hydra repository](https://github.com/jakala-na/next-hydra) for the full list.
+
+## Additional configuration [#add-more-to-your-add-on]
+
+### npm dependencies [#ask-for-a-package]
+
+Declare dependencies in the application that imports them. For the announcement bar, that’s `apps/web`.
+
+```json
+"nextHydra": {
+  "packages": [
+    {
+      "cwd": "apps/web",
+      "section": "dependencies",
+      "name": "date-fns",
+      "specifier": "^4.1.0"
+    }
+  ]
+}
+```
+
+### Compatibility rules [#say-what-it-needs]
+
+If an add-on depends on a provider, list its ID in `compatibility.requires`. This example limits the add-on to Shopify stores.
+
+```json
+"nextHydra": {
+  "compatibility": {
+    "requires": ["next-hydra/commerce/shopify"]
+  }
+}
+```
+
+Use `conflicts` to exclude incompatible items. Run `create-next-hydra catalog` to find item IDs.
+
+### Add setup steps
+
+Include any required configuration steps in the generated [setup guide](/docs/operate/setup-guide).
+
+```json
+"meta": {
+  "setup": {
+    "group": "announcement",
+    "title": "Announcement bar",
+    "order": 60,
+    "steps": [
+      {
+        "id": "announcement.text",
+        "title": "Change the announcement",
+        "order": 1,
+        "detail": "Edit apps/web/components/announcement-bar.tsx."
+      }
+    ]
+  }
+}
+```
+
+For detailed instructions, include a README in `files` and link to it from the setup step.
+
+### Shared recipes [#split-it-into-recipes]
+
+If several add-ons share code, put it in a recipe and list the recipe in `registryDependencies`. The CLI installs the recipe with the add-on and leaves it out of the add-on menu.
+
+Use `conditionalDependencies` for items that depend on a provider selection. This example adds a recipe only to Shopify projects.
+
+```json
+"nextHydra": {
+  "conditionalDependencies": [
+    {
+      "providers": ["commerce"],
+      "providerIds": ["next-hydra/commerce/shopify"],
+      "items": ["announcement-bar-shopify"]
+    }
+  ]
+}
+```
+
+## Next steps
+
+- [Publish your add-ons](/docs/cookbook/publish-add-ons) for other projects.
+- [Create a provider](/docs/cookbook/create-provider) to connect another service.

@@ -1,0 +1,11 @@
+{
+  "extends": "@repo/typescript-config/effect.json",
+  "compilerOptions": {
+    "allowImportingTsExtensions": true,
+    "exactOptionalPropertyTypes": true,
+    "noUnusedLocals": true,
+    "paths": { "@repo/*": ["../*"] }
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules"]
+}

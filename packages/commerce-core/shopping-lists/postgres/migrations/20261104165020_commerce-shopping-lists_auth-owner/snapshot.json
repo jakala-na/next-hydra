@@ -1,0 +1,135 @@
+{
+  "type": "diff",
+  "version": "9",
+  "dialect": "postgres",
+  "id": "dc3e659e-ed34-48aa-8f16-6106133ce161",
+  "prevIds": ["608a7e25-844a-4bd5-b5f8-3deb9aea0428"],
+  "footprints": [
+    {
+      "statementType": "rename_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commerce_shopping_lists",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.commerce_shopping_lists.customer_id",
+        "n|col|public.commerce_shopping_lists.customer_id",
+        "s|col|public.commerce_shopping_lists.auth_user_id",
+        "n|col|public.commerce_shopping_lists.auth_user_id"
+      ],
+      "reads": ["n|tbl|public.commerce_shopping_lists", "n|sch|public"]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": ["table", "public", "commerce_shopping_lists"],
+      "writes": [
+        "s|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_customer_check",
+        "n|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_customer_check",
+        "n|con|public.commerce_shopping_lists.commerce_shopping_list_favorites_customer_check",
+        "s|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_auth_user_check",
+        "n|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_auth_user_check",
+        "n|con|public.commerce_shopping_lists.commerce_shopping_list_favorites_auth_user_check"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "e|col|public.commerce_shopping_lists.purpose",
+        "e|col|public.commerce_shopping_lists.auth_user_id"
+      ]
+    },
+    {
+      "statementType": "rename_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "commerce_shopping_lists",
+        "commerce_shopping_lists_customer_idx"
+      ],
+      "writes": [
+        "s|idx|public.commerce_shopping_lists_customer_idx",
+        "n|idx|public.commerce_shopping_lists_customer_idx",
+        "n|rel|public.commerce_shopping_lists_customer_idx",
+        "s|idx|public.commerce_shopping_lists_auth_user_idx",
+        "n|idx|public.commerce_shopping_lists_auth_user_idx",
+        "n|rel|public.commerce_shopping_lists_auth_user_idx"
+      ],
+      "reads": [
+        "e|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "e|col|public.commerce_shopping_lists.store_key",
+        "e|col|public.commerce_shopping_lists.auth_user_id",
+        "e|col|public.commerce_shopping_lists.created_at",
+        "e|col|public.commerce_shopping_lists.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": ["table", "public", "commerce_shopping_lists"],
+      "writes": [
+        "s|ck|public.commerce_shopping_lists.commerce_shopping_lists_owner_check"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_lists.auth_user_id",
+        "n|col|public.commerce_shopping_lists.business_unit_id",
+        "e|col|public.commerce_shopping_lists.business_unit_id"
+      ],
+      "sqlHash": "7a20ff904b975ec3"
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": ["table", "public", "commerce_shopping_lists"],
+      "writes": [
+        "s|ck|public.commerce_shopping_lists.commerce_shopping_list_favorites_auth_user_check"
+      ],
+      "reads": [
+        "n|tbl|public.commerce_shopping_lists",
+        "n|sch|public",
+        "n|col|public.commerce_shopping_lists.purpose",
+        "n|col|public.commerce_shopping_lists.auth_user_id",
+        "e|col|public.commerce_shopping_lists.purpose"
+      ],
+      "sqlHash": "72dc94c6b288b899"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "columns\u0000[\"public\",\"commerce_shopping_lists\",\"customer_id\"]",
+      "set": {
+        "name": "auth_user_id"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "checks\u0000[\"public\",\"commerce_shopping_lists\",\"commerce_shopping_list_favorites_customer_check\"]",
+      "set": {
+        "name": "commerce_shopping_list_favorites_auth_user_check"
+      }
+    },
+    {
+      "op": "rename",
+      "key": "indexes\u0000[\"public\",\"commerce_shopping_lists_customer_idx\"]",
+      "set": {
+        "name": "commerce_shopping_lists_auth_user_idx"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"commerce_shopping_lists\",\"commerce_shopping_lists_owner_check\"]",
+      "set": {
+        "value": "\"auth_user_id\" is not null or \"business_unit_id\" is not null"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"commerce_shopping_lists\",\"commerce_shopping_list_favorites_auth_user_check\"]",
+      "set": {
+        "value": "\"purpose\" <> 'favorites' or \"auth_user_id\" is not null"
+      }
+    }
+  ]
+}

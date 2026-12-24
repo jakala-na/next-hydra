@@ -8,7 +8,7 @@ import { z } from "zod";
 
 import { formatArticleDate } from "../../lib/article-date";
 import { imageProps } from "../../lib/media";
-import { contentPath } from "../../lib/paths";
+import { contentPath, localizeLink } from "../../lib/paths";
 import { getArticles } from "../../lib/reads";
 import { getContentScope, scopedLink } from "../../lib/scope";
 import type { ContentScope } from "../../lib/scope";
@@ -19,7 +19,7 @@ export interface BlockProps {
   readonly block: NonNullable<Page["blocks"]>[number];
   readonly locale: Locale;
 }
-export async function hero({ block }: BlockProps) {
+export async function hero({ block, locale }: BlockProps) {
   if (block.blockType !== "hero") {
     return null;
   }
@@ -36,7 +36,7 @@ export async function hero({ block }: BlockProps) {
       )}
       ctaLinks={(block.links ?? []).map((link) => ({
         ...link,
-        url: scopedLink(link.url, scope),
+        url: scopedLink(localizeLink(link.url, locale), scope),
       }))}
     />
   );

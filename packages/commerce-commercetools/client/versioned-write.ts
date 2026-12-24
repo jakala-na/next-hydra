@@ -1,4 +1,4 @@
-import type { ProviderFailureReason } from "@repo/commerce/domain/provider-failure";
+import type { ProviderFailureReason } from "@repo/commerce-core/domain/provider-failure";
 import { hasTransientTransportCode } from "@repo/errors/transport";
 import { Effect, Option, Schema } from "effect";
 
@@ -13,18 +13,18 @@ const HTTP_UNAUTHORIZED_STATUS_CODE = 401;
 
 const CommercetoolsErrorDetail = Schema.Struct({
   code: Schema.optional(Schema.String),
-  currentVersion: Schema.optional(Schema.Number),
+  currentVersion: Schema.optional(Schema.Finite),
   extensions: Schema.optional(
     Schema.Struct({
       code: Schema.optional(Schema.String),
-      currentVersion: Schema.optional(Schema.Number),
+      currentVersion: Schema.optional(Schema.Finite),
     })
   ),
 });
 
 const CommercetoolsErrorBody = Schema.Struct({
   code: Schema.optional(Schema.String),
-  currentVersion: Schema.optional(Schema.Number),
+  currentVersion: Schema.optional(Schema.Finite),
   errors: Schema.optional(Schema.Array(CommercetoolsErrorDetail)),
 });
 
@@ -32,10 +32,10 @@ const CommercetoolsErrorEnvelope = Schema.Struct({
   body: Schema.optional(Schema.Unknown),
   cause: Schema.optional(Schema.Unknown),
   code: Schema.optional(Schema.String),
-  currentVersion: Schema.optional(Schema.Number),
+  currentVersion: Schema.optional(Schema.Finite),
   extensions: Schema.optional(CommercetoolsErrorDetail),
   graphQLErrors: Schema.optional(Schema.Array(CommercetoolsErrorDetail)),
-  statusCode: Schema.optional(Schema.Number),
+  statusCode: Schema.optional(Schema.Finite),
 });
 
 type CommercetoolsErrorEnvelope = typeof CommercetoolsErrorEnvelope.Type;
@@ -53,31 +53,27 @@ export class CommercetoolsConcurrentModification extends Schema.TaggedError<Comm
   "CommercetoolsConcurrentModification",
   {
     cause: Schema.Defect(),
-    currentVersion: Schema.Number,
+    currentVersion: Schema.Finite,
   }
 ) {}
 
 export const commercetoolsFailureCause = (error: unknown) =>
-  error instanceof CommercetoolsRequestFailure ? error.cause : error;
+  Schema.is(CommercetoolsRequestFailure)(error) ? error.cause : error;
 
 const decodeEnvelope = (error: unknown) =>
   Option.getOrUndefined(
     Schema.decodeUnknownOption(CommercetoolsErrorEnvelope)(error)
   );
 
-const decodeBody = (body: unknown) => {
-  if (typeof body === "string") {
-    return Option.getOrUndefined(
-      Schema.decodeUnknownOption(Schema.fromJsonString(CommercetoolsErrorBody))(
-        body
-      )
-    );
-  }
-
-  return Option.getOrUndefined(
-    Schema.decodeUnknownOption(CommercetoolsErrorBody)(body)
+const decodeBody = (body: unknown) =>
+  Option.getOrUndefined(
+    Schema.decodeUnknownOption(
+      Schema.Union([
+        CommercetoolsErrorBody,
+        Schema.fromJsonString(CommercetoolsErrorBody),
+      ])
+    )(body)
   );
-};
 
 const errorDetails = (
   envelope: CommercetoolsErrorEnvelope

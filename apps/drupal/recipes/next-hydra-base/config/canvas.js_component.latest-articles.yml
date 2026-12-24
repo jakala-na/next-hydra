@@ -1,0 +1,35 @@
+uuid: 5e785489-7d06-40ae-92a0-674fdc1c7667
+langcode: en
+status: true
+dependencies: []
+machineName: latest-articles
+name: 'Latest Articles'
+type: external
+required:
+  - title
+props:
+  title:
+    type: string
+    title: Title
+    examples:
+      - 'Latest articles'
+  description:
+    type: string
+    title: Description
+    examples:
+      - 'Read the newest guides and insights from our team.'
+  limit:
+    type: integer
+    enum:
+      - 3
+      - 6
+      - 9
+    'meta:enum':
+      3: '3 articles'
+      6: '6 articles'
+      9: '9 articles'
+    title: Limit
+    examples:
+      - 3
+slots: []
+dataDependencies: []

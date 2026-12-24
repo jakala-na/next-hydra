@@ -1,0 +1,74 @@
+---
+title: Deploy
+description: Deploy your Next.js applications to Vercel or your own infrastructure.
+---
+
+Deploy each application separately. On Vercel, create one project per application in the same Git repository. For [self-hosting](#host-it-yourself), use the same environment and webhook settings.
+
+## 1. Push your project
+
+Commit the project files and push the repository to GitHub, GitLab or Bitbucket.
+
+## 2. Create a Vercel project for each application
+
+Connect each Vercel project to your repository with the corresponding root directory.
+
+| Application | Root Directory |
+| ----------- | -------------- |
+| Site        | `apps/web`     |
+| API         | `apps/api`     |
+| Admin       | `apps/admin`   |
+
+Keep `apps/cli` local. If you use Merchant Center, follow `apps/ct-admin/README.md` to host the custom application and register it with commercetools.
+
+Every B2B store needs `apps/api` for company registration. The storefront submits applications to this service, and Admin or Merchant Center sends it the reviewer’s decision.
+
+B2C stores also need `apps/api` if they use the [Storefront API or Fulfillment API](/docs/learn/add-ons#when-do-you-need-an-api). After deployment, check `/api/storefront/openapi.json` or `/api/admin/openapi.json` on the API host for the routes you installed.
+
+## 3. Add the environment variables
+
+Set [environment variables](/docs/operate/environment-variables) for each application using production values. Set `NEXT_PUBLIC_WEB_URL` to the public site URL and `NEXT_PUBLIC_API_URL` to the API URL when applicable.
+
+For the Shopify Storefront API, set the Storefront, Customer Account and Admin credentials in `apps/api`. Even a B2C store needs Admin access to read order history. Set `SHOPIFY_STOREFRONT_ORIGIN` to the website’s HTTPS origin, such as `https://shop.example.com`.
+
+If you’re setting up a new commercetools environment, the CLI can save the credentials directly in Vercel. Link each application to its Vercel project and use `--store vercel` in place of `--output`. If you already have credentials, enter them in Vercel and skip this command.
+
+```bash
+(cd apps/web && vercel link)
+
+pnpm --filter cli cli commerce project provision \
+  --store vercel --environment production
+```
+
+Redeploy each affected application after changing its environment variables.
+
+## 4. Update service URLs [#4-tell-your-services-about-the-new-address]
+
+| Service         | What to change                                          |
+| --------------- | ------------------------------------------------------- |
+| Clerk or WorkOS | Register production callback URLs.                      |
+| CMS             | Configure the preview URL and publishing webhook.       |
+| Webhooks        | Register the production URL of each receiving endpoint. |
+| Shopify         | Update customer account callback and logout URLs.       |
+
+## 5. Connect the production CMS [#production-cms]
+
+| CMS | Production setup |
+| --- | --- |
+| Contentful | Use the delivery and preview tokens for the production space and environment. Run `cms preview` with the deployed site URL and configure Live Preview. |
+| Contentstack | Use tokens for the environment you publish to. Set its locale URLs with `cms preview` and enable Live Preview for that environment. |
+| Drupal | Deploy the CMS on its own host. See `apps/drupal/README.md` for Acquia deployment instructions. |
+
+## Launch checks [#before-you-go-live]
+
+- Replace the sample pages. Preview a draft, publish it and verify the public page in a separate browser session.
+- For sites with search, verify the published page appears under its new title.
+- Test sign-in and sign-out if visitor accounts are enabled.
+- For stores, replace sample products and customers. Verify shipping and taxes for each market, place a test order and confirm it in the commerce platform.
+- For B2B, accept an invitation and check that the API receives the event.
+
+Complete the store checks before enabling live payments.
+
+## Host it yourself
+
+Vercel provides a shared cache for product data. For a self-hosted site with multiple servers, configure a shared [cache handler](https://nextjs.org/docs/app/api-reference/config/next-config-js/cacheHandlers) so all instances use the same cached data.

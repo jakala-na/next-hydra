@@ -1,15 +1,7 @@
 import "server-only";
-import type { NextServer } from "@repo/actions/next-server";
 /* oxlint-disable promise/prefer-await-to-callbacks, promise/prefer-await-to-then -- Effect combinators use callback APIs to transform Effect values. */
-import type {
-  CommerceRequestProvisionError,
-  CommerceRequestLayerServices,
-  CommerceRequestServices,
-  CommerceStableServices,
-} from "@repo/commerce/runtime/make-commerce-app";
-import { CommerceAccountUnavailable } from "@repo/commerce/services/commerce-accounts";
-import { CompanyMemberRemovalRecords } from "@repo/commerce/services/company-member-removal-records";
-import { CustomerAccountMembers } from "@repo/commerce/services/customer-account-members";
+import type { CommerceRequestProvisionError } from "@repo/commerce-checkout/runtime";
+import { CommerceAccountUnavailable } from "@repo/commerce-core/services/commerce-accounts";
 import { toError } from "@repo/errors/boundary";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Layer, Schema } from "effect";
@@ -18,23 +10,18 @@ import { Actions } from "./actions";
 import { AppRuntime, CommerceApp } from "./app-runtime";
 import { nextCommerceRequest } from "./commerce-request";
 import type { NextCommerceRequestOptions } from "./commerce-request";
-import type { CurrentAuth } from "./current-auth-api";
-import type { NextRequestApi } from "./next-request";
 
 export { CommerceApp } from "./app-runtime";
+export { Actions } from "./actions";
 export {
   makeCommerceRequest,
   makeNextCommerceRequest,
   type NextCommerceRequestOptions,
 } from "./commerce-request";
 
-type CommerceRuntimeServices =
-  | CommerceStableServices
-  | CompanyMemberRemovalRecords
-  | CustomerAccountMembers
-  | CurrentAuth
-  | NextServer
-  | NextRequestApi;
+type CommerceRuntimeServices = Effect.Services<
+  Parameters<typeof AppRuntime.runPromise>[0]
+>;
 
 export type NextCommerceRequestError = CommerceRequestProvisionError;
 
@@ -50,32 +37,11 @@ const logCommerceRequestCause = (error: CommerceAccountUnavailable) =>
 
 const provide =
   (locale: Locale, options?: NextCommerceRequestOptions) =>
-  <A, E>(
-    program: Effect.Effect<
-      A,
-      E,
-      | CommerceRequestServices
-      | CommerceStableServices
-      | CompanyMemberRemovalRecords
-      | CustomerAccountMembers
-    >
-  ): Effect.Effect<
-    A,
-    E | CommerceRequestProvisionError,
-    CommerceRuntimeServices
-  > =>
+  <A, E, R>(program: Effect.Effect<A, E, R>) =>
     Effect.gen(function* () {
-      const customerAccountMembers = yield* CustomerAccountMembers;
-      const companyMemberRemovalRecords = yield* CompanyMemberRemovalRecords;
       const request = yield* nextCommerceRequest(locale, options);
-
       return yield* program.pipe(
-        Effect.provideService(CustomerAccountMembers, customerAccountMembers),
-        Effect.provideService(
-          CompanyMemberRemovalRecords,
-          companyMemberRemovalRecords
-        ),
-        CommerceApp.provide(request)
+        Effect.provide(CommerceApp.requestLayer(request))
       );
     }).pipe(
       Effect.tapError((error) =>
@@ -85,36 +51,39 @@ const provide =
       )
     );
 
-export const CommerceActions = Actions.provide(
-  ({
-    locale,
-  }): Layer.Layer<
-    CommerceRequestLayerServices,
-    CommerceRequestProvisionError,
-    CommerceStableServices | CurrentAuth | NextRequestApi
-  > =>
-    Layer.unwrap(
-      nextCommerceRequest(locale).pipe(
-        Effect.tapError((error) =>
-          Schema.is(CommerceAccountUnavailable)(error)
-            ? logCommerceRequestCause(error)
-            : Effect.void
-        ),
-        Effect.map((request) =>
-          CommerceApp.requestLayer(request).pipe(
-            Layer.tapError((error) =>
-              Schema.is(CommerceAccountUnavailable)(error)
-                ? logCommerceRequestCause(error)
-                : Effect.void
-            )
+export const CommerceActions = Actions.provide(({ locale }) =>
+  Layer.unwrap(
+    nextCommerceRequest(locale).pipe(
+      Effect.tapError((error) =>
+        Schema.is(CommerceAccountUnavailable)(error)
+          ? logCommerceRequestCause(error)
+          : Effect.void
+      ),
+      Effect.map((request) =>
+        CommerceApp.requestLayer(request).pipe(
+          Layer.tapError((error) =>
+            Schema.is(CommerceAccountUnavailable)(error)
+              ? logCommerceRequestCause(error)
+              : Effect.void
           )
         )
       )
     )
+  )
 );
 
 export const NextCommerce = {
   provide,
+  provideAddressBook: CommerceApp.provideAddressBook,
+  provideContext:
+    (locale: Locale, options?: NextCommerceRequestOptions) =>
+    <A, E, R>(program: Effect.Effect<A, E, R>) =>
+      Effect.gen(function* () {
+        const request = yield* nextCommerceRequest(locale, options);
+        return yield* program.pipe(
+          Effect.provide(CommerceApp.contextLayer(request.context))
+        );
+      }),
   runPromise: async <A, E>(
     program: Effect.Effect<A, E, CommerceRuntimeServices>
   ) =>

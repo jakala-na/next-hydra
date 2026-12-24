@@ -1,0 +1,7 @@
+name: CMS Navigation
+type: module
+description: Resolves imported main navigation for the requested language.
+core_version_requirement: ^11
+dependencies:
+  - graphql:graphql
+  - graphql_compose:graphql_compose_menus

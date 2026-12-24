@@ -15,10 +15,9 @@
   ],
   "lsp": {
     "typescript-language-server": {
-      "initialization_options": {
-        "tsserver": {
-          "path": "node_modules/.pnpm/node_modules/@typescript/old/lib/tsserver.js"
-        }
+      "binary": {
+        "path": "./node_modules/.bin/graphqlsp",
+        "arguments": ["--stdio", "--no-persist"]
       }
     }
   },

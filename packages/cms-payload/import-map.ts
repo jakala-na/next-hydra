@@ -1,2 +1,1 @@
-import { importMap as baseImportMap } from "./base-import-map";
-export const importMap = baseImportMap;
+export { importMap } from "./base-import-map";

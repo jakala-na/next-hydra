@@ -12,15 +12,19 @@ const isDevelopment = process.env.NODE_ENV === "development";
 
 export const initializeSentry = (): ReturnType<typeof init> =>
   init({
-    dsn: keys().NEXT_PUBLIC_SENTRY_DSN,
-
-    // Adjust this value in production, or use tracesSampler for greater control
-    tracesSampleRate: isDevelopment ? 1 : 0.1,
-    spotlight: isDevelopment,
-    enableLogs: isDevelopment,
-
     // Setting this option to true will print useful information to the console while you're setting up Sentry.
     debug: false,
+    dsn: keys().NEXT_PUBLIC_SENTRY_DSN,
+    enableLogs: isDevelopment,
+
+    // You can remove this option if you're not planning to use the Sentry Session Replay feature:
+    integrations: [
+      replayIntegration({
+        blockAllMedia: true,
+        // Additional Replay configuration goes in here, for example:
+        maskAllText: true,
+      }),
+    ],
 
     replaysOnErrorSampleRate: 1,
 
@@ -29,13 +33,8 @@ export const initializeSentry = (): ReturnType<typeof init> =>
      * in development and sample at a lower rate in production
      */
     replaysSessionSampleRate: 0.1,
+    spotlight: isDevelopment,
 
-    // You can remove this option if you're not planning to use the Sentry Session Replay feature:
-    integrations: [
-      replayIntegration({
-        // Additional Replay configuration goes in here, for example:
-        maskAllText: true,
-        blockAllMedia: true,
-      }),
-    ],
+    // Adjust this value in production, or use tracesSampler for greater control
+    tracesSampleRate: isDevelopment ? 1 : 0.1,
   });

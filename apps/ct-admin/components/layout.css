@@ -1,0 +1,194 @@
+/* Layout dimensions and tokens follow App Kit's ShellLayout, AppBar,
+   navbar, MainPageContainer, and PageContentWide. See UI-LICENSE. */
+html,
+body {
+  height: 100%;
+  font-size: var(--font-size-30);
+}
+body {
+  background: var(--color-surface);
+}
+
+.mc-shell {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  grid-template-rows: 56px minmax(0, 1fr);
+  height: 100dvh;
+}
+.mc-shell[data-navigation="collapsed"] {
+  grid-template-columns: 80px minmax(0, 1fr);
+}
+.mc-sidebar {
+  grid-column: 1;
+  grid-row: 1 / 3;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--color-primary-10);
+  color: var(--color-surface);
+}
+.mc-brand {
+  height: 56px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-20);
+  padding: var(--spacing-30);
+  font-weight: var(--font-weight-600);
+  white-space: nowrap;
+}
+.mc-navigation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--spacing-30);
+}
+.mc-navigation ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.mc-navigation a {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-25);
+  min-height: 48px;
+  padding: var(--spacing-25);
+  border-radius: var(--border-radius-8);
+  color: var(--color-surface);
+  font-size: var(--font-size-20);
+  line-height: var(--line-height-20);
+  font-weight: var(--font-weight-600);
+  text-decoration: none;
+}
+.mc-navigation a > svg {
+  flex-shrink: 0;
+}
+.mc-navigation a:hover {
+  background: var(--color-primary-20);
+  color: var(--color-surface);
+}
+.mc-navigation a[aria-current="page"] {
+  background: var(--color-primary-25);
+}
+.mc-navigation .mc-back-link {
+  margin-top: auto;
+}
+.mc-navigation-footer {
+  display: flex;
+  justify-content: center;
+  border-top: 1px solid var(--color-primary-40);
+  padding: var(--spacing-30);
+  margin: 0 var(--spacing-30);
+}
+.mc-navigation-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: var(--border-radius-4);
+  background: var(--color-primary-25);
+  height: 40px;
+  width: 40px;
+}
+.mc-navigation-toggle:hover {
+  background: var(--color-primary-40);
+}
+.mc-navigation a:focus-visible,
+.mc-navigation-toggle:focus-visible {
+  outline: 2px solid var(--color-surface);
+  outline-offset: 2px;
+}
+.mc-app-bar {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-40);
+  padding: 0 var(--spacing-55);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  z-index: 1;
+}
+.mc-main {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+.mc-page {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.mc-page-header {
+  padding: var(--spacing-50) var(--spacing-55) 0;
+}
+.mc-page-content {
+  flex: 1;
+  flex-basis: 0;
+  overflow: auto;
+  margin: var(--spacing-50) var(--spacing-55);
+}
+.mc-content-wide {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 1200px) 1fr;
+  width: 100%;
+}
+.mc-content-wide > section {
+  grid-column: 2;
+  min-width: 0;
+}
+.mc-session-page {
+  max-width: 800px;
+  margin: var(--spacing-70) auto;
+  padding: var(--spacing-40);
+}
+.mc-facts {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(0, 3fr);
+  gap: var(--spacing-30) var(--spacing-50);
+  font-size: var(--font-size-30);
+  line-height: var(--line-height-30);
+}
+.mc-facts dt {
+  color: var(--color-neutral-40);
+}
+.mc-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.mc-facts dd code {
+  font-size: var(--font-size-20);
+  color: var(--color-neutral-40);
+}
+.mc-error {
+  color: var(--color-error);
+}
+@media (max-width: 800px) {
+  .mc-shell {
+    grid-template-columns: 80px minmax(0, 1fr);
+  }
+  .mc-brand span,
+  .mc-navigation span,
+  .mc-navigation-footer {
+    display: none;
+  }
+  .mc-app-bar {
+    padding: 0 var(--spacing-30);
+    gap: var(--spacing-20);
+  }
+  .mc-page-header {
+    padding: var(--spacing-40) var(--spacing-30) 0;
+  }
+  .mc-page-content {
+    margin: var(--spacing-40) var(--spacing-30);
+  }
+}

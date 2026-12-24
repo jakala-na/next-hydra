@@ -24,7 +24,7 @@ const main = Effect.gen(function* () {
         await addRegistryItems([...request.entries], {
           config: {},
           cwd: request.application,
-          overwrite: request.overwrite,
+          overwrite: true,
           silent: true,
         });
       },

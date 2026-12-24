@@ -1,6 +1,6 @@
 # Thin workflow entrypoints over Registration programs
 
-Status: ready-for-agent
+Status: superseded
 
 ## Parent
 

@@ -1,5 +1,5 @@
 import { mkdir, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import path from "node:path";
 
 const migrationTimestamp = (date: Date): string => {
   const year = date.getFullYear();
@@ -15,8 +15,8 @@ const migrationTimestamp = (date: Date): string => {
 const normalizeMigrationName = (name: string): string =>
   name
     .toLowerCase()
-    .replaceAll(/[_\s]+/g, "-")
-    .replaceAll(/[^a-z0-9-]/g, "");
+    .replaceAll(/[_\s]+/gu, "-")
+    .replaceAll(/[^a-z0-9-]/gu, "");
 
 const migrationTitle = (name: string): string =>
   name
@@ -65,7 +65,7 @@ export const createMigration = async (
 
   const fileName = `${migrationTimestamp(now)}-${normalizedName}.ts`;
   await writeFile(
-    join(migrationsDirectory, fileName),
+    path.join(migrationsDirectory, fileName),
     migrationTemplate(normalizedName, description),
     "utf-8"
   );

@@ -1,0 +1,38 @@
+{
+  "web": {
+    "customerAccount": {
+      "title": "My account",
+      "description": "Manage your personal details and saved addresses.",
+      "label": "Personal account",
+      "profileTitle": "Personal details",
+      "saveProfile": "Save details",
+      "addressesTitle": "Saved addresses",
+      "editAddress": "Modifica",
+      "editAddressTitle": "Modifica indirizzo",
+      "removeAddress": "Rimuovi",
+      "removeAddressTitle": "Rimuovere questo indirizzo?",
+      "removeAddressDescription": "Questo indirizzo verrà rimosso dagli indirizzi salvati.",
+      "cancelAddressChange": "Annulla",
+      "defaultAddress": "Predefinito",
+      "defaultShippingAddress": "Spedizione predefinita",
+      "defaultBillingAddress": "Fatturazione predefinita",
+      "setDefaultAddress": "Imposta come predefinito",
+      "noAddresses": "You have no saved addresses yet.",
+      "addAddress": "Add an address",
+      "saveAddress": "Save address",
+      "overview": "Overview",
+      "overviewDescription": "Your account, saved products and orders.",
+      "signedInAccount": "Signed-in account",
+      "customerDetails": "Customer details and addresses",
+      "manageDetails": "Manage details",
+      "orders": "Orders",
+      "ordersDescription": "View your purchases and delivery information.",
+      "viewOrders": "View orders"
+    },
+    "customerArea": {
+      "navigation": {
+        "profile": "Profilo e indirizzi"
+      }
+    }
+  }
+}

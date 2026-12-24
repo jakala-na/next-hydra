@@ -1,4 +1,4 @@
-import type { SearchAutocompleteRoutes } from "./autocomplete-routing";
+import type { autocompleteLinks } from "./autocomplete-routing";
 import type { SearchHit } from "./contract";
 
 export type { SearchHit } from "./contract";
@@ -21,7 +21,7 @@ export interface SearchCollection {
   readonly resultType: string;
   readonly autocomplete: (
     hit: SearchHit,
-    routes: SearchAutocompleteRoutes
+    links: ReturnType<typeof autocompleteLinks>
   ) => {
     readonly href: string;
     readonly title: string;

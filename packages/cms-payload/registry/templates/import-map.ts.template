@@ -1,5 +1,0 @@
-import type { ImportMap } from "payload";
-import { importMap as baseImportMap } from "./base-import-map";
-{{imports}}
-
-export const importMap: ImportMap = Object.assign({}, baseImportMap, ...[{{maps}}]);

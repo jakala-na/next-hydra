@@ -1,12 +1,15 @@
-import { CheckoutEditStepId, CheckoutPage } from "@repo/commerce/checkout";
-import type { CheckoutPaymentOptionsRenderer } from "@repo/commerce/checkout";
-import { recoverOrderConfirmation } from "@repo/commerce/lib/order/order-confirmation";
+import { NextCommerce } from "@repo/commerce-checkout/bindings";
+import {
+  CheckoutEditStepId,
+  CheckoutPage,
+} from "@repo/commerce-checkout/checkout";
+import type { CheckoutPaymentOptionsRenderer } from "@repo/commerce-checkout/checkout";
 import {
   ORDER_PLACEMENT_RECOVERY_COOKIE_NAME,
   decodeOrderPlacementRecoveryCookie,
-} from "@repo/commerce/lib/order/utils/order-placement-recovery-cookie";
-import { NextCommerce } from "@repo/commerce/runtime";
-import { hasLocale, setRequestLocale } from "@repo/i18n";
+} from "@repo/commerce-checkout/lib/order/utils/order-placement-recovery-cookie";
+import { recoverOrderConfirmation } from "@repo/commerce-checkout/order-confirmation";
+import { hasLocale } from "@repo/i18n";
 import { routing } from "@repo/i18n/routing";
 import {
   CheckoutStripePaymentOptionsForm,
@@ -50,8 +53,6 @@ export default async function Checkout({
     notFound();
   }
 
-  // oxlint-disable-next-line typescript/no-deprecated -- The app-wide next/root-params migration is outside this Checkout composition slice.
-  setRequestLocale(locale);
   const requestedEditStep = Schema.decodeUnknownOption(CheckoutEditStepId)(
     edit
   ).pipe(Option.getOrUndefined);

@@ -1,0 +1,8 @@
+{
+  "web": {
+    "header": {
+      "signingOut": "Cerrando sesión…",
+      "signOutFailed": "No se pudo cerrar sesión. Inténtalo de nuevo."
+    }
+  }
+}

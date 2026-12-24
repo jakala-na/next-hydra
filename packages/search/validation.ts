@@ -32,7 +32,11 @@ const supportsFacets = (value: string) =>
       collection.facets.length > 0 && collection.aliases.includes(value)
   );
 
-const MAX_BATCH_SIZE = 8;
+// InstantSearch adds a disjunctive query for each refined model attribute.
+const MAX_BATCH_SIZE = Math.max(
+  8,
+  installedFacets.length + searchCollections.length + 1
+);
 const MAX_HITS_PER_PAGE = 48;
 const MAX_VALUES_PER_FACET = 100;
 
@@ -139,10 +143,7 @@ export class InvalidSearchRequestError extends Error {
   }
 }
 
-export function validateSearchBatch(
-  // oxlint-disable-next-line anti-slop/no-unknown-parameters -- This is the HTTP request-body boundary; Zod parses the value before use.
-  value: unknown
-): SearchBatch {
+export function validateSearchBatch(value: unknown): SearchBatch {
   const result = searchBatchSchema.safeParse(value);
   if (!result.success) {
     const message = result.error.issues

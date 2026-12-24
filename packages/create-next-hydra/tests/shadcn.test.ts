@@ -13,7 +13,7 @@ import {
   Redacted,
   Schema,
 } from "effect";
-import { ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcessSpawner } from "effect/process";
 
 import { RegistryFailure, StagingRetained } from "../src/errors.ts";
 import { Shadcn } from "../src/shadcn.ts";

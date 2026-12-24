@@ -21,6 +21,9 @@ interface ContentstackRuntimeCredentialInputValue {
     ContentstackRuntimeCredentials,
     ContentstackCredentialInputError
   >;
+  readonly verify: (
+    credentials: ContentstackRuntimeCredentials
+  ) => Effect.Effect<void, ContentstackCredentialInputError>;
 }
 
 export class ContentstackRuntimeCredentialInput extends Context.Service<
@@ -44,7 +47,6 @@ const contentstackRuntimeEnvironmentSchema = {
   CONTENTSTACK_LIVE_PREVIEW_HOST_NAME: Schema.String,
   CONTENTSTACK_PREVIEW_TOKEN: Schema.Redacted(Schema.String),
   CONTENTSTACK_REGION: Schema.String,
-  CONTENTSTACK_WEBHOOK_SECRET: Schema.Redacted(Schema.String),
   NEXT_PUBLIC_CONTENTSTACK_API_KEY: Schema.String,
   NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT: Schema.String,
 } as const;
@@ -64,7 +66,6 @@ export const contentstackRuntimeEnvironment = (
   CONTENTSTACK_LIVE_PREVIEW_HOST_NAME: credentials.graphqlPreviewHost,
   CONTENTSTACK_PREVIEW_TOKEN: credentials.previewToken,
   CONTENTSTACK_REGION: credentials.region,
-  CONTENTSTACK_WEBHOOK_SECRET: credentials.webhookSecret,
   NEXT_PUBLIC_CONTENTSTACK_API_KEY: credentials.apiKey,
   NEXT_PUBLIC_CONTENTSTACK_ENVIRONMENT: credentials.environment,
 });

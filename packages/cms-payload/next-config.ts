@@ -7,12 +7,6 @@ export const withCMS = (config: NextConfig): NextConfig => {
     : undefined;
   return withPayload({
     ...config,
-    experimental: {
-      ...config.experimental,
-      // Next 16.3 reports incomplete parameter dependencies when Draft Mode
-      // bypasses PPR. Keep concrete URL parameters in client cache keys.
-      varyParams: false,
-    },
     images: {
       ...config.images,
       remotePatterns: [

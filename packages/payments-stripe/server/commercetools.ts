@@ -31,3 +31,14 @@ export const commercetoolsStripeCheckoutPaymentsLayer =
       )
     )
   );
+
+/** Consumer checkout does not initialize the company account-credit store. */
+export const commercetoolsStripeCardCheckoutPaymentsLayer =
+  CheckoutPayments.cardOnlyLayer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        stripeCardPaymentsLayer,
+        paymentRepositoryLayer.pipe(Layer.provide(commercetoolsClientsLayer))
+      )
+    )
+  );

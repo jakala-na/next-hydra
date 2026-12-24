@@ -1,0 +1,34 @@
+<?php
+
+/**
+ * @file
+ * Selects native locale menus through the existing GraphQL menu producer.
+ */
+
+use Drupal\Core\Access\AccessResult;
+use Drupal\Core\Access\AccessResultInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\system\MenuInterface;
+
+/**
+ * Implements hook_graphql_data_producer_alter().
+ */
+function cms_navigation_graphql_data_producer_alter(array &$definitions): void {
+  if (isset($definitions['menu_links'])) {
+    $definitions['menu_links']['class'] = \Drupal\cms_navigation\GraphQL\LocalizedMenuLinks::class;
+  }
+}
+
+/**
+ * Implements hook_ENTITY_TYPE_access() for the menus GraphQL exposes.
+ */
+function cms_navigation_menu_access(MenuInterface $menu, string $operation, AccountInterface $account): AccessResultInterface {
+  $settings = \Drupal::config('graphql_compose.settings');
+  if ($operation !== 'view' || !$settings->get("entity_config.menu.{$menu->id()}.enabled")) {
+    return AccessResult::neutral()->addCacheableDependency($settings);
+  }
+  return AccessResult::allowedIfHasPermissions($account, [
+    'execute graphql_compose_server persisted graphql requests',
+    'execute graphql_compose_server arbitrary graphql requests',
+  ], 'OR')->addCacheableDependency($settings);
+}

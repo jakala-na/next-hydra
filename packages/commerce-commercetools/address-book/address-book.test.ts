@@ -4,30 +4,27 @@ import type {
   ByProjectKeyRequestBuilder,
 } from "@commercetools/platform-sdk";
 import { describe, expect, it } from "@effect/vitest";
-import { CountryCode } from "@repo/commerce/domain/address";
+import { CountryCode } from "@repo/commerce-core/domain/address";
 import {
   AddressBookEntry,
   AddressBookEntryNotFound,
   AddressBookProviderFailure,
   AddressBookReference,
   AddressBookWriteOutcomeUnknown,
-} from "@repo/commerce/domain/address-book";
+} from "@repo/commerce-core/domain/address-book";
 import {
   CommerceBusinessUnitId,
   CommerceBusinessUnitKey,
-  CommerceBusinessUnitLabel,
-  CommerceBusinessUnitMembership,
   CommerceCustomerId,
-} from "@repo/commerce/domain/commerce-account";
+} from "@repo/commerce-core/domain/commerce-account";
 import {
   AuthUserId,
-  CustomerCommerceContextRequest,
   CustomerCommercePrincipal,
-} from "@repo/commerce/domain/commerce-request-context";
-import { AddressBook } from "@repo/commerce/services/address-book";
-import { CommerceAccounts } from "@repo/commerce/services/commerce-accounts";
-import { CommerceContext } from "@repo/commerce/services/commerce-context";
-import { CommerceLocale, Store, StoreKey } from "@repo/commerce/store";
+  B2CPurchasingPrincipal,
+} from "@repo/commerce-core/domain/commerce-request-context";
+import { AddressBook } from "@repo/commerce-core/services/address-book";
+import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
+import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
 import { Effect, Layer } from "effect";
 import { vi } from "vitest";
 
@@ -49,33 +46,15 @@ const store = new Store({
   storeKey: StoreKey.make("default-store"),
 });
 
-const commerceContext = CommerceContext.layer(
-  new CustomerCommerceContextRequest({
-    authUserId: buyer.authUserId,
-    businessUnitId: buyer.businessUnitId,
+const commerceContext = Layer.succeed(
+  CommerceContext,
+  CommerceContext.of({
+    customerPrincipal: () => Effect.succeed(buyer),
+    customerProfile: () =>
+      Effect.die("Address Book does not read the customer profile"),
+    principal: buyer,
     store,
   })
-).pipe(
-  Layer.provide(
-    CommerceAccounts.layerMemoryFrom({
-      businessUnitMemberships: [
-        {
-          customerId: buyer.customerId,
-          membership: new CommerceBusinessUnitMembership({
-            businessUnitId: buyer.businessUnitId,
-            businessUnitKey: buyer.businessUnitKey,
-            businessUnitLabel:
-              CommerceBusinessUnitLabel.make("Business Unit One"),
-            roles: ["admin", "buyer"],
-          }),
-          storeKey: store.storeKey,
-        },
-      ],
-      customers: [
-        { authUserId: buyer.authUserId, customerId: buyer.customerId },
-      ],
-    })
-  )
 );
 
 const addressBookLayerFor = (apiRoot: ByProjectKeyRequestBuilder) =>
@@ -106,6 +85,7 @@ const businessUnit = (overrides: Partial<BusinessUnit> = {}): BusinessUnit =>
         postalCode: address.postalCode,
         region: address.region,
         streetName: address.addressLine1,
+        streetNumber: "",
       },
     ],
     billingAddressIds: ["address-1"],
@@ -162,6 +142,39 @@ const apiRootForBusinessUnit = () => {
 };
 
 describe("addressBookLayer", () => {
+  it.effect(
+    "reads incomplete company addresses without failing the Address Book",
+    () => {
+      const api = apiRootForBusinessUnit();
+      api.getExecute.mockResolvedValueOnce({
+        body: businessUnit({
+          addresses: [
+            {
+              country: "US",
+              id: "address-1",
+              key: toCommercetoolsAddressKey(reference),
+              state: "NY",
+            },
+          ],
+        }),
+      });
+      return Effect.gen(function* () {
+        const entries = yield* AddressBook.list();
+        expect(entries[0]).toMatchObject({
+          address: {
+            addressLine1: "",
+            city: "",
+            country: "US",
+            postalCode: "",
+            region: "NY",
+          },
+          defaultShipping: true,
+          reference,
+        });
+      }).pipe(Effect.provide(addressBookLayerFor(api.apiRoot)));
+    }
+  );
+
   it.effect(
     "lists canonical entries through the verified associate scope",
     () =>
@@ -259,6 +272,7 @@ describe("addressBookLayer", () => {
                   postalCode: address.postalCode,
                   region: address.region,
                   streetName: address.addressLine1,
+                  streetNumber: "",
                 },
               },
               {
@@ -516,5 +530,136 @@ describe("addressBookLayer", () => {
         expect(error).toMatchObject({ reference });
       }).pipe(Effect.provide(addressBookLayerFor(api.apiRoot)));
     }
+  );
+});
+
+describe("personal Customer Address Book", () => {
+  const personal = new B2CPurchasingPrincipal({
+    authUserId: buyer.authUserId,
+    customerId: buyer.customerId,
+  });
+  const b2cContext = Layer.succeed(
+    CommerceContext,
+    CommerceContext.of({
+      customerPrincipal: () => Effect.succeed(personal),
+      customerProfile: () => Effect.die("not used"),
+      principal: personal,
+      store,
+    })
+  );
+  const b2cApi = () => {
+    const api = apiRootForBusinessUnit();
+    const withId = vi.fn<
+      (...args: unknown[]) => { get: typeof api.get; post: typeof api.post }
+    >(() => ({ get: api.get, post: api.post }));
+    // SAFETY: The request double exposes the Customer methods exercised by this provider.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion, anti-slop/no-chained-type-assertions -- Platform request builders are not constructible test fixtures.
+    const root = {
+      asAssociate: api.asAssociate,
+      customers: () => ({ withId }),
+    } as unknown as ByProjectKeyRequestBuilder;
+    return { ...api, root, withId };
+  };
+
+  it.effect(
+    "reads a Customer address without optional city or postal code",
+    () => {
+      const api = b2cApi();
+      api.getExecute.mockResolvedValueOnce({
+        body: businessUnit({
+          addresses: [
+            {
+              country: "HK",
+              id: "address-1",
+              key: toCommercetoolsAddressKey(reference),
+              streetName: "20 Harbour Road",
+            },
+          ],
+        }),
+      });
+      return Effect.gen(function* () {
+        const entries = yield* AddressBook.list();
+        expect(entries[0]?.address).toMatchObject({
+          addressLine1: "20 Harbour Road",
+          city: "",
+          country: "HK",
+          postalCode: "",
+        });
+      }).pipe(
+        Effect.provide(
+          addressBookLayerFrom(api.root).pipe(Layer.provide(b2cContext))
+        )
+      );
+    }
+  );
+
+  it.effect(
+    "reads addresses by verified Customer id without an associate request",
+    () =>
+      Effect.gen(function* () {
+        const api = b2cApi();
+        api.getExecute.mockResolvedValueOnce({ body: businessUnit() });
+        const entries = yield* AddressBook.list().pipe(
+          Effect.provide(
+            addressBookLayerFrom(api.root).pipe(Layer.provide(b2cContext))
+          )
+        );
+        expect(entries).toHaveLength(1);
+        expect(api.withId).toHaveBeenCalledWith({ ID: buyer.customerId });
+        expect(api.asAssociate).not.toHaveBeenCalled();
+      })
+  );
+
+  it.effect(
+    "saves Customer addresses with the same canonical references and address types",
+    () =>
+      Effect.gen(function* () {
+        const api = b2cApi();
+        api.getExecute.mockResolvedValueOnce({
+          body: businessUnit({ addresses: [] }),
+        });
+        api.postExecute.mockResolvedValueOnce({ body: businessUnit() });
+        const saved = yield* AddressBook.save({
+          address,
+          defaultBilling: false,
+          defaultShipping: false,
+          reference,
+          types: ["shipping", "billing"],
+        }).pipe(
+          Effect.provide(
+            addressBookLayerFrom(api.root).pipe(Layer.provide(b2cContext))
+          )
+        );
+        expect(saved.reference).toBe(reference);
+        expect(api.post).toHaveBeenCalledWith({
+          body: {
+            actions: [
+              {
+                action: "addAddress",
+                address: {
+                  additionalStreetInfo: address.addressLine2,
+                  city: address.city,
+                  country: "US",
+                  key: toCommercetoolsAddressKey(reference),
+                  postalCode: address.postalCode,
+                  region: address.region,
+                  streetName: address.addressLine1,
+                  streetNumber: "",
+                },
+              },
+              {
+                action: "addShippingAddressId",
+                addressKey: toCommercetoolsAddressKey(reference),
+              },
+              {
+                action: "addBillingAddressId",
+                addressKey: toCommercetoolsAddressKey(reference),
+              },
+            ],
+            version: 3,
+          },
+        });
+        expect(api.asAssociate).not.toHaveBeenCalled();
+      })
   );
 });

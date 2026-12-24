@@ -11,9 +11,9 @@ import {
   Schema,
   Stdio,
 } from "effect";
+import { Command } from "effect/cli";
+import { ChildProcessSpawner } from "effect/process";
 import { TestConsole } from "effect/testing";
-import { Command } from "effect/unstable/cli";
-import { ChildProcessSpawner } from "effect/unstable/process";
 import { afterEach, beforeEach, describe, vi } from "vitest";
 
 import { command } from "../src/commands.ts";
@@ -34,7 +34,7 @@ describe("dependency synchronization", () => {
     for (const name of Object.keys(process.env)) {
       if (
         name.toLowerCase().startsWith("npm_config_") ||
-        name.startsWith("PNPM_")
+        name.toLowerCase().startsWith("pnpm_")
       ) {
         vi.stubEnv(name, undefined);
       }
@@ -79,7 +79,7 @@ describe("dependency synchronization", () => {
               `overrides:\n  next: ${override}\n`
             );
             vi.stubEnv(
-              "npm_config_overrides",
+              "pnpm_config_overrides",
               JSON.stringify({ next: override })
             );
             const workspace = yield* named;
@@ -116,7 +116,7 @@ describe("dependency synchronization", () => {
             `patchedDependencies:\n  next@16.3.1: ${patch.reference}\n`
           );
           vi.stubEnv(
-            "npm_config_patched_dependencies",
+            "pnpm_config_patched_dependencies",
             JSON.stringify({ "next@16.3.1": patch.reference })
           );
           const workspace = yield* named;
@@ -159,7 +159,7 @@ describe("dependency synchronization", () => {
             "overrides:\n  next: 99.0.0\n"
           );
           vi.stubEnv(
-            "npm_config_overrides",
+            "pnpm_config_overrides",
             JSON.stringify({ next: "99.0.0" })
           );
           expect((yield* workspace.check).ready).toBeTruthy();
@@ -169,7 +169,7 @@ describe("dependency synchronization", () => {
             `${root}/.workspace-composition.json`
           );
           expect(receipt).not.toContain("99.0.0");
-          vi.stubEnv("npm_config_overrides", undefined);
+          vi.stubEnv("pnpm_config_overrides", undefined);
           yield* workspace.sync({});
           expect(install).toHaveBeenCalledTimes(3);
         }).pipe(Effect.provide(layer));
@@ -177,7 +177,7 @@ describe("dependency synchronization", () => {
   );
 
   it.effect(
-    "recognizes pnpm script configuration mirrors but rejects overrides",
+    "recognizes inherited pnpm configuration but rejects overrides",
     () =>
       Effect.gen(function* () {
         const install = vi.fn<() => typeof installed>(() => installed);
@@ -190,23 +190,32 @@ describe("dependency synchronization", () => {
         yield* Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           vi.stubEnv("PNPM_SCRIPT_SRC_DIR", "/source/packages/cli");
+          vi.stubEnv(
+            "npm_config_user_agent",
+            "pnpm/12.16.1 npm/? node/? darwin arm64"
+          );
+          vi.stubEnv(
+            "npm_config_node_gyp",
+            "/pnpm/dist/node_modules/node-gyp/bin/node-gyp.js"
+          );
+          vi.stubEnv("pnpm_config_verify_deps_before_run", "false");
           yield* fs.makeDirectory("/source/patches", { recursive: true });
           yield* fs.writeFileString(
             "/source/patches/unselected.patch",
             "original patch"
           );
-          vi.stubEnv("npm_config_registry", "https://registry.npmjs.org/");
-          vi.stubEnv("npm_config__jsr_registry", "https://npm.jsr.io/");
-          vi.stubEnv("npm_config_frozen_lockfile", "");
+          vi.stubEnv("pnpm_config_registry", "https://registry.npmjs.org/");
+          vi.stubEnv("pnpm_config__jsr_registry", "https://npm.jsr.io/");
+          vi.stubEnv("pnpm_config_frozen_lockfile", "");
           vi.stubEnv(
-            "npm_config_catalog",
+            "pnpm_config_catalog",
             JSON.stringify({
               next: "16.3.1",
-              typescript: "npm:@typescript/typescript6@6.0.2",
+              typescript: "7.1.2",
             })
           );
           vi.stubEnv(
-            "npm_config_patched_dependencies",
+            "pnpm_config_patched_dependencies",
             JSON.stringify({
               "unselected@1.0.0": "/source/patches/unselected.patch",
             })
@@ -214,12 +223,12 @@ describe("dependency synchronization", () => {
           yield* (yield* named).sync({});
           yield* (yield* named).sync({});
           expect(install).toHaveBeenCalledOnce();
-          vi.stubEnv("npm_config_catalog", JSON.stringify({ next: "99.0.0" }));
+          vi.stubEnv("pnpm_config_catalog", JSON.stringify({ next: "99.0.0" }));
           expect(yield* (yield* named).check).toMatchObject({ ready: true });
           yield* (yield* named).sync({});
           expect(install).toHaveBeenCalledTimes(2);
-          vi.stubEnv("npm_config_catalog", undefined);
-          vi.stubEnv("npm_config_registry", "https://registry.example.test/");
+          vi.stubEnv("pnpm_config_catalog", undefined);
+          vi.stubEnv("pnpm_config_registry", "https://registry.example.test/");
           yield* (yield* named).sync({});
           expect(install).toHaveBeenCalledTimes(3);
           const receipt = yield* fs.readFileString(
@@ -254,7 +263,7 @@ describe("dependency synchronization", () => {
           `patchedDependencies:\n  next@16.3.1: ${patch}\n`
         );
         vi.stubEnv(
-          "npm_config_patched_dependencies",
+          "pnpm_config_patched_dependencies",
           JSON.stringify({ "next@16.3.1": patch })
         );
         expect(yield* (yield* named).sync({}).pipe(Effect.flip)).toMatchObject({
@@ -267,6 +276,102 @@ describe("dependency synchronization", () => {
         expect(receipt.installation).toBeNull();
       }).pipe(Effect.provide(layer));
     })
+  );
+
+  it.effect(
+    "installs with workspace settings instead of parent pnpm lifecycle settings",
+    () =>
+      Effect.gen(function* () {
+        vi.stubEnv("npm_config_catalog", '{"parent":"1.0.0"}');
+        vi.stubEnv("npm_config_overrides", '{"parent":"2.0.0"}');
+        vi.stubEnv(
+          "npm_config_patched_dependencies",
+          '{"parent":"../parent.patch"}'
+        );
+        vi.stubEnv("npm_config_frozen_lockfile", "true");
+        vi.stubEnv("npm_config_node_gyp", "/parent/node-gyp.js");
+        vi.stubEnv("npm_config_registry", "https://registry.npmjs.org/");
+        let launches = 0;
+        const isolated = Layer.effect(
+          ChildProcessSpawner.ChildProcessSpawner,
+          Effect.gen(function* () {
+            const delegate = yield* packageManager(() => installed);
+            return ChildProcessSpawner.make((operation) => {
+              if (operation._tag === "StandardCommand") {
+                launches += 1;
+                for (const name of [
+                  "catalog",
+                  "overrides",
+                  "patched_dependencies",
+                  "frozen_lockfile",
+                  "node_gyp",
+                ]) {
+                  expect(operation.options.env).not.toHaveProperty(
+                    `npm_config_${name}`
+                  );
+                }
+                expect(operation.options.env?.npm_config_registry).toBe(
+                  "https://registry.npmjs.org/"
+                );
+              }
+              return delegate.spawn(operation);
+            });
+          })
+        );
+        const layer = yield* memoryWorkspace("application", {
+          processes: isolated,
+        });
+        yield* Effect.gen(function* () {
+          yield* (yield* named).sync({});
+          expect(yield* (yield* named).check).toMatchObject({ ready: true });
+          expect(launches).toBeGreaterThan(0);
+        }).pipe(Effect.provide(layer));
+      })
+  );
+
+  it.effect(
+    "records bounded pnpm settings and reinstalls only when they change",
+    () =>
+      Effect.gen(function* () {
+        const install = vi.fn<() => typeof installed>(() => installed);
+        const layer = yield* memoryWorkspace("application", {
+          processes: Layer.effect(
+            ChildProcessSpawner.ChildProcessSpawner,
+            packageManager(install)
+          ),
+        });
+        yield* Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          yield* fs.writeFileString(
+            "/source/.npmrc",
+            "//registry.npmjs.org/:_authToken=bounded-first-token\nallow-scripts=esbuild,sharp\n"
+          );
+          vi.stubEnv("npm_config_store_dir", "/local/pnpm-store");
+          vi.stubEnv("PNPM_SCRIPT_SRC_DIR", "/source/packages/cli");
+          yield* (yield* named).sync({});
+          const installationCounts = [install.mock.calls.length];
+          vi.stubEnv("PNPM_SCRIPT_SRC_DIR", "/source");
+          yield* (yield* named).sync({});
+          installationCounts.push(install.mock.calls.length);
+          const receipt = yield* fs.readFileString(
+            `${root}/.workspace-composition.json`
+          );
+          expect(receipt).not.toContain("bounded-first-token");
+          yield* fs.writeFileString(
+            "/source/.npmrc",
+            "//registry.npmjs.org/:_authToken=bounded-rotated-token\nallow-scripts=esbuild,sharp\n"
+          );
+          yield* (yield* named).sync({});
+          installationCounts.push(install.mock.calls.length);
+          yield* fs.writeFileString("/source/.npmrc", "allow-scripts=sharp\n");
+          yield* (yield* named).sync({});
+          installationCounts.push(install.mock.calls.length);
+          vi.stubEnv("npm_config_store_dir", "/local/another-store");
+          yield* (yield* named).sync({});
+          installationCounts.push(install.mock.calls.length);
+          expect(installationCounts).toEqual([1, 1, 1, 2, 3]);
+        }).pipe(Effect.provide(layer));
+      })
   );
 
   it.effect(
@@ -367,25 +472,10 @@ describe("dependency synchronization", () => {
   );
 
   it.effect(
-    "recognizes pnpm normalization but reports a new dependency declaration as a file update",
+    "reports a new dependency declaration without rewriting the workspace lockfile",
     () =>
       Effect.gen(function* () {
-        const layer = yield* memoryWorkspace("application", {
-          processes: Layer.effect(
-            ChildProcessSpawner.ChildProcessSpawner,
-            packageManager(() =>
-              Effect.gen(function* () {
-                const fs = yield* FileSystem.FileSystem;
-                const lock = yield* fs.readFileString(`${root}/pnpm-lock.yaml`);
-                yield* fs.writeFileString(
-                  `${root}/pnpm-lock.yaml`,
-                  `${lock}\n# normalized by installer\n`
-                );
-                return yield* installed;
-              }).pipe(Effect.orDie)
-            )
-          ),
-        });
+        const layer = yield* memoryWorkspace("application", { processes });
         yield* Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           yield* (yield* named).sync({});
@@ -433,10 +523,10 @@ describe("dependency synchronization", () => {
             ready: true,
           });
           const template = yield* fs.readFileString(
-            "/source/layout.tsx.template"
+            "/source/layout.template.tsx"
           );
           yield* fs.writeFileString(
-            "/source/layout.tsx.template",
+            "/source/layout.template.tsx",
             template.replace("Hello", "Welcome")
           );
           expect(yield* check).toMatchObject({
@@ -816,7 +906,7 @@ describe("dependency synchronization", () => {
           });
           expect(yield* workspace.sync({}).pipe(Effect.flip)).toMatchObject({
             _tag: "WorkspaceConflict",
-            paths: ["apps/web/package.json"],
+            paths: ["pnpm-lock.yaml", "apps/web/package.json"],
           });
           expect(
             yield* fs.readFileString(`${root}/apps/web/package.json`)
@@ -825,47 +915,41 @@ describe("dependency synchronization", () => {
       })
   );
 
-  it.effect("reinstalls when installed output evidence was removed", () =>
-    Effect.gen(function* () {
-      const layer = yield* memoryWorkspace("application", { processes });
-      yield* Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
-        yield* (yield* named).sync({});
-        yield* fs.remove(`${root}/node_modules/.modules.yaml`);
-        const result = yield* (yield* named).sync({});
-        expect(result.dependencies).toBe("current");
-        expect(
-          yield* fs.readFileString(`${root}/node_modules/.modules.yaml`)
-        ).toBe("layoutVersion: 5\n");
-      }).pipe(Effect.provide(layer));
-    })
-  );
+  for (const target of ["node_modules/.modules.yaml", "pnpm-lock.yaml"]) {
+    it.effect(`reinstalls when ${target} was removed from a workspace`, () =>
+      Effect.gen(function* () {
+        const layer = yield* memoryWorkspace("application", { processes });
+        yield* Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const workspace = yield* named;
+          yield* workspace.sync({});
+          const output = `${root}/${target}`;
+          const original = yield* fs.readFile(output);
+          yield* fs.remove(output);
+          const result = yield* workspace.sync({});
+          expect(result.dependencies).toBe("current");
+          expect(yield* fs.readFile(output)).toEqual(original);
+        }).pipe(Effect.provide(layer));
+      })
+    );
+  }
 
   it.effect(
-    "preserves pnpm normalization and reuses installation after a component-only edit",
+    "keeps the workspace lockfile and install when maintainer resolutions and a component change",
     () =>
       Effect.gen(function* () {
-        const normalize = Effect.gen(function* () {
-          const fs = yield* FileSystem.FileSystem;
-          yield* fs.writeFileString(
-            `${root}/pnpm-lock.yaml`,
-            `${yield* fs.readFileString(`${root}/pnpm-lock.yaml`)}\n# normalized by installer\n`
-          );
-          return yield* installed;
-        }).pipe(Effect.orDie);
-        const layer = yield* memoryWorkspace("application", {
-          processes: Layer.effect(
-            ChildProcessSpawner.ChildProcessSpawner,
-            packageManager(() => normalize)
-          ),
-        });
+        const layer = yield* memoryWorkspace("application", { processes });
         yield* Effect.gen(function* () {
           const fs = yield* FileSystem.FileSystem;
           yield* (yield* named).sync({});
+          yield* fs.writeFileString(
+            "/source/pnpm-lock.yaml",
+            "# Maintainer dependency update\n"
+          );
           const lockfile = yield* fs.readFileString(`${root}/pnpm-lock.yaml`);
           yield* fs.writeFileString(
-            "/source/layout.tsx.template",
-            (yield* fs.readFileString("/source/layout.tsx.template")).replace(
+            "/source/layout.template.tsx",
+            (yield* fs.readFileString("/source/layout.template.tsx")).replace(
               "Hello",
               "Welcome"
             )

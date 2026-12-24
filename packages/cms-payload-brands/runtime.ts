@@ -1,3 +1,4 @@
+import { keys } from "@repo/cms-payload/keys";
 import { contentPath } from "@repo/cms-payload/lib/paths";
 import type { ContentScope } from "@repo/cms-payload/lib/scope";
 import { scopedLink } from "@repo/cms-payload/lib/scope";
@@ -34,10 +35,17 @@ export async function brandScope(): Promise<ContentScope> {
   if (!id.success) {
     notFound();
   }
+  const host = incoming.get("host") ?? "";
+  if (!requestHostname(host)) {
+    notFound();
+  }
+  const origin = new URL(keys().PAYLOAD_PUBLIC_URL);
+  origin.host = host;
   return {
     context: { brandScopeId: id.data },
     key: `brand:${id.data}`,
     pathPrefix: incoming.get(prefixHeader) ?? "",
+    publicOrigin: origin.origin,
     // Next's internal image optimizer omits request headers. Local tenant media
     // needs the original host and, for preview, the editorial cookie.
     unoptimizedLocalMedia: true,

@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
+import { landingPageSearchType } from "../../recipe/search/landing-page";
 import {
   ALGOLIA_CONTENTSTACK_APP_UID,
   ContentSearchAppInstallation,
@@ -17,6 +18,7 @@ import { ContentSearchAppInstallationError } from "./model";
 
 const configuration = contentSearchAppInstallationConfiguration({
   branch: "main",
+  contentTypes: [landingPageSearchType],
   environment: "production",
 });
 
@@ -176,6 +178,9 @@ describe(installOrUpdateContentSearchApp, () => {
     ).pipe(Effect.runPromise);
 
     expect(result).toEqual({
+      configuredMappings: [
+        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
+      ],
       environment: "production",
       indexName: "acceptance--content",
       installationUid: "installation-id",
@@ -199,6 +204,9 @@ describe(installOrUpdateContentSearchApp, () => {
     ).pipe(Effect.runPromise);
 
     expect(result).toEqual({
+      configuredMappings: [
+        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
+      ],
       environment: "production",
       indexName: "acceptance--content",
       installationUid: "installation-id",
@@ -262,6 +270,9 @@ describe(installOrUpdateContentSearchApp, () => {
     );
 
     expect(result).toEqual({
+      configuredMappings: [
+        { contentTypeUid: "landing_page", fields: ["display_title", "url"] },
+      ],
       environment: "production",
       indexName: "acceptance--content",
       installationUid: "installation-id",

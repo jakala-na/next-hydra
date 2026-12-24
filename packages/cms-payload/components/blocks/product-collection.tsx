@@ -1,5 +1,5 @@
-import { CategoryId } from "@repo/commerce/product";
-import { ProductCollectionGrid } from "@repo/commerce/product/product-collection";
+import { CategoryId } from "@repo/commerce-core/product";
+import { ProductCollectionGrid } from "@repo/commerce-core/product/product-collection";
 import {
   ProductCatalogSkeleton,
   ProductCollectionLayout,

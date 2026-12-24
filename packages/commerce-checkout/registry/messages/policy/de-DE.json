@@ -1,0 +1,9 @@
+{
+  "web": {
+    "checkout": {
+      "violations": {
+        "generic": "Der Checkout kann erst fortgesetzt werden, wenn dieses Problem behoben ist."
+      }
+    }
+  }
+}

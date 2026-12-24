@@ -1,0 +1,19 @@
+{
+  "web": {
+    "checkout": {
+      "title": "Afrekenen",
+      "start": "Doorgaan naar afrekenen",
+      "starting": "Laden…",
+      "startFailed": "Afrekenen kon niet worden gestart. Vernieuw de pagina en controleer je winkelwagen en account.",
+      "sessionOutcomeUnknown": "De sessie kon niet worden bevestigd. Vernieuw deze pagina voordat je een nieuwe sessie start.",
+      "checkoutFailed": "Afrekenen kon niet doorgaan. Vernieuw deze pagina om dezelfde checkout te hervatten.",
+      "orderReceived": "Bestelling ontvangen",
+      "orderNumber": "Bestelling {number}",
+      "confirmed": "Betaling bevestigd.",
+      "pending": "De betalingsbevestiging is in behandeling. Vernieuw deze pagina om opnieuw te controleren.",
+      "failed": "Betaling mislukt. Neem contact op met de klantenservice over deze bestelling.",
+      "refresh": "Afrekenen vernieuwen",
+      "returnFailed": "De terugkeer van de betaling kon niet worden hervat. Neem contact op met de klantenservice voordat je een nieuwe betaling start."
+    }
+  }
+}

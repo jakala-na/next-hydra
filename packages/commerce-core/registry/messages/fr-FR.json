@@ -1,0 +1,165 @@
+{
+  "web": {
+    "product": {
+      "addToCart": "Ajouter au panier",
+      "quoteRequest": "Demander un devis",
+      "priceStartsAt": "Prix à partir de {price}",
+      "errorLoadingProduct": "Erreur de chargement du produit",
+      "inStock": "En stock",
+      "outOfStock": "Rupture de stock",
+      "currentlyOutOfStock": "Actuellement en rupture de stock",
+      "unitsAvailable": "{count, plural, one {# unité disponible} other {# unités disponibles}}",
+      "quantity": "Quantité",
+      "loading": "Chargement...",
+      "selectedConfiguration": "Configuration sélectionnée :",
+      "units": "{count, plural, one {unité} other {unités}}",
+      "outOfStockSuffix": "(Rupture de stock)",
+      "productHasNoVariants": "Le produit n'a pas de variantes",
+      "viewDetails": "Voir les détails",
+      "combinationUnavailable": "Cette combinaison est indisponible"
+    },
+    "cart": {
+      "addedToCartAlert": "Ajouté {quantity} {variantLabel} au panier à {price} chacun.\nÉtat du stock : {stockStatus}",
+      "stockIn": "En Stock",
+      "stockOut": "Rupture de Stock",
+      "toast": {
+        "addedToCart": "Ajouté au panier",
+        "removedFromCart": "Retiré du panier",
+        "updatedQuantity": "Quantité mise à jour",
+        "failedToAdd": "Échec de l'ajout au panier",
+        "failedToRemove": "Échec de la suppression de l'article",
+        "failedToUpdate": "Échec de la mise à jour de la quantité"
+      },
+      "title": "Panier ({count})",
+      "empty": {
+        "heading": "Votre panier est vide",
+        "description": "Ajoutez des machines lourdes pour commencer",
+        "actions": {
+          "browseProducts": "Parcourir les produits"
+        }
+      },
+      "summary": {
+        "subtotal": {
+          "label": "Sous-total"
+        },
+        "shipping": {
+          "label": "Expédition",
+          "description": "Calculé lors du paiement"
+        },
+        "total": {
+          "label": "Total",
+          "estimated": "Total estimé"
+        },
+        "taxesAndShippingNotice": "Le total est confirmé lors du paiement.",
+        "tax": {
+          "label": "Taxes",
+          "included": "Taxes (incluses)",
+          "unknown": "Calculées lors du paiement",
+          "estimated": "Estimation"
+        }
+      },
+      "actions": {
+        "checkout": "Passer à la caisse",
+        "continueShopping": "Continuer vos achats",
+        "viewCart": "Voir le panier"
+      },
+      "pageTitle": "Panier",
+      "promotions": {
+        "code": "Code de réduction",
+        "apply": "Appliquer",
+        "remove": "Supprimer {code}",
+        "removeButton": "Supprimer",
+        "inapplicable": "Ce code ne s’applique pas au panier actuel.",
+        "failed": "Impossible de mettre à jour le code. Veuillez réessayer.",
+        "discount": "Réduction"
+      }
+    },
+    "orderHistory": {
+      "title": "Commandes",
+      "order": "Commande",
+      "store": "Boutique",
+      "delivery": "Livraison",
+      "total": "Total",
+      "accessDenied": "Vous n’avez pas accès à cet historique. Connectez-vous ou sélectionnez une entreprise autorisée.",
+      "configuration": "L’historique des commandes est temporairement indisponible. Veuillez réessayer plus tard.",
+      "invalidCursor": "Cette page n’est plus disponible. Revenez à vos commandes récentes.",
+      "unavailable": "Impossible de charger vos commandes. Veuillez réessayer.",
+      "purchaseOrder": "Référence d’achat",
+      "items": "Articles achetés",
+      "sku": "SKU",
+      "quantity": "Quantité commandée",
+      "quantityShort": "Qté",
+      "currentQuantity": "Quantité actuelle",
+      "each": "l’unité",
+      "subtotal": "Sous-total",
+      "shipping": "Expédition",
+      "tax": "Taxe",
+      "adjustments": "Ajustements",
+      "discountsApplied": "Réductions déjà appliquées",
+      "taxIncluded": "Taxes incluses",
+      "refunded": "Remboursé",
+      "outstanding": "Solde restant",
+      "shippingAddress": "Adresse de livraison",
+      "billingAddress": "Adresse de facturation",
+      "tracking": "Suivi",
+      "track": "Suivre l’expédition",
+      "status": {
+        "notCancelled": "Non annulée",
+        "cancelled": "Annulée",
+        "unknown": "Inconnu",
+        "notRequired": "Non requis",
+        "pending": "En attente",
+        "ready": "Prêt",
+        "inTransit": "En transit",
+        "partiallyDelivered": "Partiellement livré",
+        "delivered": "Livré",
+        "delayed": "Retardé",
+        "backordered": "En réapprovisionnement",
+        "failed": "Échec",
+        "unfulfilled": "Non traité",
+        "inProgress": "En cours",
+        "partiallyFulfilled": "Partiellement traité",
+        "fulfilled": "Traité",
+        "onHold": "Suspendu",
+        "scheduled": "Planifié",
+        "balanceDue": "Solde dû",
+        "authorized": "Autorisé",
+        "partiallyPaid": "Partiellement payé",
+        "paid": "Payé",
+        "partiallyRefunded": "Partiellement remboursé",
+        "refunded": "Remboursé",
+        "creditOwed": "Crédit dû",
+        "voided": "Invalidé",
+        "expired": "Expiré"
+      },
+      "invalidFilter": "Vérifiez les filtres et la période, puis réessayez.",
+      "statusUnavailable": "Statut indisponible",
+      "errorTitle": "Impossible de charger vos commandes"
+    },
+    "categories": {
+      "title": "Catégories",
+      "description": "Parcourez les produits par catégorie.",
+      "empty": "Aucune catégorie disponible pour le moment.",
+      "allCategories": "Toutes les catégories"
+    },
+    "customerArea": {
+      "navigation": {
+        "accountManagement": "Gestion du compte",
+        "addresses": "Adresses",
+        "comingSoon": "Bientôt",
+        "overview": "Vue d’ensemble"
+      },
+      "overview": {
+        "account": "Mon compte",
+        "title": "Vue d’ensemble",
+        "description": "Votre compte et vos achats.",
+        "details": "Vos informations"
+      }
+    },
+    "navigation": {
+      "home": "Accueil",
+      "products": "Produits",
+      "categoryFallback": "Catégorie"
+    }
+  }
+}

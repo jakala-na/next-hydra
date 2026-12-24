@@ -1,0 +1,32 @@
+[
+  {
+    "businessUnitKey": "earthworks",
+    "customerKey": "earthworks-manager",
+    "roles": ["admin"]
+  },
+  {
+    "businessUnitKey": "earthworks-service",
+    "customerKey": "earthworks-manager",
+    "roles": ["admin"]
+  },
+  {
+    "businessUnitKey": "earthworks",
+    "customerKey": "earthworks-buyer",
+    "roles": ["buyer"]
+  },
+  {
+    "businessUnitKey": "earthworks-parts",
+    "customerKey": "earthworks-manager",
+    "roles": ["admin"]
+  },
+  {
+    "businessUnitKey": "warehouse",
+    "customerKey": "warehouse-buyer",
+    "roles": ["buyer"]
+  },
+  {
+    "businessUnitKey": "france",
+    "customerKey": "france-buyer",
+    "roles": ["buyer"]
+  }
+]

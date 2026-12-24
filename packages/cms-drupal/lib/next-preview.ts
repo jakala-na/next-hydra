@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
 
+import { fetchDrupal } from "../fetch-drupal";
 import { keys } from "../keys";
 import { isSafeDrupalPreviewPath } from "./preview-context";
 import type { DrupalNextPreviewContext } from "./preview-context";
@@ -65,14 +66,17 @@ export async function validateNextDrupalPreview(
 
   let response: Response;
   try {
-    response = await fetch(new URL("/next/draft-url", keys().DRUPAL_BASE_URL), {
-      body: JSON.stringify(Object.fromEntries(searchParams.entries())),
-      headers: {
-        accept: "application/vnd.api+json",
-        "content-type": "application/json",
-      },
-      method: "POST",
-    });
+    response = await fetchDrupal(
+      new URL("/next/draft-url", keys().DRUPAL_BASE_URL),
+      {
+        body: JSON.stringify(Object.fromEntries(searchParams.entries())),
+        headers: {
+          accept: "application/vnd.api+json",
+          "content-type": "application/json",
+        },
+        method: "POST",
+      }
+    );
   } catch (error) {
     throw new NextDrupalPreviewValidationError(
       "Failed to request Next.js for Drupal preview validation",

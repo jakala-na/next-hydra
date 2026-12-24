@@ -9,6 +9,8 @@ export interface ContentScope {
   where: Where;
   context: RequestContext;
   pathPrefix: string;
+  /** Registered brand origin; the ordinary site uses the shared SEO origin. */
+  publicOrigin?: string;
   unoptimizedLocalMedia?: boolean;
 }
 

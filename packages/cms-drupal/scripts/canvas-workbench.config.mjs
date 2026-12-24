@@ -5,12 +5,13 @@ import { imageConfigDefault } from "next/dist/shared/lib/image-config.js";
 
 const resolvedBaseConfig = await baseConfig;
 const baseAliases = resolvedBaseConfig.resolve?.alias ?? {};
-const aliases = Symbol.iterator in baseAliases
-  ? [...baseAliases]
-  : Object.entries(baseAliases).map(([find, replacement]) => ({
-      find,
-      replacement,
-    }));
+const aliases =
+  Symbol.iterator in baseAliases
+    ? [...baseAliases]
+    : Object.entries(baseAliases).map(([find, replacement]) => ({
+        find,
+        replacement,
+      }));
 const recipeImageDir = fileURLToPath(
   new URL(
     "../../../apps/drupal/recipes/next-hydra-base/content/file/",

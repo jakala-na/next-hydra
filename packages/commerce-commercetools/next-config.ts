@@ -7,6 +7,12 @@ export function withCommerce(config: NextConfig): NextConfig {
       ...config.images,
       remotePatterns: [
         ...(config.images?.remotePatterns ?? []),
+        { hostname: "placehold.co", protocol: "https" },
+        {
+          hostname: "cdn.shopify.com",
+          pathname: "/s/files/**",
+          protocol: "https",
+        },
         {
           hostname: "images.cdn.us-central1.gcp.commercetools.com",
           protocol: "https",

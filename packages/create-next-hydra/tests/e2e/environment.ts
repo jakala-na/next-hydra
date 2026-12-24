@@ -1,4 +1,4 @@
-export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
+export const workspaceEnvironment = {
   // Preserve process essentials, not live provider credentials or test-runner NODE_ENV.
   ...Object.fromEntries(
     Object.entries(process.env).filter(([name]) =>
@@ -20,10 +20,10 @@ export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
   ADMIN_CLERK_PUBLISHABLE_KEY: "pk_test_admin_publishable",
   ADMIN_CLERK_SECRET_KEY: "sk_test_admin_secret",
   ADMIN_URL: "https://admin.customer-project.localhost",
-  ALGOLIA_APPLICATION_ID: "test-app",
-  ALGOLIA_SEARCH_API_KEY: "test-search-key",
   ADMIN_WORKOS_API_KEY: "sk_test_admin",
   ADMIN_WORKOS_CLIENT_ID: "client_test_admin",
+  ALGOLIA_APPLICATION_ID: "test-app",
+  ALGOLIA_SEARCH_API_KEY: "test-search-key",
   CI: "1",
   CLERK_AUTHORIZED_PARTIES: "https://web.customer-project.localhost",
   CLERK_SECRET_KEY: "sk_test_secret",
@@ -37,7 +37,6 @@ export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
   CONTENTSTACK_DELIVERY_TOKEN: "cs-test-delivery",
   CONTENTSTACK_ENVIRONMENT: "test",
   CONTENTSTACK_PREVIEW_TOKEN: "cs-test-preview",
-  CONTENTSTACK_WEBHOOK_SECRET: "test-webhook-secret",
   DRUPAL_BASE_URL: "https://drupal.example.com",
   DRUPAL_PREVIEWER_CLIENT_ID: "test-preview-client",
   DRUPAL_PREVIEWER_CLIENT_SECRET: "test-preview-secret",
@@ -55,7 +54,7 @@ export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
   NEXT_PUBLIC_WORKOS_REDIRECT_URI:
     "https://web.customer-project.localhost/api/auth/callback",
   NEXT_TELEMETRY_DISABLED: "1",
-  NODE_ENV: nodeEnv,
+  NODE_ENV: "test",
   REGISTRATION_APPROVER_EMAIL: "approver@example.com",
   RESEND_FROM: "test@example.com",
   RESEND_TOKEN: "re_test",
@@ -66,4 +65,4 @@ export const workspaceEnvironment = (nodeEnv: "test" | "production") => ({
   WORKOS_CLIENT_ID: "client_test",
   WORKOS_COOKIE_PASSWORD: "test-cookie-password-at-least-32-characters",
   WORKOS_WEBHOOK_SECRET: "whsec_test",
-});
+};

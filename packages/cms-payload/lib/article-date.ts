@@ -1,9 +1,7 @@
-import type { Locale } from "@repo/i18n";
-
 /** Editorial dates use UTC so the calendar day is stable across server regions. */
 export function formatArticleDate(
   value: string | null | undefined,
-  locale: Locale
+  locale: string
 ) {
   if (!value) {
     return undefined;

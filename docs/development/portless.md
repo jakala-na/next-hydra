@@ -4,12 +4,13 @@ The workspace uses Portless to give each HTTP development server a stable HTTPS 
 
 ## First-time setup
 
-Install dependencies, create and trust the local Portless certificate authority, then start the workspace:
+Install dependencies, create and trust the local Portless certificate authority, then compose and start a workspace:
 
 ```bash
 pnpm install
 pnpm exec portless trust
-pnpm dev
+pnpm --filter create-next-hydra compose <name> --copy-env
+pnpm --dir workspaces/<name> dev
 ```
 
 Trusting the certificate authority is a machine-level operation and may ask for administrator approval. Installing the optional startup service keeps the HTTPS proxy available after reboot:
@@ -33,10 +34,12 @@ For local development in the source-only checkout, run `pnpm --filter create-nex
 | Email preview      | `https://email.<workspace>.localhost`     |
 | Storybook          | `https://storybook.<workspace>.localhost` |
 
+Email preview is present with the `email-preview` add-on; Storybook is present with the `storybook` add-on.
+
 Each package keeps a `dev:app` script that starts its framework directly. Use that script for a focused fallback or noninteractive environment:
 
 ```bash
-pnpm --dir workspaces/storefront-contentstack --filter web dev:app
+pnpm --dir workspaces/commercetools-b2b --filter web dev:app
 ```
 
 Direct Next.js application scripts use the framework's default port unless `PORT` is supplied, so they are not intended to start the whole workspace together. Build, test, typecheck, and CI tasks do not require the Portless proxy or certificate authority.
@@ -59,7 +62,7 @@ When Portless starts web, API, or admin, the application derives its sibling ser
 - Clerk authorized parties
 - `VERCEL_PROJECT_PRODUCTION_URL`
 
-Set `PORTLESS_AUTO_ENV=0` before starting an application only when intentionally preserving explicit `.env.local` or shell URLs, such as testing a local web application against a remote API.
+A public `NEXT_PUBLIC_API_URL` supplied in the environment takes precedence. The sample `api.<workspace>.localhost` URL follows the active worktree and proxy port. Set `PORTLESS_AUTO_ENV=0` to preserve all configured origins and callbacks.
 
 WorkOS and other identity providers still enforce their own redirect allowlists. Register the main web and admin callbacks, and register a worktree callback before exercising auth from that worktree. `pnpm exec portless list` shows the exact current origins.
 
@@ -75,10 +78,10 @@ For a session that runs the rest of the workspace locally and exposes only the A
 
 ```bash
 # Terminal 1
-pnpm --dir workspaces/storefront-contentstack exec turbo run dev --filter='!api'
+pnpm --dir workspaces/commercetools-b2b exec turbo run dev --filter='!api'
 
 # Terminal 2
-pnpm --dir workspaces/storefront-contentstack --filter api dev:public
+pnpm --dir workspaces/commercetools-b2b --filter api dev:public
 ```
 
 Portless prints the temporary public ngrok URL, adds it to `portless list`, and injects it into the API process as `PORTLESS_NGROK_URL`. The local API remains available at its Portless HTTPS origin. The tunnel stops with the API process.

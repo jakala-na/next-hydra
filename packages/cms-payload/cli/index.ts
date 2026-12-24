@@ -16,8 +16,8 @@ import {
   Redacted,
   Schema,
 } from "effect";
-import { CliError, Command, Flag } from "effect/unstable/cli";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { CliError, Command, Flag } from "effect/cli";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { cmsOperationScripts, cmsSearchCommands } from "../extensions";
 

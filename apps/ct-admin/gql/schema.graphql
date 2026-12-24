@@ -1,0 +1,618 @@
+directive @isAuthenticated on FIELD_DEFINITION
+
+"""Controls the rate of traffic."""
+directive @rateLimit(
+  """Number of occurrences allowed over duration."""
+  limit: Int! = 60
+
+  """Number of seconds before limit is reset."""
+  duration: Int! = 60
+) on OBJECT | FIELD_DEFINITION
+
+directive @collectMetrics on FIELD_DEFINITION
+
+directive @deprecate(reason: String, withCounter: Boolean = true, withLog: Boolean = true) on FIELD_DEFINITION
+
+type Query {
+  release: String
+  amILoggedIn: Boolean!
+  agentRequiredCapabilities(projectKey: String!): [AgentCapability!]!
+  me: User
+  project(key: String): Project
+  invitation(where: InvitationWhereInput): InvitationQueryResult
+  allSupportedResources: [SupportedResource!]
+  allSupportedActionRights: [SupportedActionRight!]
+  allSupportedStoreScopes: [SupportedStoreScope!]
+  allSupportedMenuVisibilities: [SupportedMenuVisibility!]
+  allSupportedOAuthScopes: [String!]!
+  allImpliedOAuthScopes(resourceAccessPermissions: [String!]!, onlyConfiguredOnTrustedClient: Boolean): [String!]!
+  releases(origin: ReleaseOrigin!, limit: Int, offset: Int): ReleaseHistory
+  oAuthClient(id: String!): OAuthClient
+  oAuthClients(sort: [String!], limit: Int, offset: Int): OAuthClientQueryResult!
+  allSupportedOAuthScopesForOAuthClients: [SupportedOAuthScopeForOAuthClient!]!
+  storeOAuthScopes: [String!]!
+  oAuthClientTemplates: [OAuthClientTemplate!]!
+  allFeatures: [Feature!]!
+  systemStatus: SystemStatus!
+
+  """
+  Exports every member of every team in the given organization as a CSV
+  document. Only administrators of the organization may call this query.
+  """
+  exportOrganizationMembers(organizationId: ID!): ExportOrganizationMembersResult!
+
+  """
+  Returns the AI usage analytics for the given project key and organization id.
+  Only administrators of the organization may call this query.
+  """
+  aiUsageAnalytics(organizationId: ID!, projectKey: String!): AIUsageAnalyticsResult!
+}
+
+type Mutation {
+  random(byteLength: Int!): String!
+  createUserFromIdentity(token: String!): User!
+  updateUser(version: Int!, actions: [UserUpdateAction!]!): User!
+  invite(draft: InvitationInput!, origin: String): [InvitationResult!]!
+  createMyProject(draft: ProjectDraftType!, myPermission: MyPermissionInitializationInput!): ProjectPendingCreation
+  createMyOrganization(draft: OrganizationDraftType!): OrganizationCreated
+  sendLinkToResetPassword(email: String!): ResetPasswordRequest
+  resetPassword(jwt: String!, draft: ResetPasswordDraft!): ResetUser!
+  sendLinkToSignUp(email: String!, language: String, additionalInfo: AdditionalUserInfo): SignUpRequest
+  signUp(jwt: String!, draft: UserDraft!): SignedUpUser!
+  sendLinkToDeleteAccount: DeleteAccountRequest
+  deleteAccount(jwt: String!): DeletedUser!
+  createOAuthClient(draft: OAuthClientCreationInput!): OAuthClient!
+  deleteOAuthClient(id: ID!): OAuthClient!
+  importSampleData(projectKey: String!, dataset: SampleDatasets): ImportResponse!
+}
+
+interface MetaData {
+  version: Int
+  createdAt: String!
+  lastModifiedAt: String!
+}
+
+interface QueryResult {
+  count: Int!
+  offset: Int!
+  total: Int!
+}
+
+interface DataFence {
+  type: String!
+}
+
+scalar DateTime
+
+type LocalizedField {
+  locale: String!
+  value: String!
+}
+
+type Reference {
+  typeId: String!
+  id: String!
+}
+
+type AgentCapability {
+  agentId: String!
+  requiredOAuthScopes: [String!]!
+}
+
+enum ShippingRateType {
+  CartClassification
+  CartScore
+  CartValue
+}
+
+enum ProductCatalogModel {
+  Classic
+  Modular
+}
+
+type ProjectQueryResult implements QueryResult {
+  count: Int!
+  offset: Int!
+  total: Int!
+  results: [Project!]!
+}
+
+enum ProjectSuspensionReason {
+  Other
+  Payment
+  TemporaryMaintenance
+}
+
+enum VerificationStatus {
+  Verified
+  Unverified
+}
+
+type ProjectSuspension {
+  isActive: Boolean!
+  reason: ProjectSuspensionReason
+}
+
+type ProjectExpiry {
+  isActive: Boolean!
+  daysLeft: Int
+}
+
+type StoreDataFence implements DataFence {
+  value: String!
+  name: String!
+  group: String!
+  type: String!
+}
+
+union AppliedDataFence = StoreDataFence
+
+type AppliedPermission {
+  name: String!
+  value: Boolean!
+}
+
+type AppliedActionRight {
+  name: String!
+  group: String!
+  value: Boolean!
+}
+
+type AppliedMenuVisibilities {
+  name: String!
+  value: Boolean!
+}
+
+type AllPermissionsForAllApplications {
+  allAppliedPermissions: [AppliedPermission!]!
+  allAppliedDataFences: [AppliedDataFence!]!
+  allAppliedActionRights: [AppliedActionRight!]!
+  allAppliedMenuVisibilities: [AppliedMenuVisibilities] @deprecated(reason: "This field is no longer supported")
+}
+
+type IdTokenUserInfo {
+  iss: String!
+  sub: String!
+  aud: String!
+  exp: Float!
+  iat: Float
+  email: String
+  name: String
+  additionalClaims: String
+}
+
+type Organization {
+  id: ID!
+  createdAt: String! @deprecated(reason: "This field will be removed in the future.")
+  name: String!
+}
+
+type Project implements MetaData {
+  version: Int
+  createdAt: String!
+  lastModifiedAt: String!
+  apiVersion: String!
+  countries: [String!]!
+  currencies: [String!]!
+  languages: [String!]!
+  isProductionProject: Boolean!
+  initialized: Boolean!
+  plan: String!
+  key: String!
+  name: String!
+  owner: Organization!
+  suspension: ProjectSuspension!
+  expiry: ProjectExpiry!
+  isUserAdminOfCurrentProject: Boolean
+  shippingRateInputType: ShippingRateInputType
+  allAppliedPermissions: [AppliedPermission!]!
+  allAppliedDataFences: [AppliedDataFence!]!
+  allAppliedActionRights: [AppliedActionRight!]!
+  allAppliedMenuVisibilities: [AppliedMenuVisibilities] @deprecated(reason: "This field is no longer supported")
+  allPermissionsForAllApplications: AllPermissionsForAllApplications!
+  sampleDataImportDataset: String
+  productCatalogModel: ProductCatalogModel
+}
+
+type User implements MetaData {
+  id: ID!
+  version: Int
+  createdAt: String!
+  lastModifiedAt: String!
+  email: String!
+  firstName: String!
+  lastName: String!
+  language: String!
+  numberFormat: String!
+  timeZone: String
+  launchdarklyTrackingId: String!
+  launchdarklyTrackingGroup: String!
+  launchdarklyTrackingSubgroup: String
+  launchdarklyTrackingTeam: [String!]
+  launchdarklyTrackingTenant: String! @deprecated(reason: "This field is replaced by launchdarklyTrackingCloudEnvironment.")
+  launchdarklyTrackingCloudEnvironment: String!
+  gravatarHash: String!
+  defaultProjectKey: String
+  projects: ProjectQueryResult!
+  businessRole: String
+  idTokenUserInfo: IdTokenUserInfo
+  verificationStatus: VerificationStatus! @deprecated(reason: "This field is not used anymore.")
+  isAdminOfAnyOrganization: Boolean!
+}
+
+type ShippingRateInputType {
+  type: ShippingRateType!
+  values: [CartClassificationValue]
+}
+
+type CartClassificationValue {
+  key: String!
+  allLocaleLabels: [LocalizedField]!
+}
+
+input InvitationWhereInput {
+  email: String!
+  organizationId: ID!
+  teamId: ID!
+}
+
+type InvitationQueryResult {
+  version: Int!
+  isAlreadyAMemberOfTeam: Boolean!
+  isKnownUser: Boolean!
+  hasValidEmail: Boolean!
+  gravatarHash: String
+}
+
+type SupportedMenuVisibility {
+  name: String!
+  group: String!
+}
+
+type SupportedActionRight {
+  name: String!
+  group: String!
+}
+
+type SupportedResource {
+  name: String!
+}
+
+type SupportedStoreScope {
+  group: String!
+  name: String!
+}
+
+input ReferenceInput {
+  typeId: String!
+  id: ID!
+}
+
+input ChangeUserName {
+  firstName: String!
+  lastName: String!
+}
+
+input ChangeUserPassword {
+  password: String!
+}
+
+input ChangeUserLanguage {
+  language: String!
+}
+
+input ChangeUserNumberFormat {
+  numberFormat: String!
+}
+
+input SetUserTimeZone {
+  timeZone: String
+}
+
+input ChangeUserBusinessRole {
+  businessRole: String
+}
+
+input UserUpdateAction {
+  changeName: ChangeUserName
+  changePassword: ChangeUserPassword
+  changeLanguage: ChangeUserLanguage
+  changeNumberFormat: ChangeUserNumberFormat
+  setTimeZone: SetUserTimeZone
+  changeBusinessRole: ChangeUserBusinessRole
+}
+
+input InvitationOrganizationInput {
+  id: ID!
+  version: Int!
+  name: String
+}
+
+input InvitationTeamInput {
+  id: ID!
+}
+
+input InvitationInput {
+  emails: [String!]!
+  organization: InvitationOrganizationInput!
+  team: InvitationTeamInput!
+}
+
+enum InvitationStatus {
+  InvitationFailure
+  InvitationSent
+  PendingRegistration
+}
+
+type InvitationResult {
+  status: InvitationStatus!
+  email: String!
+  jwt: String
+}
+
+input MyPermissionInitializationInput {
+  teamId: String!
+}
+
+input ProjectDraftType {
+  key: String!
+  name: String!
+  countries: [String!]!
+  languages: [String!]!
+  currencies: [String!]!
+  ownerId: String!
+  messagesEnabled: Boolean
+  deleteDaysAfterCreation: Int
+}
+
+input OrganizationDraftType {
+  name: String!
+  ownerId: String!
+}
+
+type ProjectPendingCreation {
+  id: String!
+  key: String!
+  version: Int!
+  name: String!
+}
+
+type OrganizationTeamsCreated {
+  id: String!
+  name: String!
+}
+
+type OrganizationCreated {
+  id: String!
+  name: String!
+  teams: [OrganizationTeamsCreated!]!
+}
+
+enum ReleaseOrigin {
+  ctp
+  mc
+}
+
+type ReleaseEntry {
+  guid: String!
+  releasedAt: String!
+  title: String!
+  link: String!
+  description: String!
+}
+
+type ReleaseQueryResult implements QueryResult {
+  count: Int!
+  offset: Int!
+  total: Int!
+  results: [ReleaseEntry!]!
+}
+
+type ReleaseHistory {
+  title: String!
+  description: String!
+  link: String!
+  entries(limit: Int, offset: Int): ReleaseQueryResult!
+}
+
+type ResetPasswordRequest {
+  jwt: String
+}
+
+type ResetUser {
+  id: String!
+}
+
+input ResetPasswordDraft {
+  password: String!
+}
+
+type SignUpRequest {
+  jwt: String
+}
+
+type SignedUpUser {
+  id: String!
+}
+
+input UserDraft {
+  firstName: String!
+  lastName: String!
+  password: String!
+  businessRole: String
+}
+
+input AdditionalUserInfo {
+  firstName: String!
+  lastName: String!
+}
+
+type DeleteAccountRequest {
+  jwt: String
+}
+
+type DeletedUser {
+  id: String!
+}
+
+type ProjectPermission {
+  key: String!
+  projectKey: String
+  storeKey: String
+}
+
+type OAuthClient {
+  id: ID!
+  name: String!
+  createdAt: String
+  lastUsedAt: String
+  secret: String!
+  ownerId: ID!
+  permissions: [ProjectPermission!]!
+  mcpScopes: [String!]!
+}
+
+type OAuthClientTemplate {
+  key: String!
+  oAuthScopes: [String!]!
+}
+
+type OAuthClientQueryResult implements QueryResult {
+  count: Int!
+  offset: Int!
+  total: Int!
+  results: [OAuthClient!]!
+}
+
+type SupportedOAuthScopeForOAuthClient {
+  name: String!
+}
+
+input ProjectPermissionInput {
+  key: String!
+  projectKey: String
+  storeKey: String
+}
+
+input OAuthClientCreationInput {
+  name: String!
+  ownerId: ID!
+  permissions: [ProjectPermissionInput!]!
+}
+
+type Feature {
+  name: String!
+  value: Boolean!
+  reason: String
+}
+
+type ImportResponse {
+  projectKey: String
+  hasImportedSampleData: Boolean
+  importedSampleData: String
+}
+
+enum SampleDatasets {
+  B2B
+  GOODSTORE
+  B2CLIFESTYLE
+}
+
+enum SystemOperabilityStatus {
+  OPERATIONAL
+  DEGRADED
+  OUTAGE
+}
+
+type SystemStatus {
+  status: SystemOperabilityStatus!
+}
+
+type ExportOrganizationMembersResult {
+  """
+  The exported organization members as a CSV document. One row per user
+  (deduplicated across teams), listing the user's email, the teams they belong
+  to, and their last login timestamp in ISO 8601 UTC.
+  """
+  result: String!
+}
+
+input AIUsageAnalyticsPeriodInput {
+  from: DateTime!
+  to: DateTime!
+}
+
+enum AIUsageAnalyticsMeasure {
+  REQUESTS
+  TOKENS
+  TOKENS_IN
+  TOKENS_OUT
+}
+
+enum AIUsageAnalyticsAggregation {
+  SUM
+  COUNT
+  COUNT_DISTINCT
+  MIN
+  MAX
+}
+
+enum AIUsageAnalyticsGroupDimension {
+  AGENT
+}
+
+enum AIUsageAnalyticsTimeInterval {
+  DAY
+  WEEK
+  MONTH
+}
+
+type AIUsageAnalyticsTimeSeriesGroup {
+  key: ID!
+  points: [AIUsageAnalyticsTimeSeriesPoint!]!
+}
+
+type AIUsageAnalyticsTimeSeriesPoint {
+  timestamp: DateTime!
+  value: Float!
+}
+
+input AIUsageAnalyticsCounterInput {
+  key: String!
+  measure: AIUsageAnalyticsMeasure!
+  aggregation: AIUsageAnalyticsAggregation!
+  groupBy: AIUsageAnalyticsGroupDimension
+}
+
+type AIUsageAnalyticsCounterBreakdownItem {
+  key: ID!
+  value: Float!
+}
+
+type AIUsageAnalyticsCounterResult {
+  key: String!
+  measure: AIUsageAnalyticsMeasure!
+  aggregation: AIUsageAnalyticsAggregation!
+  groupBy: AIUsageAnalyticsGroupDimension
+  value: Float
+  breakdown: [AIUsageAnalyticsCounterBreakdownItem!]
+}
+
+type AIUsageAnalyticsResult {
+  """
+  The existence of the AI usage analytics feature. If there is no data for the given project keys and organization id,
+  the existence will be `false`.
+  """
+  exists: Boolean!
+
+  """The time series data for the given project keys and organization id."""
+  timeSeries(period: AIUsageAnalyticsPeriodInput!, measure: AIUsageAnalyticsMeasure!, groupBy: AIUsageAnalyticsGroupDimension, interval: AIUsageAnalyticsTimeInterval = DAY): [AIUsageAnalyticsTimeSeriesGroup!]!
+
+  """
+  The counters data for the given project keys and organization id.
+  The counters are used to aggregate the data by a specific dimension.
+  For example, the total number of requests, the total number of tokens, the total number of tokens in, the total number of tokens out,
+  the total number of latency, etc.
+  """
+  counters(period: AIUsageAnalyticsPeriodInput!, counters: [AIUsageAnalyticsCounterInput!]!): [AIUsageAnalyticsCounterResult!]!
+}

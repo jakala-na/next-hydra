@@ -1,0 +1,80 @@
+---
+title: Publish your add-ons
+description: Let other projects install your add-ons from GitHub, a web server or a private registry.
+---
+
+The `--add-on` flag accepts a GitHub reference, a URL or a [private registry](#from-a-private-registry) name. These examples use the [announcement bar](/docs/cookbook/create-add-on).
+
+## From a public GitHub repository
+
+Place `registry.json` in the repository root alongside the files it references. Use `owner/repository/item` to identify the add-on.
+
+```bash
+pnpm create next-hydra@latest my-site \
+  --add-on acme/next-hydra-add-ons/announcement-bar#v1.0.0
+```
+
+The value after `#` selects a tag, branch or commit. Use a release tag or a commit to identify a specific version.
+
+The CLI reads the source files directly from the repository. You can omit `dist` from Git.
+
+## From a web server
+
+Run `shadcn build` and upload `dist` to the server. Pass the URL of the item’s JSON file to `--add-on`.
+
+```bash
+pnpm create next-hydra@latest my-site \
+  --add-on https://example.com/r/announcement-bar.json
+```
+
+## From a private registry
+
+Define the registry and its authentication settings in `components.json` in the directory where you run the CLI.
+
+```json title="components.json"
+{
+  "registries": {
+    "@acme": {
+      "url": "https://example.com/r/{name}.json",
+      "headers": {
+        "Authorization": "Bearer ${ACME_REGISTRY_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+Set `ACME_REGISTRY_TOKEN` in your shell, then use the registry name to install the item.
+
+```bash
+pnpm create next-hydra@latest my-site --add-on @acme/announcement-bar
+```
+
+The CLI uses the token to fetch the item. The token and the registry’s `components.json` stay outside the generated project.
+
+## Use items from other repositories
+
+An add-on can depend on a recipe from another repository. Include the full, versioned reference in `registryDependencies`.
+
+```json
+"registryDependencies": ["acme/shared-recipes/analytics#v2.1.0"]
+```
+
+## Share the install command [#share-your-usual-choices]
+
+To share a complete configuration, copy the install command from the [stack explorer](/#compose) and append `--add-on` with the published reference. To let each developer choose a CMS, use an interactive command.
+
+```bash
+pnpm create next-hydra@latest my-site \
+  --without auth --without commerce --without search \
+  --add-on acme/next-hydra-add-ons/announcement-bar#v1.0.0
+```
+
+Save the full command in your team’s README. The stack explorer’s **Copy link** shares only the built-in choices.
+
+## Before sharing the command [#limits]
+
+- External registry items support text files only. Host images in your CMS or on a web server.
+- The CLI installs add-ons during project creation. Publishing a new version leaves existing projects unchanged.
+
+Test the published reference in a new project with each supported provider and run `pnpm typecheck`.

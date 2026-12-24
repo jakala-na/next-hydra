@@ -1,13 +1,13 @@
 import { ActionClient, ActionMiddleware } from "@repo/actions";
 import type { EmptyActionContext } from "@repo/actions";
 import { NextServer } from "@repo/actions/next-server";
-import { RegistrationId } from "@repo/registration";
+import { RegistrationId } from "@repo/company-registration";
 import {
   RegistrationDecisionOutcomeUnknownFailure,
   RegistrationApiErrorFailure,
   PublicRegistrationConcurrentModificationFailure,
   PublicRegistrationNotFoundFailure,
-} from "@repo/registration/public-errors";
+} from "@repo/company-registration/public-errors";
 import { Effect, Layer, ManagedRuntime, Redacted } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -28,6 +28,7 @@ const makeHarness = (options: {
   const revalidated: string[] = [];
   const session: CurrentAuthSnapshot = options.session ?? {
     accessToken: Redacted.make("access-token"),
+    organizationId: "admin-organization",
     permissions: {
       has: (permission) => permission === "registration.decide",
     },
@@ -158,6 +159,52 @@ describe("admin application registration actions", () => {
     });
     expect(decideCalled).toBeFalsy();
     expect(revalidated).toStrictEqual([]);
+  });
+
+  it("denies a reviewer without an active Admin organization before invoking the API", async () => {
+    const { rejectRegistration, revalidated } = makeHarness({
+      decide: () => Effect.die("Review must not reach the API"),
+      session: {
+        accessToken: Redacted.make("access-token"),
+        permissions: { has: () => true },
+        userId: "user-1",
+      },
+    });
+    const result = await rejectRegistration({
+      registrationId: "registration-1",
+    });
+    expect(result).toMatchObject({
+      _tag: "Failure",
+      failure: { category: "forbidden" },
+    });
+    expect(revalidated).toEqual([]);
+  });
+
+  it("returns a retryable failure when the permission checker is unavailable", async () => {
+    const { rejectRegistration, revalidated } = makeHarness({
+      decide: () => Effect.die("Review must not reach the API"),
+      session: {
+        accessToken: Redacted.make("access-token"),
+        organizationId: "admin-organization",
+        permissions: {
+          has: () => {
+            throw new Error("Permission check unavailable");
+          },
+        },
+        userId: "user-1",
+      },
+    });
+    const result = await rejectRegistration({
+      registrationId: "registration-1",
+    });
+    expect(result).toMatchObject({
+      _tag: "Failure",
+      failure: {
+        _tag: "RegistrationApiAuthenticationUnavailable",
+        recovery: "retry",
+      },
+    });
+    expect(revalidated).toEqual([]);
   });
 
   it("returns the standard structural failure before invoking the API", async () => {

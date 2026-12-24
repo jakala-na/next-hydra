@@ -10,7 +10,7 @@ import {
   Stream,
 } from "effect";
 import type { PlatformError } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import { SnapshotFailed, SnapshotUnavailable } from "./errors.ts";
 import { cacheDirectories, isEnvironmentFile } from "./file-policy.ts";

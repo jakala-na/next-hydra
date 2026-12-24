@@ -4,6 +4,7 @@ import type {
   TypeDraft,
   TypeUpdateAction,
 } from "@commercetools/platform-sdk";
+import { Schema } from "effect";
 
 type TypeConfiguration = Pick<
   TypeDraft,
@@ -12,13 +13,9 @@ type TypeConfiguration = Pick<
 
 type FieldDefinition = NonNullable<TypeDraft["fieldDefinitions"]>[number];
 
-const NOT_FOUND_STATUS_CODE = 404;
-
-const isNotFound = (error: unknown): boolean =>
-  typeof error === "object" &&
-  error !== null &&
-  "statusCode" in error &&
-  error.statusCode === NOT_FOUND_STATUS_CODE;
+const isNotFound = Schema.is(
+  Schema.Struct({ statusCode: Schema.Literal(404) })
+);
 
 class TypeMigrationBuilder {
   readonly #actions: TypeUpdateAction[] = [];

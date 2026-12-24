@@ -13,12 +13,10 @@ export const clearSelectedPaymentActions = (
   }
 
   return [
-    ...paymentIds.map(
-      (paymentId): CartUpdateAction => ({
-        action: "removePayment",
-        payment: { id: paymentId, typeId: "payment" },
-      })
-    ),
+    ...paymentIds.map((paymentId): CartUpdateAction => ({
+      action: "removePayment",
+      payment: { id: paymentId, typeId: "payment" },
+    })),
     { action: "setBillingAddress" },
   ];
 };

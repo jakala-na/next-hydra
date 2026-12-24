@@ -44,6 +44,15 @@ const assess = (buyer: CheckoutPaymentBuyer) =>
   });
 
 describe(NetTermsPaymentMethod, () => {
+  it.effect("does not offer company credit terms to a personal Customer", () =>
+    Effect.gen(function* () {
+      expect(yield* assess({ type: "customer" })).toMatchObject({
+        _tag: "Ineligible",
+        reason: "notApplicable",
+      });
+    }).pipe(Effect.provide(layerFor([])))
+  );
+
   it.effect("does not offer Net Terms to a guest", () =>
     Effect.gen(function* () {
       const result = yield* assess({ type: "guest" });

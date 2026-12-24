@@ -1,4 +1,4 @@
-import { CommerceCartProvider } from "@repo/commerce/cart";
+import { CommerceCartProvider } from "@repo/commerce-core/cart";
 import { getLocale } from "@repo/i18n";
 import type { ReactNode } from "react";
 

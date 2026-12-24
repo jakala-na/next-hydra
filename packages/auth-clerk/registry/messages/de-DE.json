@@ -1,0 +1,8 @@
+{
+  "web": {
+    "header": {
+      "signingOut": "Abmeldung läuft…",
+      "signOutFailed": "Abmeldung fehlgeschlagen. Bitte versuche es erneut."
+    }
+  }
+}

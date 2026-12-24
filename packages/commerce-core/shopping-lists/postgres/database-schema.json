@@ -1,0 +1,5 @@
+{
+  "id": "commerce-shopping-lists",
+  "schema": ["../commerce-core/shopping-lists/postgres/schema.ts"],
+  "migrations": "../commerce-core/shopping-lists/postgres/migrations"
+}

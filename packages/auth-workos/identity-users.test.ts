@@ -1,15 +1,15 @@
-import { AuthUserId, Email } from "@repo/registration/domain/identity";
+import { AuthUserId, Email } from "@repo/company-registration/domain/identity";
 import {
   IdentityUserLookupFailure,
   IdentityUserNotFound,
   IdentityUsers,
-} from "@repo/registration/services/identity-users";
+} from "@repo/company-registration/services/identity-users";
 import {
   NotFoundException,
   RateLimitExceededException,
   UnauthorizedException,
 } from "@workos-inc/node";
-import { Cause, Effect, Layer, Option, Redacted } from "effect";
+import { Effect, Exit, Layer, Option, Redacted } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { makeWorkosIdentityUsers } from "./identity-users";
@@ -20,12 +20,13 @@ const email = Redacted.make(Email.make("ada@example.com"), { label: "email" });
 const makeUserManagement = (
   overrides: Partial<WorkosIdentityUserManagement> = {}
 ): WorkosIdentityUserManagement => ({
-  getUser: async () => ({
-    email: "ada@example.com",
-    firstName: "Ada",
-    lastName: "Lovelace",
-  }),
-  listUsers: async () => ({ data: [] }),
+  getUser: async () =>
+    await Promise.resolve({
+      email: "ada@example.com",
+      firstName: "Ada",
+      lastName: "Lovelace",
+    }),
+  listUsers: async () => await Promise.resolve({ data: [] }),
   ...overrides,
 });
 
@@ -41,7 +42,7 @@ describe(makeWorkosIdentityUsers, () => {
       makeUserManagement({
         listUsers: async (input) => {
           listInput = input;
-          return {
+          return await Promise.resolve({
             data: [
               {
                 email: "ada@example.com",
@@ -50,7 +51,7 @@ describe(makeWorkosIdentityUsers, () => {
                 lastName: null,
               },
             ],
-          };
+          });
         },
       })
     );
@@ -114,11 +115,11 @@ describe(makeWorkosIdentityUsers, () => {
       makeUserManagement({
         getUser: async (authUserId) => {
           requestedAuthUserId = authUserId;
-          return {
+          return await Promise.resolve({
             email: "reviewer@example.com",
             firstName: "Grace",
             lastName: "Hopper",
-          };
+          });
         },
       })
     );
@@ -131,26 +132,35 @@ describe(makeWorkosIdentityUsers, () => {
     );
 
     expect(requestedAuthUserId).toBe("user-1");
-    expect(profile.authUserId).toBe("user-1");
-    expect(Redacted.value(profile.email)).toBe("reviewer@example.com");
     if (profile.firstName === undefined || profile.lastName === undefined) {
       throw new Error("Expected WorkOS profile names");
     }
-    expect(Redacted.value(profile.firstName)).toBe("Grace");
-    expect(Redacted.value(profile.lastName)).toBe("Hopper");
-    expect(profile.name).toBe("Grace Hopper");
+    expect({
+      authUserId: profile.authUserId,
+      email: Redacted.value(profile.email),
+      firstName: Redacted.value(profile.firstName),
+      lastName: Redacted.value(profile.lastName),
+      name: profile.name,
+    }).toStrictEqual({
+      authUserId: "user-1",
+      email: "reviewer@example.com",
+      firstName: "Grace",
+      lastName: "Hopper",
+      name: "Grace Hopper",
+    });
   });
 
   it("maps coded WorkOS transport failures to unavailable identity lookups", async () => {
     const layer = makeLayer(
       makeUserManagement({
-        getUser: async () => {
-          throw new TypeError("fetch failed", {
-            cause: Object.assign(new Error("socket reset"), {
-              code: "ECONNRESET",
-            }),
-          });
-        },
+        getUser: async () =>
+          await Promise.reject(
+            new TypeError("fetch failed", {
+              cause: Object.assign(new Error("socket reset"), {
+                code: "ECONNRESET",
+              }),
+            })
+          ),
       })
     );
 
@@ -173,9 +183,8 @@ describe(makeWorkosIdentityUsers, () => {
   it("does not infer provider availability from TypeError alone", async () => {
     const layer = makeLayer(
       makeUserManagement({
-        getUser: async () => {
-          throw new TypeError("application bug");
-        },
+        getUser: async () =>
+          await Promise.reject(new TypeError("application bug")),
       })
     );
 
@@ -197,13 +206,10 @@ describe(makeWorkosIdentityUsers, () => {
   it("classifies WorkOS rate limits as recoverable", async () => {
     const layer = makeLayer(
       makeUserManagement({
-        listUsers: async () => {
-          throw new RateLimitExceededException(
-            "Too many requests",
-            "request-1",
-            10
-          );
-        },
+        listUsers: async () =>
+          await Promise.reject(
+            new RateLimitExceededException("Too many requests", "request-1", 10)
+          ),
       })
     );
 
@@ -223,16 +229,17 @@ describe(makeWorkosIdentityUsers, () => {
   it("treats malformed WorkOS user lists as defects", async () => {
     const layer = makeLayer(
       makeUserManagement({
-        listUsers: async () => ({
-          data: [
-            {
-              email: "ada@example.com",
-              firstName: null,
-              id: "",
-              lastName: null,
-            },
-          ],
-        }),
+        listUsers: async () =>
+          await Promise.resolve({
+            data: [
+              {
+                email: "ada@example.com",
+                firstName: null,
+                id: "",
+                lastName: null,
+              },
+            ],
+          }),
       })
     );
 
@@ -243,21 +250,19 @@ describe(makeWorkosIdentityUsers, () => {
       }).pipe(Effect.provide(layer))
     );
 
-    expect(exit._tag).toBe("Failure");
-    if (exit._tag === "Failure") {
-      expect(Cause.hasDies(exit.cause)).toBeTruthy();
-    }
+    expect(Exit.hasDies(exit)).toBeTruthy();
   });
 
   it("maps a missing WorkOS profile to identity user not found", async () => {
     const layer = makeLayer(
       makeUserManagement({
-        getUser: async () => {
-          throw new NotFoundException({
-            path: "/user_management/users/user-1",
-            requestID: "request-1",
-          });
-        },
+        getUser: async () =>
+          await Promise.reject(
+            new NotFoundException({
+              path: "/user_management/users/user-1",
+              requestID: "request-1",
+            })
+          ),
       })
     );
 
@@ -277,7 +282,8 @@ describe(makeWorkosIdentityUsers, () => {
   it("rejects malformed WorkOS profiles at the schema boundary", async () => {
     const layer = makeLayer(
       makeUserManagement({
-        getUser: async () => ({ firstName: "Missing email" }),
+        getUser: async () =>
+          await Promise.resolve({ firstName: "Missing email" }),
       })
     );
 
@@ -290,18 +296,14 @@ describe(makeWorkosIdentityUsers, () => {
       }).pipe(Effect.provide(layer))
     );
 
-    expect(exit._tag).toBe("Failure");
-    if (exit._tag === "Failure") {
-      expect(Cause.hasDies(exit.cause)).toBeTruthy();
-    }
+    expect(Exit.hasDies(exit)).toBeTruthy();
   });
 
   it("classifies WorkOS authentication failures as unexpected", async () => {
     const layer = makeLayer(
       makeUserManagement({
-        listUsers: async () => {
-          throw new UnauthorizedException("request-1");
-        },
+        listUsers: async () =>
+          await Promise.reject(new UnauthorizedException("request-1")),
       })
     );
 

@@ -1,0 +1,9 @@
+{
+  "web": {
+    "checkout": {
+      "errors": {
+        "badRequest": "Die Checkout-Anfrage ist ungültig."
+      }
+    }
+  }
+}

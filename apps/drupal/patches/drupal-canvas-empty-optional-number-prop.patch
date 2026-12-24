@@ -1,0 +1,150 @@
+diff --git a/ui/src/components/form/react-hook-form/fields/componentFieldValidation.ts b/ui/src/components/form/react-hook-form/fields/componentFieldValidation.ts
+index 3c58e908..3c1502bd 100644
+--- a/ui/src/components/form/react-hook-form/fields/componentFieldValidation.ts
++++ b/ui/src/components/form/react-hook-form/fields/componentFieldValidation.ts
+@@ -141,9 +141,10 @@ export const shouldSkipPropValidation = (
+     return true;
+   }
+ 
+-  // An empty string on an optional field can skip validation. For example, an
+-  // empty + optional URI field should not check for URI validity.
+-  if (newValue === '' && !target.required) {
++  // An empty value on an optional field can skip validation. For example, an
++  // empty + optional URI field should not check for URI validity, and an
++  // emptied optional number field casts to null.
++  if ((newValue === '' || newValue === null) && !target.required) {
+     return true;
+   }
+ 
+diff --git a/ui/src/components/form/react-hook-form/fields/componentFormData.ts b/ui/src/components/form/react-hook-form/fields/componentFormData.ts
+index 4a71925d..a385d2c9 100644
+--- a/ui/src/components/form/react-hook-form/fields/componentFormData.ts
++++ b/ui/src/components/form/react-hook-form/fields/componentFormData.ts
+@@ -267,8 +267,12 @@ export function getPropsValues(
+         };
+       }
+       // Apply each transform in sequence.
++      let beforeCast: any;
+       const transformed = Object.entries(fieldTransforms).reduce(
+         (transformed: any, [transformer, config]) => {
++          if (transformer === 'cast') {
++            beforeCast = transformed;
++          }
+           // Fall back to `fieldData[key]` when this prop's source isn't
+           // available in the active model.
+           const propSource =
+@@ -283,6 +287,13 @@ export function getPropsValues(
+         value,
+       );
+       if (transformed === null) {
++        // An emptied number input has no value: drop the previous one too, so
++        // that the merged model and its prop source no longer contain it.
++        if (beforeCast === '') {
++          const resolved = { ...selectedModel.resolved };
++          delete resolved[key as keyof ComponentModel['resolved']];
++          selectedModel.resolved = resolved;
++        }
+         return carry;
+       }
+       return {
+diff --git a/ui/src/utils/transforms.ts b/ui/src/utils/transforms.ts
+index 99bf1f8d..544024c9 100644
+--- a/ui/src/utils/transforms.ts
++++ b/ui/src/utils/transforms.ts
+@@ -287,6 +287,10 @@ const cast: Transformer<
+     if (value === null) {
+       return null;
+     }
++    // An emptied number input has no value, not NaN.
++    if (value === '' && (to === 'number' || to === 'integer')) {
++      return null;
++    }
+     if (to === 'number') {
+       return Number(value);
+     }
+diff --git a/ui/tests/vitest/unit/formUtils.test.js b/ui/tests/vitest/unit/formUtils.test.js
+index 6fa24523..ebe02ebc 100644
+--- a/ui/tests/vitest/unit/formUtils.test.js
++++ b/ui/tests/vitest/unit/formUtils.test.js
+@@ -422,6 +422,29 @@ Value`,
+     });
+   });
+ 
++  it('Should drop the previous value of an emptied number prop', () => {
++    // The cast transform turns an emptied number input into null; the stale
++    // resolved value must go too, or merging keeps the old number.
++    const { propsValues, selectedModel } = getPropsValues(
++      {
++        ...formState,
++        'canvas_component_props[all-props][number][0][value]': '',
++      },
++      {
++        ...inputAndUiData,
++        model: {
++          'all-props': {
++            ...inputAndUiData.model['all-props'],
++            resolved: { number: 5, float: 1.5 },
++          },
++        },
++      },
++      transformConfig,
++    );
++    expect(propsValues).not.to.have.property('number');
++    expect(selectedModel.resolved).to.deep.equal({ float: 1.5 });
++  });
++
+   it('Should transform multiple entity autocomplete values', () => {
+     const multiCardinalityFormState = {
+       ...formState,
+@@ -688,6 +711,31 @@ describe('shouldSkipPropValidation', () => {
+     ).to.equal(true);
+   });
+ 
++  it('skips validation for an emptied optional number prop', () => {
++    // The cast transform turns an emptied number input into null.
++    const target = buildTargetInForm(
++      'canvas_component_props[comp1][readTime][0][value]',
++    );
++    const inputAndUiData = {
++      selectedComponent: 'comp1',
++      selectedComponentType: 'js.story-card',
++      components: {
++        'js.story-card': {
++          propSources: {
++            readTime: { jsonSchema: { type: 'integer' } },
++          },
++        },
++      },
++    };
++    expect(
++      shouldSkipPropValidation(target.name, target, inputAndUiData, null),
++    ).to.equal(true);
++    target.required = true;
++    expect(
++      shouldSkipPropValidation(target.name, target, inputAndUiData, null),
++    ).to.equal(false);
++  });
++
+   it('does not skip validation for an unrelated single-input prop', () => {
+     // Sanity check: the CER skip should not leak to other object props that
+     // happen to live in the same code path.
+diff --git a/ui/tests/vitest/unit/transforms.test.js b/ui/tests/vitest/unit/transforms.test.js
+index 6672b0bf..4166bdc6 100644
+--- a/ui/tests/vitest/unit/transforms.test.js
++++ b/ui/tests/vitest/unit/transforms.test.js
+@@ -735,3 +735,15 @@ describe('Transforms - dateRange', () => {
+     });
+   });
+ });
++
++describe('Transforms - cast', () => {
++  it('Should cast an empty number input to null, not NaN', () => {
++    expect(transforms.cast('', { to: 'integer' }, undefined)).toBeNull();
++    expect(transforms.cast('', { to: 'number' }, undefined)).toBeNull();
++  });
++
++  it('Should cast numeric strings', () => {
++    expect(transforms.cast('5', { to: 'integer' }, undefined)).toBe(5);
++    expect(transforms.cast('2.5', { to: 'number' }, undefined)).toBe(2.5);
++  });
++});

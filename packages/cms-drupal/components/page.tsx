@@ -1,4 +1,5 @@
 import { isPageRedirect, getDraftData } from "@drupal-canvas/headless-next";
+import { CanvasComponentTreeSchema } from "@drupal-canvas/headless/json-render";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import type { Locale } from "@repo/i18n";
 import { hasLocale } from "@repo/i18n";
@@ -10,6 +11,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 
 import { graphqlClient } from "../client";
 import { graphql } from "../graphql";
+import { fitCacheTags } from "../lib/cache-tags";
 import {
   getCanvasCachePolicy,
   getCanvasPageCacheability,
@@ -17,6 +19,7 @@ import {
 } from "../lib/canvas-cacheability";
 import { getCanvasPage } from "../lib/canvas-page";
 import { getPageContent } from "../lib/canvas-page-template";
+import { isDetachedPreview } from "../lib/canvas-preview-request";
 import { toDrupalLangcode, toDrupalPath } from "../lib/locale";
 import type {
   DrupalGraphqlPreviewContext,
@@ -25,10 +28,17 @@ import type {
 import { getDrupalPreviewContext } from "../lib/preview-session";
 import { CanvasComponentTree } from "./canvas-component-tree";
 import PageRenderer, { isPageKey } from "./page-renderer";
+import { articlePageFragment } from "./pages/article";
+import { landingPageFragment } from "./pages/landing-page-query";
 
 const routeQuery = graphql(
   `
-    query DrupalRoute($path: String!, $revision: ID, $langcode: String) {
+    query DrupalRoute(
+      $path: String!
+      $revision: ID
+      $langcode: String
+      $preview: Boolean!
+    ) {
       route(path: $path, revision: $revision, langcode: $langcode) {
         __typename
         ... on RouteInternal {
@@ -37,6 +47,9 @@ const routeQuery = graphql(
             ... on NodeInterface {
               id
             }
+            ... on NodeArticle {
+              canvasSlotAdditionalContent @include(if: $preview)
+            }
             ...DrupalArticlePage
             ...DrupalLandingPage
           }
@@ -44,7 +57,7 @@ const routeQuery = graphql(
       }
     }
   `,
-  [...PageRenderer.fragments]
+  [articlePageFragment, landingPageFragment]
 );
 
 const pagePreviewQuery = graphql(
@@ -55,24 +68,19 @@ const pagePreviewQuery = graphql(
         ... on NodeInterface {
           id
         }
+        ... on NodeArticle {
+          canvasSlotAdditionalContent
+        }
         ...DrupalArticlePage
         ...DrupalLandingPage
       }
     }
   `,
-  [...PageRenderer.fragments]
+  [articlePageFragment, landingPageFragment]
 );
 
-const LEADING_SLASHES = /^\/+/u;
 const MOVED_PERMANENTLY_STATUS = 301;
 const PERMANENT_REDIRECT_STATUS = 308;
-
-export function normalizeDrupalPath(path: string): string {
-  if (path === "/") {
-    return path;
-  }
-  return `/${path.replace(LEADING_SLASHES, "")}`;
-}
 
 async function getRouteEntity(
   path: string,
@@ -82,7 +90,8 @@ async function getRouteEntity(
 ) {
   const response = await graphqlClient(preview).query(routeQuery, {
     langcode: toDrupalLangcode(locale),
-    path: normalizeDrupalPath(path),
+    path,
+    preview,
     revision,
   });
 
@@ -107,8 +116,13 @@ async function getCachedRouteEntity(path: string, locale: Locale) {
     return;
   }
 
-  cacheLife("hours");
-  cacheTag(...PageRenderer.getCacheTags(entity));
+  const tags = fitCacheTags(PageRenderer.getCacheTags(entity));
+  if (tags) {
+    cacheLife("cms");
+    cacheTag(...tags);
+  } else {
+    cacheLife(UNCACHED_CANVAS_LIFE);
+  }
   return entity;
 }
 
@@ -154,8 +168,10 @@ export async function Page(props: { url: string; locale: Locale }) {
 
   const { isEnabled: preview } = await draftMode();
   const previewContext = preview ? await getDrupalPreviewContext() : undefined;
-  const normalizedPath = normalizeDrupalPath(url);
-  const drupalPath = toDrupalPath(normalizedPath, locale);
+  const drupalPath = toDrupalPath(url, locale);
+  if (preview && (await isDetachedPreview())) {
+    return null;
+  }
   const canvasPage = await getCanvasPage(drupalPath);
 
   if (canvasPage && isPageRedirect(canvasPage)) {
@@ -171,9 +187,6 @@ export async function Page(props: { url: string; locale: Locale }) {
   }
 
   const draft = preview ? await getDraftData() : undefined;
-  if (draft?.previewContext?.pageVariant) {
-    return null;
-  }
 
   // Existing Drupal/GraphQL revision previews keep their authenticated data path.
   // Canvas draft sessions and published content use the enabled content template.
@@ -182,7 +195,7 @@ export async function Page(props: { url: string; locale: Locale }) {
     return (
       <ArchitectureBoundary
         name="Canvas page"
-        description="Shows the mapped Next.js cacheLife arguments and cache tags used for this Canvas response. Preview bypasses caching."
+        description="Shows Drupal’s cache limits and tags. The shared CMS profile caps these lifetimes. Preview bypasses caching."
         getCaching={() => {
           if (preview) {
             return "Bypassed · preview";
@@ -220,28 +233,57 @@ export async function Page(props: { url: string; locale: Locale }) {
         }}
         composition="cms"
       >
-        <CanvasComponentTree tree={getPageContent(canvasPage.content)} />
+        <CanvasComponentTree
+          tree={getPageContent(canvasPage.content)}
+          context={canvasPage.context}
+          preview={canvasPage.isPreview}
+        />
       </ArchitectureBoundary>
     );
   }
 
   const entity = preview
-    ? await getPageForContext(normalizedPath, previewContext, locale)
-    : await getCachedRouteEntity(normalizedPath, locale);
+    ? await getPageForContext(url, previewContext, locale)
+    : await getCachedRouteEntity(url, locale);
 
   if (!(entity && isPageKey(entity.__typename))) {
     notFound();
   }
 
+  // A signed preview must use the slot from its authorized revision or form.
+  const additionalContent =
+    entity.__typename === "NodeArticle"
+      ? CanvasComponentTreeSchema.nullish().parse(
+          entity.canvasSlotAdditionalContent
+        )
+      : undefined;
+
   return (
     <ArchitectureBoundary
       name="Drupal page"
-      description="Loads the Drupal content for this URL and selects its page template. Outside preview, the hours profile allows client caching for 5m, background revalidation after 1h, and expiry after 1d."
-      caching={preview ? "Bypassed · preview" : "Cached · revalidate after 1h"}
-      getCacheTags={() => PageRenderer.getCacheTags(entity)}
+      description="Loads the Drupal content for this URL and selects its page template. Taggable published pages use the shared CMS cache profile."
+      getCaching={() => {
+        if (preview) {
+          return "Bypassed · preview";
+        }
+        return fitCacheTags(PageRenderer.getCacheTags(entity))
+          ? "Cached · CMS profile"
+          : "Uncached · per request";
+      }}
+      getCacheTags={() =>
+        preview ? [] : (fitCacheTags(PageRenderer.getCacheTags(entity)) ?? [])
+      }
       composition="cms"
     >
-      <PageRenderer data={entity} locale={locale} />
+      <PageRenderer
+        data={entity}
+        locale={locale}
+        additionalContent={
+          additionalContent ? (
+            <CanvasComponentTree tree={additionalContent} />
+          ) : undefined
+        }
+      />
     </ArchitectureBoundary>
   );
 }

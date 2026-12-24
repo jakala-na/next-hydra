@@ -44,3 +44,16 @@ export const CartDistributionChannelQuery = graphql(`
     }
   }
 `);
+
+export const GetActiveCartsForCustomerQuery = graphql(
+  `
+    query GetActiveCartsForCustomer($where: String!, $locale: Locale!) {
+      carts(where: $where, sort: ["lastModifiedAt desc"], limit: 2) {
+        results {
+          ...CartFields
+        }
+      }
+    }
+  `,
+  [CartFragment]
+);

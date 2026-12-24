@@ -1,0 +1,11 @@
+{
+  "web": {
+    "header": {
+      "account": "Área de cliente",
+      "signUp": "Inscrever-se",
+      "signIn": "Iniciar sessão",
+      "signOut": "Terminar sessão",
+      "user": "Utilizador"
+    }
+  }
+}

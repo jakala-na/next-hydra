@@ -12,7 +12,8 @@ import {
   Sink,
   Stream,
 } from "effect";
-import { ChildProcess, ChildProcessSpawner } from "effect/unstable/process";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
+import type { CommandLine } from "effect/process";
 
 import {
   RuntimeEnvironmentPreflightError,
@@ -27,7 +28,7 @@ import {
 import { runtimeEnvironmentDestinationFromFlags } from "./runtime-environment-cli";
 
 interface Invocation {
-  readonly args: readonly string[];
+  readonly args: readonly CommandLine.Word[];
   readonly body?: string;
   readonly command: string;
 }
@@ -79,9 +80,8 @@ const fakeSpawner = (
       }
       const stdout = new TextEncoder().encode(response.stdout ?? "");
       const stderr = new TextEncoder().encode(response.stderr ?? "");
-      return ChildProcessSpawner.makeHandle({
-        all: Stream.fromIterable([stdout, stderr]),
-        exitCode: response.collectionFailure
+      const exitCode: ChildProcessSpawner.ChildProcessHandle["exitCode"] =
+        response.collectionFailure
           ? PlatformError.systemError({
               _tag: "Unknown",
               description: "simulated result collection failure",
@@ -90,7 +90,13 @@ const fakeSpawner = (
             })
           : Effect.succeed(
               ChildProcessSpawner.ExitCode(response.exitCode ?? 0)
-            ),
+            );
+      return ChildProcessSpawner.makeHandle({
+        all: Stream.fromIterable([stdout, stderr]),
+        exitCode,
+        exitStatus: exitCode.pipe(
+          Effect.map((code) => ({ _tag: "Exited", code }))
+        ),
         getInputFd: () => Sink.drain,
         getOutputFd: () => Stream.empty,
         isRunning: Effect.succeed(false),
@@ -346,6 +352,67 @@ describe(RuntimeEnvironmentPublisher, () => {
       }).pipe(
         withPublisher(
           fakeSpawner([{ stdout: "Vercel CLI 59.3.0\n" }], invocations)
+        )
+      );
+    }
+  );
+
+  it.effect(
+    "uses explicit destinations and publishes shared keys once per Vercel project",
+    () => {
+      const invocations: Invocation[] = [];
+      return Effect.gen(function* () {
+        const publisher = yield* RuntimeEnvironmentPublisher;
+        const prepared = yield* publisher.prepare({
+          destination: {
+            destination: "vercel",
+            environments: ["preview"],
+            projectAssignments: ["web=prj_services", "api=prj_services"],
+            publicationMode: "create",
+            teamId: "team_123",
+            workspaceRoot: "/no-link-files",
+            yes: true,
+          },
+          manifest,
+        });
+        const receipt = yield* publisher.publish(prepared, {
+          PUBLIC_VALUE: "public-fixture",
+          SECRET_VALUE: Redacted.make("private-fixture"),
+        });
+        expect(receipt).toMatchObject({
+          destination: "vercel",
+          projects: [
+            {
+              application: "web",
+              projectId: "prj_services",
+              variables: ["PUBLIC_VALUE"],
+            },
+            {
+              application: "api",
+              projectId: "prj_services",
+              variables: ["PUBLIC_VALUE", "SECRET_VALUE"],
+            },
+          ],
+        });
+        expect(invocations.map(({ args }) => args.slice(0, 2))).toStrictEqual([
+          ["--version"],
+          ["api", "/v10/projects/prj_services/env?teamId=team_123"],
+          ["api", "/v10/projects/prj_services/env?teamId=team_123"],
+        ]);
+        expect(decodeJson(invocations.at(-1)?.body ?? "")).toMatchObject([
+          { key: "PUBLIC_VALUE" },
+          { key: "SECRET_VALUE" },
+        ]);
+      }).pipe(
+        withPublisher(
+          fakeSpawner(
+            [
+              { stdout: "Vercel CLI 59.3.0\n" },
+              { stdout: encodeJson({ envs: [] }) },
+              {},
+            ],
+            invocations
+          )
         )
       );
     }

@@ -1,4 +1,3 @@
-import { appendSearchPath } from "./autocomplete-routing";
 import {
   PRODUCT_HIT_ATTRIBUTES,
   PRODUCT_INDEX_ALIASES,
@@ -10,19 +9,13 @@ import type { SearchCollection } from "./search-collection";
 export const productCollection: SearchCollection = {
   aliases: PRODUCT_INDEX_ALIASES,
   attributes: PRODUCT_HIT_ATTRIBUTES,
-  autocomplete: (hit, routes) => {
+  autocomplete: (hit, links) => {
     const product = decodeProductSearchHit(hit);
-    if (routes.productPathPrefix === undefined) {
-      throw new Error("Product search requires a product route");
-    }
     return {
-      href: appendSearchPath(
-        routes.productPathPrefix,
-        product.productCard.slug
-      ),
-      title: product.productCard.title,
       description: product.categories[0]?.label ?? "Product",
+      href: links.product(product.productCard.slug),
       image: product.productCard.featuredImage,
+      title: product.productCard.title,
     };
   },
   autocompleteLabel: "Products",

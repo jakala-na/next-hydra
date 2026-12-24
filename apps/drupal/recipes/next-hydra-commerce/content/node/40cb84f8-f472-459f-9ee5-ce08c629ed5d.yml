@@ -163,6 +163,34 @@ default:
               - uri: "internal:/resources"
                 title: "Lees de gidsen"
                 options: {}
+          en-ca:
+            field_tagline:
+              - value: Composable commerce starter
+            field_heading:
+              - value: Build enterprise commerce without rebuilding the foundation
+            field_description:
+              - value: This application combines a swappable CMS, commerce provider, and production-ready Next.js application behind stable package contracts.
+            field_actions:
+              - uri: internal:/products
+                title: Explore products
+                options: {}
+              - uri: internal:/resources
+                title: Read the guides
+                options: {}
+          fr-ca:
+            field_tagline:
+              - value: Kit de démarrage pour le commerce composable
+            field_heading:
+              - value: Créez une plateforme de commerce d’entreprise sans reconstruire les fondations
+            field_description:
+              - value: Cette application réunit un CMS interchangeable, un fournisseur de commerce et une application Next.js prête pour la production derrière des contrats de paquet stables.
+            field_actions:
+              - uri: internal:/products
+                title: Découvrir les produits
+                options: {}
+              - uri: internal:/resources
+                title: Lire les guides
+                options: {}
     - entity:
         _meta:
           version: "1.0"
@@ -217,6 +245,16 @@ default:
               - value: Uitgelichte producten
             field_description:
               - value: Producten geleverd door de actieve commerceprovider.
+          en-ca:
+            field_heading:
+              - value: Featured products
+            field_description:
+              - value: Products supplied by the active commerce provider.
+          fr-ca:
+            field_heading:
+              - value: Produits à la une
+            field_description:
+              - value: Produits fournis par le fournisseur de commerce actif.
     - entity:
         _meta:
           version: "1.0"
@@ -275,6 +313,16 @@ default:
               - value: "Materieelgidsen"
             field_description:
               - value: "Praktische begeleiding voor het kiezen, bedienen en onderhouden van zwaar materieel."
+          en-ca:
+            field_heading:
+              - value: Equipment guides
+            field_description:
+              - value: Practical guidance for selecting, operating, and maintaining heavy equipment.
+          fr-ca:
+            field_heading:
+              - value: Guides sur les équipements
+            field_description:
+              - value: Des conseils pratiques pour choisir, utiliser et entretenir des équipements lourds.
 translations:
   en-gb:
     title:
@@ -325,3 +373,21 @@ translations:
       - alias: /homepage
         langcode: nl
         pathauto: 0
+  en-ca:
+    title:
+      - value: Homepage
+    path:
+      - alias: /homepage
+        langcode: en-ca
+        pathauto: 0
+    field_display_title:
+      - value: Homepage
+  fr-ca:
+    title:
+      - value: Accueil
+    path:
+      - alias: /homepage
+        langcode: fr-ca
+        pathauto: 0
+    field_display_title:
+      - value: Homepage

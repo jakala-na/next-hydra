@@ -5,6 +5,7 @@
       "name": "search-contract",
       "type": "registry:item",
       "title": "Search contract",
+      "registryDependencies": ["cms-core"],
       "description": "Provider-neutral search transport, Content results, and composed search collections.",
       "files": [
         {
@@ -90,6 +91,11 @@
         {
           "path": "content-search-projection.ts",
           "target": "~/packages/search/content-search-projection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "contract.test.ts",
+          "target": "~/packages/search/contract.test.ts",
           "type": "registry:file"
         },
         {
@@ -210,7 +216,7 @@
       ],
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/core",
+          "id": "next-hydra/package/search/core",
           "kind": "package",
           "conditionalDependencies": [
             { "providers": ["commerce"], "items": ["search-commerce"] }
@@ -219,12 +225,12 @@
         "composition": {
           "templates": [
             {
-              "source": "packages/search/registry/templates/collections.ts.template",
+              "source": "packages/search/registry/templates/collections.template.ts",
               "target": "packages/search/collections.ts",
               "slots": { "collections": "members" }
             },
             {
-              "source": "packages/search/registry/templates/cards.ts.template",
+              "source": "packages/search/registry/templates/cards.template.ts",
               "target": "packages/search/cards.ts",
               "slots": { "cards": "members" }
             }
@@ -254,12 +260,12 @@
       "title": "search-commerce",
       "meta": {
         "nextHydra": {
-          "id": "next-hydra/search/commerce",
+          "id": "next-hydra/recipe/search/commerce",
           "kind": "recipe",
           "packages": [
             {
               "cwd": "packages/search",
-              "name": "@repo/commerce",
+              "name": "@repo/commerce-core",
               "specifier": "workspace:*",
               "section": "dependencies"
             }
@@ -279,9 +285,18 @@
               "slot": "cards",
               "module": "./product-card",
               "export": "ProductResultCard",
-              "as": "products"
+              "as": "products",
+              "order": 10
             }
-          ]
+          ],
+          "templates": [
+            {
+              "source": "packages/search/registry/templates/product-discovery.template.ts",
+              "target": "packages/search/product-discovery.ts",
+              "slots": { "attributes": "factory" }
+            }
+          ],
+          "messageDirectory": "packages/search/registry/messages"
         }
       },
       "files": [
@@ -343,11 +358,6 @@
         {
           "path": "product-card.tsx",
           "target": "~/packages/search/product-card.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "product-discovery.ts",
-          "target": "~/packages/search/product-discovery.ts",
           "type": "registry:file"
         },
         {
@@ -428,6 +438,31 @@
         {
           "path": "product-collection.ts",
           "target": "~/packages/search/product-collection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-attribute-discovery.ts",
+          "target": "~/packages/search/product-attribute-discovery.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "category-page.tsx",
+          "target": "~/packages/search/category-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-listing-scope.ts",
+          "target": "~/packages/search/product-listing-scope.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-listing-scope.test.ts",
+          "target": "~/packages/search/product-listing-scope.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "product-attribute-discovery.test.ts",
+          "target": "~/packages/search/product-attribute-discovery.test.ts",
           "type": "registry:file"
         }
       ]

@@ -1,5 +1,5 @@
 {
   "extends": "@repo/typescript-config/effect-nextjs.json",
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "registry"]
+  "exclude": ["node_modules", "registry", "**/*.template.*"]
 }

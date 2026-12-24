@@ -26,7 +26,6 @@ export class ContentstackRuntimeCredentials extends Schema.Class<ContentstackRun
   graphqlPreviewHost: Schema.NonEmptyString,
   previewToken: Schema.Redacted(Schema.NonEmptyString),
   region: Schema.NonEmptyString,
-  webhookSecret: Schema.Redacted(Schema.String),
 }) {}
 
 export class ContentstackRuntimeEndpoints extends Schema.Class<ContentstackRuntimeEndpoints>(
@@ -62,6 +61,7 @@ export class ContentstackProvisioningReceipt extends Schema.Class<ContentstackPr
   imported: Schema.Boolean,
   livePreviewConfigurationRequired: Schema.Boolean,
   migrationsApplied: NonNegativeInt,
+  previewUrlsConfigured: Schema.optional(Schema.Boolean),
   recipeVersion: Schema.NonEmptyString,
   region: Schema.NonEmptyString,
 }) {}

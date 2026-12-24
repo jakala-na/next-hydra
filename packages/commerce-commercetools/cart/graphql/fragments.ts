@@ -6,12 +6,87 @@ export const CartFragment = graphql(
     fragment CartFields on Cart {
       id
       version
+      taxMode
+      taxedPrice {
+        totalGross {
+          centAmount
+          currencyCode
+        }
+        totalNet {
+          centAmount
+          currencyCode
+        }
+        totalTax {
+          centAmount
+          currencyCode
+        }
+      }
+      customLineItems {
+        taxRate {
+          includedInPrice
+        }
+        perMethodTaxRate {
+          taxRate {
+            includedInPrice
+          }
+        }
+      }
+      discountTypeCombination {
+        __typename
+        ... on BestDeal {
+          chosenDiscountType
+        }
+      }
+      discountCodes {
+        state
+        discountCodeRef {
+          id
+        }
+        discountCode {
+          code
+        }
+      }
+      discountOnTotalPrice {
+        includedDiscounts {
+          discountRef {
+            id
+          }
+          discount {
+            name(locale: $locale)
+          }
+          discountedAmount {
+            centAmount
+            currencyCode
+          }
+        }
+      }
+      shippingInfo {
+        taxRate {
+          includedInPrice
+        }
+        discountedPrice {
+          includedDiscounts {
+            discountRef {
+              id
+            }
+            discount {
+              name(locale: $locale)
+            }
+            discountedAmount {
+              centAmount
+              currencyCode
+            }
+          }
+        }
+      }
       shippingMode
       country
+      customerId
       customerEmail
       shippingAddress {
         key
         streetName
+        streetNumber
         postalCode
         city
         country
@@ -22,6 +97,7 @@ export const CartFragment = graphql(
       billingAddress {
         key
         streetName
+        streetNumber
         postalCode
         city
         country
@@ -32,6 +108,7 @@ export const CartFragment = graphql(
       itemShippingAddresses {
         key
         streetName
+        streetNumber
         postalCode
         city
         country
@@ -44,6 +121,7 @@ export const CartFragment = graphql(
         shippingAddress {
           key
           streetName
+          streetNumber
           postalCode
           city
           country
@@ -52,6 +130,23 @@ export const CartFragment = graphql(
           state
         }
         shippingInfo {
+          taxRate {
+            includedInPrice
+          }
+          discountedPrice {
+            includedDiscounts {
+              discountRef {
+                id
+              }
+              discount {
+                name(locale: $locale)
+              }
+              discountedAmount {
+                centAmount
+                currencyCode
+              }
+            }
+          }
           shippingMethodName
           shippingMethodState
           shippingMethodRef {
@@ -106,12 +201,40 @@ export const CartFragment = graphql(
         }
       }
       lineItems {
+        taxRate {
+          includedInPrice
+        }
+        perMethodTaxRate {
+          taxRate {
+            includedInPrice
+          }
+        }
+        discountedPricePerQuantity {
+          quantity
+          discountedPrice {
+            includedDiscounts {
+              discountRef {
+                id
+              }
+              discount {
+                name(locale: $locale)
+              }
+              discountedAmount {
+                centAmount
+                currencyCode
+              }
+            }
+          }
+        }
+        distributionChannel {
+          id
+        }
         id
         key
         productId
         productType {
           key
-          attributeDefinitions(includeNames: ["model"]) {
+          attributeDefinitions(limit: 500) {
             results {
               name
               labelAllLocales {

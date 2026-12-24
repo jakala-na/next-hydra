@@ -1,0 +1,710 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/selection-definition.json",
+      "name": "company-registration",
+      "type": "registry:item",
+      "title": "Company registration",
+      "description": "Company access requests, approval, invitations and onboarding.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/package/company-registration",
+          "kind": "package",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-invitations"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-invitations"]
+            }
+          ]
+        },
+        "composition": {
+          "messageDirectory": "packages/company-registration/registry/messages"
+        }
+      },
+      "registryDependencies": ["commerce-b2b", "email-registration-templates"],
+      "files": [
+        {
+          "path": "admin/permissions.ts",
+          "target": "~/packages/company-registration/admin/permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/review-access.ts",
+          "target": "~/packages/company-registration/admin/review-access.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "admin/screens.ts",
+          "target": "~/packages/company-registration/admin/screens.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "api/environment.ts",
+          "target": "~/packages/company-registration/api/environment.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/admin/registration-decision-sheet.tsx",
+          "target": "~/packages/company-registration/components/admin/registration-decision-sheet.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/admin/registration-lifecycle.test.ts",
+          "target": "~/packages/company-registration/components/admin/registration-lifecycle.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/admin/registration-lifecycle.ts",
+          "target": "~/packages/company-registration/components/admin/registration-lifecycle.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/admin/registration-status-badge.tsx",
+          "target": "~/packages/company-registration/components/admin/registration-status-badge.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/admin/registration-view-models.test.ts",
+          "target": "~/packages/company-registration/components/admin/registration-view-models.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/admin/registration-view-models.ts",
+          "target": "~/packages/company-registration/components/admin/registration-view-models.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/registration-form-domain.ts",
+          "target": "~/packages/company-registration/components/registration-form-domain.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/registration-form-schema.test.ts",
+          "target": "~/packages/company-registration/components/registration-form-schema.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/registration-form-schema.ts",
+          "target": "~/packages/company-registration/components/registration-form-schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/registration-form.tsx",
+          "target": "~/packages/company-registration/components/registration-form.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/registration-page.tsx",
+          "target": "~/packages/company-registration/components/registration-page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/registration-path.ts",
+          "target": "~/packages/company-registration/components/registration-path.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/actors.ts",
+          "target": "~/packages/company-registration/domain/actors.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/approval.ts",
+          "target": "~/packages/company-registration/domain/approval.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/identity.ts",
+          "target": "~/packages/company-registration/domain/identity.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/invitation-request.ts",
+          "target": "~/packages/company-registration/domain/invitation-request.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/invitations.ts",
+          "target": "~/packages/company-registration/domain/invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/registration-intake-validation.ts",
+          "target": "~/packages/company-registration/domain/registration-intake-validation.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/registration.ts",
+          "target": "~/packages/company-registration/domain/registration.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "domain/roles.ts",
+          "target": "~/packages/company-registration/domain/roles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/company-member-name.ts",
+          "target": "~/packages/company-registration/e2e/company-member-name.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/company-roles.ts",
+          "target": "~/packages/company-registration/e2e/company-roles.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/drivers/company-member-invitations.driver.ts",
+          "target": "~/packages/company-registration/e2e/drivers/company-member-invitations.driver.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/drivers/registration-api.driver.ts",
+          "target": "~/packages/company-registration/e2e/drivers/registration-api.driver.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/drivers/registration-review.driver.ts",
+          "target": "~/packages/company-registration/e2e/drivers/registration-review.driver.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/fixtures.ts",
+          "target": "~/packages/company-registration/e2e/fixtures.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/provisioning.ts",
+          "target": "~/packages/company-registration/e2e/provisioning.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/registration-context.test.ts",
+          "target": "~/packages/company-registration/e2e/registration-context.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/registration-context.ts",
+          "target": "~/packages/company-registration/e2e/registration-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/registration-scenario.test.ts",
+          "target": "~/packages/company-registration/e2e/registration-scenario.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/registration-scenario.ts",
+          "target": "~/packages/company-registration/e2e/registration-scenario.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/browser-client.ts",
+          "target": "~/packages/company-registration/http/browser-client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/client.ts",
+          "target": "~/packages/company-registration/http/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/company-member-invitations.ts",
+          "target": "~/packages/company-registration/http/company-member-invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/handler.ts",
+          "target": "~/packages/company-registration/http/handler.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/registration-api.test.ts",
+          "target": "~/packages/company-registration/http/registration-api.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/registration-api.ts",
+          "target": "~/packages/company-registration/http/registration-api.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "http/response-error.ts",
+          "target": "~/packages/company-registration/http/response-error.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "index.ts",
+          "target": "~/packages/company-registration/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "member-invitation-app.ts",
+          "target": "~/packages/company-registration/member-invitation-app.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "member-invitation-runtime.ts",
+          "target": "~/packages/company-registration/member-invitation-runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permission-definitions.ts",
+          "target": "~/packages/company-registration/permission-definitions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "permissions.ts",
+          "target": "~/packages/company-registration/permissions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/company-member-invitations.test.ts",
+          "target": "~/packages/company-registration/programs/company-member-invitations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/company-member-invitations.ts",
+          "target": "~/packages/company-registration/programs/company-member-invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/company-member-onboarding.test.ts",
+          "target": "~/packages/company-registration/programs/company-member-onboarding.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/company-member-onboarding.ts",
+          "target": "~/packages/company-registration/programs/company-member-onboarding.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/invitation-lifecycle-events.test.ts",
+          "target": "~/packages/company-registration/programs/invitation-lifecycle-events.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/invitation-lifecycle-events.ts",
+          "target": "~/packages/company-registration/programs/invitation-lifecycle-events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-intake.test.ts",
+          "target": "~/packages/company-registration/programs/registration-intake.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-intake.ts",
+          "target": "~/packages/company-registration/programs/registration-intake.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-invitation-events.ts",
+          "target": "~/packages/company-registration/programs/registration-invitation-events.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-notifications.ts",
+          "target": "~/packages/company-registration/programs/registration-notifications.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-onboarding.test.ts",
+          "target": "~/packages/company-registration/programs/registration-onboarding.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-onboarding.ts",
+          "target": "~/packages/company-registration/programs/registration-onboarding.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-purchasing.ts",
+          "target": "~/packages/company-registration/programs/registration-purchasing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-review.test.ts",
+          "target": "~/packages/company-registration/programs/registration-review.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "programs/registration-review.ts",
+          "target": "~/packages/company-registration/programs/registration-review.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "public-errors.ts",
+          "target": "~/packages/company-registration/public-errors.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/company-registration/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "registration.ts",
+          "target": "~/packages/company-registration/registration.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/packages/company-registration/package.json",
+          "target": "~/packages/company-registration/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-invitation-policy.test.ts",
+          "target": "~/packages/company-registration/services/company-invitation-policy.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-invitation-policy.ts",
+          "target": "~/packages/company-registration/services/company-invitation-policy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-invitations.test.ts",
+          "target": "~/packages/company-registration/services/company-invitations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-invitations.ts",
+          "target": "~/packages/company-registration/services/company-invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/company-member-identity-projection.ts",
+          "target": "~/packages/company-registration/services/company-member-identity-projection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/customer-account-members.test.ts",
+          "target": "~/packages/company-registration/services/customer-account-members.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/customer-account-members.ts",
+          "target": "~/packages/company-registration/services/customer-account-members.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/error-message.test.ts",
+          "target": "~/packages/company-registration/services/error-message.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/identity-users.ts",
+          "target": "~/packages/company-registration/services/identity-users.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/invitations.ts",
+          "target": "~/packages/company-registration/services/invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-emails-live.test.ts",
+          "target": "~/packages/company-registration/services/registration-emails-live.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-emails-live.tsx",
+          "target": "~/packages/company-registration/services/registration-emails-live.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-emails.ts",
+          "target": "~/packages/company-registration/services/registration-emails.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-invitation-failure.ts",
+          "target": "~/packages/company-registration/services/registration-invitation-failure.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-market-policy.ts",
+          "target": "~/packages/company-registration/services/registration-market-policy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-queries.test.ts",
+          "target": "~/packages/company-registration/services/registration-queries.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-queries.ts",
+          "target": "~/packages/company-registration/services/registration-queries.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-review-access.ts",
+          "target": "~/packages/company-registration/services/registration-review-access.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registration-workflow.ts",
+          "target": "~/packages/company-registration/services/registration-workflow.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registrations.test.ts",
+          "target": "~/packages/company-registration/services/registrations.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/registrations.ts",
+          "target": "~/packages/company-registration/services/registrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "services/vat-validator.ts",
+          "target": "~/packages/company-registration/services/vat-validator.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "testing/customer-account-provider-contract.ts",
+          "target": "~/packages/company-registration/testing/customer-account-provider-contract.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/company-registration/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/company-registration/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-registration-company-link",
+      "type": "registry:item",
+      "title": "Company registration link",
+      "registryDependencies": ["company-registration"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/registration-company-link",
+          "kind": "recipe"
+        },
+        "composition": {
+          "messageDirectory": "packages/company-registration/registry/messages/company-link"
+        }
+      },
+      "files": [
+        {
+          "path": "components/registration-link.tsx",
+          "target": "~/packages/company-registration/components/registration-link.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "commerce-registration-company-web",
+      "type": "registry:item",
+      "title": "Company registration web integration",
+      "registryDependencies": [
+        "company-registration",
+        "commerce-registration-company-web-bindings"
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/commerce/registration/company/web",
+          "kind": "recipe",
+          "conditionalDependencies": [
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/clerk"],
+              "items": ["auth-clerk-commerce"]
+            },
+            {
+              "providers": ["auth"],
+              "providerIds": ["next-hydra/auth/workos"],
+              "items": ["auth-workos-commerce"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/commerce-core/registry/templates/registration-page.template.tsx",
+              "target": "apps/web/app/[locale]/register/page.tsx",
+              "slots": {
+                "registration": "members",
+                "alternative": "element",
+                "submit": "members",
+                "readSession": "members",
+                "authRoutes": "members"
+              }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "apps/web/app/[locale]/register/page.tsx",
+              "slot": "registration",
+              "module": "@repo/company-registration/registration",
+              "export": "CompanyRegistrationPage"
+            },
+            {
+              "target": "apps/web/app/[locale]/register/page.tsx",
+              "slot": "submit",
+              "module": "@/lib/registration-actions",
+              "export": "submitRegistration"
+            },
+            {
+              "target": "apps/web/env.ts",
+              "slot": "environment",
+              "module": "@repo/next-config/keys",
+              "export": "apiKeys",
+              "as": "registrationApi",
+              "order": 23
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "company-registration-postgres",
+      "type": "registry:item",
+      "title": "Postgres company account persistence",
+      "registryDependencies": ["company-registration", "db"],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/company-registration/postgres",
+          "kind": "recipe",
+          "packages": [
+            {
+              "cwd": "packages/company-registration",
+              "name": "@repo/db",
+              "specifier": "workspace:*",
+              "section": "dependencies"
+            }
+          ]
+        },
+        "setup": {
+          "group": "commerce",
+          "title": "Company registration · Postgres",
+          "order": 31,
+          "steps": [
+            {
+              "id": "registration.postgres",
+              "title": "Install registration and invitation tables",
+              "order": 0,
+              "detail": "This recipe installs company-registration SQL into db/migrations for Drizzle's standard shared history. Tables, codecs and generation snapshots remain in company-registration. To generate later schema changes and copy SQL into the shared directory, run pnpm --filter @repo/db generate --name describe-change company-registration. See packages/company-registration/README.md."
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "postgres/index.ts",
+          "target": "~/packages/company-registration/postgres/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/invitations.ts",
+          "target": "~/packages/company-registration/postgres/invitations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/migrations/20261103225256_company-registration_initial/migration.sql",
+          "target": "~/packages/company-registration/postgres/migrations/20261103225256_company-registration_initial/migration.sql",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/migrations/20261103225256_company-registration_initial/snapshot.json",
+          "target": "~/packages/company-registration/postgres/migrations/20261103225256_company-registration_initial/snapshot.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/persistence.test.ts",
+          "target": "~/packages/company-registration/postgres/persistence.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/registrations.ts",
+          "target": "~/packages/company-registration/postgres/registrations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/schema.ts",
+          "target": "~/packages/company-registration/postgres/schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/database-schema.json",
+          "target": "~/packages/db/schemas/company-registration.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "postgres/migrations/20261103225256_company-registration_initial/migration.sql",
+          "target": "~/packages/db/migrations/20261103225256_company-registration_initial/migration.sql",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "company-registration-e2e",
+      "type": "registry:item",
+      "title": "Company member invitation browser scenarios",
+      "registryDependencies": ["company-registration"],
+      "files": [
+        {
+          "path": "e2e/@registration/company-member-invitation.feature",
+          "target": "~/packages/company-registration/e2e/@registration/company-member-invitation.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@registration/company-member-invitations.steps.ts",
+          "target": "~/packages/company-registration/e2e/@registration/company-member-invitations.steps.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/company.steps.ts",
+          "target": "~/packages/company-registration/e2e/company.steps.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/company-registration-e2e",
+          "kind": "recipe"
+        }
+      }
+    },
+    {
+      "name": "company-registration-review-e2e",
+      "type": "registry:item",
+      "title": "Standalone Admin registration review browser scenarios",
+      "registryDependencies": ["company-registration"],
+      "files": [
+        {
+          "path": "e2e/@registration/registration-review.feature",
+          "target": "~/packages/company-registration/e2e/@registration/registration-review.feature",
+          "type": "registry:file"
+        },
+        {
+          "path": "e2e/@registration/registration-review.steps.ts",
+          "target": "~/packages/company-registration/e2e/@registration/registration-review.steps.ts",
+          "type": "registry:file"
+        }
+      ],
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/company-registration-review-e2e",
+          "kind": "recipe"
+        }
+      }
+    }
+  ]
+}

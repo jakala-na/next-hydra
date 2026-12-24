@@ -1,0 +1,48 @@
+{
+  "web": {
+    "registration": {
+      "form": {
+        "fields": {
+          "country": {
+            "label": "País",
+            "placeholder": "Selecciona un país"
+          },
+          "streetAddress": {
+            "label": "Dirección",
+            "placeholder": "Dirección"
+          },
+          "addressLine2": {
+            "label": "Piso, puerta, etc. (opcional)",
+            "placeholder": "Suite, planta, edificio o departamento"
+          },
+          "postalCode": {
+            "label": "Código postal",
+            "placeholder": "Código postal"
+          },
+          "city": {
+            "label": "Ciudad",
+            "placeholder": "Ciudad"
+          },
+          "region": {
+            "requiredLabel": "Estado / provincia",
+            "optionalLabel": "Estado / región",
+            "codeLabel": "Código de región (opcional)",
+            "selectPlaceholder": "Elige estado o provincia"
+          },
+          "firstName": {
+            "label": "Nombre",
+            "placeholder": "Nombre"
+          },
+          "lastName": {
+            "label": "Apellidos",
+            "placeholder": "Apellidos"
+          },
+          "email": {
+            "label": "Correo electrónico",
+            "placeholder": "Correo electrónico"
+          }
+        }
+      }
+    }
+  }
+}

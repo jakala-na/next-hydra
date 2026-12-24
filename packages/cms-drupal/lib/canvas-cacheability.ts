@@ -1,9 +1,9 @@
 import type { Page } from "@drupal-canvas/headless";
 import { z } from "zod";
 
+import { fitCacheTags } from "./cache-tags";
+
 const DRUPAL_CACHE_PERMANENT = -1;
-const NEXT_CACHE_TAG_MAX_ITEMS = 128;
-const NEXT_CACHE_TAG_MAX_LENGTH = 256;
 const ROUTER_STALE_SECONDS = 300;
 
 type CanvasCacheLife = {
@@ -58,14 +58,10 @@ export const getCanvasCachePolicy = (
     return undefined;
   }
 
-  const tags = [...new Set(parsed.data.tags)];
-  if (tags.length === 0 || tags.some((tag) => tag.length === 0)) {
+  const tags = fitCacheTags(parsed.data.tags);
+  if (!tags) {
     return undefined;
   }
-
-  const tagsOverflow =
-    tags.length > NEXT_CACHE_TAG_MAX_ITEMS ||
-    tags.some((tag) => tag.length > NEXT_CACHE_TAG_MAX_LENGTH);
 
   if (maxAge === DRUPAL_CACHE_PERMANENT) {
     return {
@@ -74,7 +70,7 @@ export const getCanvasCachePolicy = (
         revalidate: Number.POSITIVE_INFINITY,
         stale: ROUTER_STALE_SECONDS,
       },
-      tags: tagsOverflow ? [] : tags,
+      tags,
     };
   }
 
@@ -88,6 +84,6 @@ export const getCanvasCachePolicy = (
       revalidate: maxAge,
       stale: Math.min(ROUTER_STALE_SECONDS, maxAge),
     },
-    tags: tagsOverflow ? [] : tags,
+    tags,
   };
 };

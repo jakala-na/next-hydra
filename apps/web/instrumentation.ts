@@ -1,7 +1,4 @@
-import {
-  captureSentryRequestError,
-  initializeSentry,
+export {
+  captureSentryRequestError as onRequestError,
+  initializeSentry as register,
 } from "@repo/observability/instrumentation";
-
-export const register = initializeSentry;
-export const onRequestError = captureSentryRequestError;

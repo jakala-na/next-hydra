@@ -1,64 +1,112 @@
-/* oxlint-disable anti-slop/no-runtime-typeof, anti-slop/no-unsafe-dictionary-type, anti-slop/require-safety-comment-for-type-assertion, typescript/no-unsafe-argument -- This test recursively inspects trusted React elements returned by the component, following the design-system's existing structural test pattern. */
-import { isValidElement } from "react";
+/* oxlint-disable eslint/require-await -- Async React act flushes Suspense retries scheduled by synchronous renders. */
+import { act, Suspense, use } from "react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { CustomerArea } from "./customer-area";
+import {
+  CustomerArea,
+  CustomerAreaContent,
+  CustomerAreaContentSkeleton,
+  CustomerAreaNavigation,
+} from "./customer-area";
 
-const containsText = (node: ReactNode, text: string): boolean => {
-  if (typeof node === "string") {
-    return node === text;
-  }
-  if (Array.isArray(node)) {
-    return node.some((child) => containsText(child, text));
-  }
-  return isValidElement<{ readonly children?: ReactNode }>(node)
-    ? containsText(node.props.children, text)
-    : false;
+const items = [
+  { href: "/en-US/account", label: "Overview" },
+  { href: "/en-US/account/orders", label: "Orders" },
+];
+function Content({
+  content,
+}: {
+  readonly content: Promise<ReactNode>;
+}): ReactNode {
+  return use(content);
+}
+const deferredContent = () => {
+  let complete: (content: ReactNode) => void;
+  // oxlint-disable-next-line promise/avoid-new -- Control the native promise consumed by React.use at the content boundary.
+  const promise = new Promise<ReactNode>((resolve) => {
+    complete = resolve;
+  });
+  return {
+    promise,
+    resolve: (content: ReactNode) => {
+      complete(content);
+    },
+  };
 };
 
-const containsProps = (
-  node: ReactNode,
-  props: Readonly<Record<string, unknown>>
-): boolean => {
-  if (Array.isArray(node)) {
-    return node.some((child) => containsProps(child, props));
-  }
-  if (!isValidElement<{ readonly children?: ReactNode }>(node)) {
-    return false;
-  }
-  if (
-    Object.entries(props).every(
-      ([property, value]) =>
-        (node.props as Readonly<Record<string, unknown>>)[property] === value
-    )
-  ) {
-    return true;
-  }
-  return containsProps(node.props.children, props);
-};
-
-describe(CustomerArea, () => {
-  it("renders the active task and marks future tasks as unavailable", () => {
-    const area = CustomerArea({
-      children: <p>Account management</p>,
-      companyLabel: "Hydra Brewery",
-      description: "Manage your company.",
-      navigation: [
-        { current: true, href: "/en-US/account", label: "Users" },
-        { label: "Orders", statusLabel: "Coming soon" },
-      ],
-      title: "Customer area",
+describe("Customer area layout", () => {
+  let container: HTMLDivElement;
+  let root: ReturnType<typeof createRoot>;
+  beforeEach(() => {
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    container = document.createElement("div");
+    document.body.append(container);
+    root = createRoot(container);
+  });
+  afterEach(async () => {
+    await act(async () => {
+      root.unmount();
     });
+    container.remove();
+    vi.unstubAllGlobals();
+  });
 
+  it("keeps the sidebar mounted and updates its selection while page content loads", async () => {
+    const render = async (href: string, content: Promise<ReactNode>) => {
+      await act(async () => {
+        root.render(
+          <CustomerArea
+            title="My account"
+            description="Your account and shopping activity."
+            navigation={
+              <CustomerAreaNavigation
+                items={items}
+                label="Account navigation"
+                currentHref={href}
+              />
+            }
+          >
+            <Suspense
+              fallback={
+                <CustomerAreaContentSkeleton>
+                  <div />
+                </CustomerAreaContentSkeleton>
+              }
+            >
+              <Content content={content} />
+            </Suspense>
+          </CustomerArea>
+        );
+      });
+    };
+    await render(
+      "/en-US/account",
+      Promise.resolve(
+        <CustomerAreaContent title="Overview">
+          <p>Customer details</p>
+        </CustomerAreaContent>
+      )
+    );
+    const sidebar = container.querySelector("nav");
+    const pending = deferredContent();
+    await render("/en-US/account/orders", pending.promise);
+    expect(container.querySelector("nav")).toBe(sidebar);
+    expect(container.querySelector('[aria-current="page"]')?.textContent).toBe(
+      "Orders"
+    );
     expect(
-      containsProps(area, {
-        "aria-current": "page",
-        href: "/en-US/account",
-      })
-    ).toBeTruthy();
-    expect(containsProps(area, { "aria-disabled": "true" })).toBeTruthy();
-    expect(containsText(area, "Hydra Brewery")).toBeTruthy();
-    expect(containsText(area, "Account management")).toBeTruthy();
+      container.querySelector('[role="status"]')?.getAttribute("aria-label")
+    ).toBe("Loading account content");
+    await act(async () => {
+      pending.resolve(
+        <CustomerAreaContent title="Orders">
+          <p>No orders yet</p>
+        </CustomerAreaContent>
+      );
+    });
+    expect(container.querySelector("nav")).toBe(sidebar);
+    expect(container.querySelector("h2")?.textContent).toBe("Orders");
   });
 });

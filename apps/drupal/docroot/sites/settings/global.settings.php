@@ -41,6 +41,24 @@ if ($revalidate_url !== FALSE && $revalidate_url !== '') {
   $config['next.next_site.next_hydra']['revalidate_url'] = $revalidate_url;
 }
 
+// Opt in only when the shared cache is purged before frontend revalidation.
+// Let Drupal apply its normal response policies, including the APQ miss veto.
+$graphql_max_age = filter_var(getenv('DRUPAL_GRAPHQL_CACHE_MAX_AGE'), FILTER_VALIDATE_INT);
+if (
+  $graphql_max_age > 0 &&
+  ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET' &&
+  parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) === '/graphql' &&
+  empty($_SERVER['HTTP_AUTHORIZATION']) &&
+  empty($_SERVER['HTTP_COOKIE']) &&
+  !isset($_GET['query']) &&
+  is_string($_GET['extensions'] ?? NULL)
+) {
+  $extensions = json_decode($_GET['extensions'], TRUE);
+  if (isset($extensions['persistedQuery']['sha256Hash'])) {
+    $config['system.performance']['cache']['page']['max_age'] = $graphql_max_age;
+  }
+}
+
 // Optional integrations are installed by their selected composition recipes.
 foreach (glob(__DIR__ . "/integrations/*.settings.php") ?: [] as $integration_settings) {
   require $integration_settings;

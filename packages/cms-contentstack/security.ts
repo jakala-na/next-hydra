@@ -1,15 +1,14 @@
 import { getContentstackEndpoint } from "@contentstack/utils";
 import { z } from "zod";
 
-const editorUrl = z
+import { regionKeys } from "./keys";
+
+export const contentstackEditorOrigin = z
   .string()
   .url()
   .transform((value) => new URL(value).origin)
   .parse(
-    getContentstackEndpoint(
-      process.env.CONTENTSTACK_REGION ?? "NA",
-      "application"
-    )
+    getContentstackEndpoint(regionKeys().CONTENTSTACK_REGION, "application")
   );
 
-export const cmsFrameAncestors: readonly string[] = [editorUrl];
+export const cmsFrameAncestors: readonly string[] = [contentstackEditorOrigin];

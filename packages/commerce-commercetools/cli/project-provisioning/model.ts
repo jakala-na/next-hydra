@@ -48,6 +48,7 @@ export class ProjectSeedReceipt extends Schema.Class<ProjectSeedReceipt>(
 export class ProvisioningReceipt extends Schema.Class<ProvisioningReceipt>(
   "ProvisioningReceipt"
 )({
+  bootstrapClientRetained: Schema.optionalKey(Schema.Literal(true)),
   bootstrapClientRevoked: Schema.Boolean,
   credentials: RuntimeEnvironmentPublicationReceipt,
   project: PreparedProject,
@@ -64,7 +65,7 @@ export class ProjectAdministrationError extends Schema.TaggedError<ProjectAdmini
     operation: Schema.Literals([
       "createRuntimeClient",
       "deleteApiClient",
-      "enableProductProjectionSearch",
+      "configureProject",
       "getProject",
     ]),
   }
@@ -87,8 +88,8 @@ export class RuntimeClientCreationOutcomeUnknown extends Schema.TaggedError<Runt
   }
 ) {}
 
-export class ProductProjectionSearchTimeout extends Schema.TaggedError<ProductProjectionSearchTimeout>()(
-  "ProductProjectionSearchTimeout",
+export class ProductSearchTimeout extends Schema.TaggedError<ProductSearchTimeout>()(
+  "ProductSearchTimeout",
   {
     lastStatus: Schema.String,
     message: Schema.String,

@@ -1,19 +1,19 @@
-import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   AuthUserId,
   Email,
   PersonName,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import type {
   IdentityUserProfile,
   RedactedEmail,
-} from "@repo/registration/domain/identity";
+} from "@repo/company-registration/domain/identity";
 import {
   IdentityUserLookupFailure,
   IdentityUserNotFound,
   IdentityUsers,
-} from "@repo/registration/services/identity-users";
-import type { IdentityProviderFailureReason } from "@repo/registration/services/identity-users";
+} from "@repo/company-registration/services/identity-users";
+import type { IdentityProviderFailureReason } from "@repo/company-registration/services/identity-users";
+import { hasTransientTransportCode } from "@repo/errors/transport";
 import {
   GenericServerException,
   NotFoundException,
@@ -54,9 +54,7 @@ const WorkosIdentityUserListData = Schema.Array(WorkosIdentityUser);
 const REQUEST_TIMEOUT_STATUS_CODE = 408;
 const SERVER_ERROR_STATUS_CODE = 500;
 
-const providerFailureReason = (
-  cause: unknown
-): IdentityProviderFailureReason =>
+const providerFailureReason = (cause: unknown): IdentityProviderFailureReason =>
   cause instanceof RateLimitExceededException ||
   hasTransientTransportCode(cause) ||
   (cause instanceof GenericServerException &&
@@ -156,17 +154,15 @@ export const makeWorkosIdentityUsers = (
               Effect.orDie
             )
           ),
-          Effect.map(
-            (user): IdentityUserProfile => ({
-              authUserId,
-              email: Redacted.make(Email.make(user.email), {
-                label: "email",
-              }),
-              firstName: redactedPersonName(user.firstName),
-              lastName: redactedPersonName(user.lastName),
-              name: displayName(user),
-            })
-          )
+          Effect.map((user): IdentityUserProfile => ({
+            authUserId,
+            email: Redacted.make(Email.make(user.email), {
+              label: "email",
+            }),
+            firstName: redactedPersonName(user.firstName),
+            lastName: redactedPersonName(user.lastName),
+            name: displayName(user),
+          }))
         )
     ),
     hasUserWithEmail: Effect.fn("IdentityUsers.Workos.hasUserWithEmail")(

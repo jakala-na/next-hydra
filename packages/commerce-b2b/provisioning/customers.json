@@ -1,0 +1,26 @@
+[
+  {
+    "key": "earthworks-manager",
+    "email": "manager@example.com",
+    "firstName": "Sam",
+    "lastName": "Taylor"
+  },
+  {
+    "key": "earthworks-buyer",
+    "email": "buyer@example.com",
+    "firstName": "Jordan",
+    "lastName": "Lee"
+  },
+  {
+    "key": "warehouse-buyer",
+    "email": "warehouse@example.com",
+    "firstName": "Casey",
+    "lastName": "Reed"
+  },
+  {
+    "key": "france-buyer",
+    "email": "france-buyer@example.com",
+    "firstName": "Camille",
+    "lastName": "Laurent"
+  }
+]

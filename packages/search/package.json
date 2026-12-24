@@ -31,6 +31,8 @@
     "./search-route": "./search-route.ts",
     "./server": "./server.ts",
     "./validation": "./validation.ts",
+    "./product-attribute-discovery": "./product-attribute-discovery.ts",
+    "./category-page": "./category-page.tsx",
     "./content-indexer": "./content-indexer.ts"
   },
   "scripts": {
@@ -42,6 +44,7 @@
     "@algolia/autocomplete-js": "^1.19.9",
     "@algolia/autocomplete-plugin-query-suggestions": "^1.19.9",
     "@algolia/autocomplete-theme-classic": "^1.19.9",
+    "@repo/cms-core": "workspace:*",
     "@repo/demo-architecture": "workspace:*",
     "@repo/design-system": "workspace:*",
     "@repo/i18n": "workspace:*",

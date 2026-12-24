@@ -1,26 +1,34 @@
+import type { Locale } from "@repo/i18n";
+import { getPathname } from "@repo/i18n/navigation";
 import type { Route } from "next";
 
 import type { ContentSearchHit } from "./contract";
 
 export interface SearchAutocompleteRoutes {
   readonly productPathPrefix?: string;
-  readonly contentPathPrefix: string;
+  readonly locale: Locale;
   readonly searchPath: string;
 }
 
-export const appendSearchPath = (prefix: string, path: string): Route => {
-  const normalizedPrefix = prefix.endsWith("/") ? prefix.slice(0, -1) : prefix;
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+export function contentHref(hit: ContentSearchHit, locale: Locale): Route {
+  // SAFETY: The card schema validates the path and next-intl adds the configured locale.
+  return getPathname({ href: hit.contentCard.path, locale }) as Route;
+}
 
-  // SAFETY: The application supplies a localized route prefix and Search hit
-  // paths are validated at their provider boundary.
-  return `${normalizedPrefix}${normalizedPath}` as Route;
-};
-
-export const autocompleteContentHref = (
-  hit: ContentSearchHit,
-  routes: SearchAutocompleteRoutes
-): Route => appendSearchPath(routes.contentPathPrefix, hit.contentCard.path);
+// Keep next-intl in the UI. The same collection definitions also run on the search server.
+export function autocompleteLinks(routes: SearchAutocompleteRoutes) {
+  return {
+    content: (hit: ContentSearchHit) => contentHref(hit, routes.locale),
+    product: (slug: string) => {
+      const prefix = routes.productPathPrefix;
+      if (prefix === undefined) {
+        throw new Error("Product search requires a product route");
+      }
+      const base = prefix.endsWith("/") ? prefix.slice(0, -1) : prefix;
+      return slug.startsWith("/") ? `${base}${slug}` : `${base}/${slug}`;
+    },
+  };
+}
 
 export const autocompleteSearchHref = (
   query: string,

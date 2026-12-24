@@ -1,5 +1,7 @@
 # Build the company member invitation Effect program
 
+Status: superseded
+
 ## Parent
 
 `.scratch/registration/PRD.md`

@@ -1,0 +1,71 @@
+import { expect, Given, Then, When } from "@repo/e2e-testing";
+import type { Page } from "@repo/e2e-testing";
+
+// oxlint-disable-next-line import/no-empty-named-blocks, unicorn/require-module-specifiers -- Adds these fixtures to the step types.
+import type {} from "../../../../packages/company-registration/e2e/fixtures";
+
+const registrations = new WeakMap<
+  Page,
+  { approvalsUrl: URL; email: string; registrationId: string }
+>();
+
+async function prepareReviewer(page: Page): Promise<URL> {
+  // oxlint-disable-next-line effecttsgo/process-env -- Playwright owns fixture configuration.
+  const approvalsUrl = URL.parse(process.env.E2E_MC_APPROVALS_URL ?? "");
+  // oxlint-disable-next-line effecttsgo/process-env -- Playwright owns fixture configuration.
+  const storageState = process.env.E2E_MC_STORAGE_STATE;
+  if (
+    approvalsUrl?.protocol !== "https:" ||
+    !/^mc\.[a-z0-9.-]+\.commercetools\.com$/u.test(approvalsUrl.hostname) ||
+    !approvalsUrl.pathname.endsWith("/approvals") ||
+    !storageState
+  ) {
+    throw new Error(
+      "Configure E2E_MC_APPROVALS_URL and E2E_MC_STORAGE_STATE for the Merchant Center sandbox."
+    );
+  }
+  await page.context().setStorageState(storageState);
+  return approvalsUrl;
+}
+
+Given(
+  "a company has applied to register",
+  async ({ page, registrationApi, registrationTestData }) => {
+    const approvalsUrl = await prepareReviewer(page);
+    const reference = await registrationApi.submit({
+      companyName: registrationTestData.uniqueId("merchant-review"),
+      email: registrationTestData.uniqueEmail("merchant-review"),
+    });
+    registrations.set(page, { approvalsUrl, ...reference });
+  }
+);
+
+When(
+  "I approve the company registration in Merchant Center",
+  async ({ page }) => {
+    const reference = registrations.get(page);
+    if (!reference) {
+      throw new Error("The scenario has no company registration.");
+    }
+
+    const approvalsUrl = new URL(reference.approvalsUrl);
+    approvalsUrl.searchParams.set("registrationId", reference.registrationId);
+    await page.goto(approvalsUrl.href);
+    await expect(
+      page.getByText(reference.email, { exact: true })
+    ).toBeVisible();
+    await page
+      .getByRole("button", { exact: true, name: "Approve registration" })
+      .click();
+  }
+);
+
+Then(
+  "the registration is approved and awaiting onboarding",
+  async ({ page }) => {
+    await expect(page.getByText("Approved", { exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByText("Invitation", { exact: true })).toBeVisible();
+  }
+);

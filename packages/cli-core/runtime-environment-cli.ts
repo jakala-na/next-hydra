@@ -1,4 +1,5 @@
-import { Flag } from "effect/unstable/cli";
+import { Option } from "effect";
+import { Flag } from "effect/cli";
 
 import type {
   RuntimeEnvironmentDestination,
@@ -28,6 +29,16 @@ export const runtimeEnvironmentDestinationFlags = () => ({
     Flag.withDescription("Runtime configuration store"),
     Flag.withDefault("local")
   ),
+  vercelProject: Flag.String("vercel-project").pipe(
+    Flag.withDescription(
+      "Explicit app=prj_... destination; repeat for each app"
+    ),
+    Flag.atLeast(0)
+  ),
+  vercelTeam: Flag.String("vercel-team").pipe(
+    Flag.withDescription("Team ID for explicit Vercel project destinations"),
+    Flag.optional
+  ),
   yes: Flag.Boolean("yes").pipe(
     Flag.withDefault(false),
     Flag.withDescription("Skip the provisioning confirmation")
@@ -40,6 +51,8 @@ export interface RuntimeEnvironmentDestinationFlagValues {
   readonly overwrite: boolean;
   readonly store: "local" | "vercel";
   readonly yes: boolean;
+  readonly vercelProject?: readonly string[];
+  readonly vercelTeam?: Option.Option<string>;
 }
 
 export const runtimeEnvironmentDestinationFromFlags = (
@@ -55,6 +68,12 @@ export const runtimeEnvironmentDestinationFromFlags = (
     : {
         destination: "vercel",
         environments: flags.environment,
+        ...(flags.vercelProject && flags.vercelProject.length > 0
+          ? { projectAssignments: flags.vercelProject }
+          : {}),
+        ...(flags.vercelTeam === undefined
+          ? {}
+          : { teamId: Option.getOrUndefined(flags.vercelTeam) }),
         publicationMode: flags.overwrite ? "overwrite" : "create",
         yes: flags.yes,
       };

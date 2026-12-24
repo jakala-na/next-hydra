@@ -1,19 +1,37 @@
+import { defaultLocale, locales } from "@repo/i18n/config";
+import { getPathname } from "@repo/i18n/navigation";
 import { describe, expect, it } from "vitest";
 
 import { isCmsRoute } from "../proxy";
-import { contentPath } from "./paths";
+import { contentPath, localizeLink } from "./paths";
 
 describe("editorial content routes", () => {
-  it("resolves the home and nested routes with regional prefixes", () => {
-    expect(contentPath("home", "en-US")).toBe("/");
-    expect(contentPath("home", "fr-FR")).toBe("/fr-FR");
-    expect(contentPath("articles/maintenance", "en-US")).toBe(
-      "/articles/maintenance"
-    );
-    expect(contentPath("articles/maintenance", "fr-FR")).toBe(
-      "/fr-FR/articles/maintenance"
-    );
-  });
+  it.each(locales)(
+    "localizes authored links once and preserves API/external targets: %s",
+    (locale) => {
+      const path = contentPath("resources", locale);
+      expect(localizeLink("/resources?topic=service#guide", locale)).toBe(
+        `${path}?topic=service#guide`
+      );
+      expect(localizeLink(path, locale)).toBe(path);
+      expect(localizeLink("/api/cms/media", locale)).toBe("/api/cms/media");
+      expect(localizeLink("https://example.test/guide", locale)).toBe(
+        "https://example.test/guide"
+      );
+      expect(localizeLink("#guide", locale)).toBe("#guide");
+    }
+  );
+  it.each(locales)(
+    "resolves home and nested routes through installed routing: %s",
+    (locale) => {
+      expect(contentPath("home", locale)).toBe(
+        getPathname({ href: "/", locale })
+      );
+      expect(contentPath("articles/maintenance", locale)).toBe(
+        getPathname({ href: "/articles/maintenance", locale })
+      );
+    }
+  );
 
   it.each([
     "//example.com",
@@ -24,7 +42,7 @@ describe("editorial content routes", () => {
     "Home",
     "cms/",
   ])("rejects an unsafe slug: %s", (slug) => {
-    expect(() => contentPath(slug, "en-US")).toThrow(
+    expect(() => contentPath(slug, defaultLocale)).toThrow(
       "Content slug must be a relative lowercase path"
     );
   });
@@ -38,7 +56,7 @@ describe("editorial content routes", () => {
   it.each(["cms", "cms/users", "api", "api/draft"])(
     "rejects reserved application paths: %s",
     (slug) => {
-      expect(() => contentPath(slug, "en-US")).toThrow(
+      expect(() => contentPath(slug, defaultLocale)).toThrow(
         "Content slug conflicts with an application route"
       );
     }

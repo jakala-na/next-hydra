@@ -9,24 +9,10 @@ import {
   FormMessage,
 } from "@repo/design-system/components/ui/form";
 import type { Meta, StoryObj } from "@storybook/nextjs-vite";
+import type { ComponentProps } from "react";
 import { useForm } from "react-hook-form";
 import { action } from "storybook/actions";
-import * as z from "zod";
-
-/**
- * Building forms with React Hook Form and Zod.
- */
-const meta: Meta<typeof Form> = {
-  argTypes: {},
-  component: Form,
-  render: (args) => <ProfileForm {...args} />,
-  tags: ["autodocs"],
-  title: "ui/Form",
-} satisfies Meta<typeof Form>;
-
-export default meta;
-
-type Story = StoryObj<typeof meta>;
+import { z } from "zod";
 
 const formSchema = z.object({
   username: z.string().min(2, {
@@ -34,19 +20,21 @@ const formSchema = z.object({
   }),
 });
 
-const ProfileForm = (args: Story["args"]) => {
+const ProfileForm = (args: Partial<ComponentProps<typeof Form>>) => {
   const form = useForm<z.infer<typeof formSchema>>({
     defaultValues: {
       username: "",
     },
     resolver: zodResolver(formSchema),
   });
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    action("onSubmit")(values);
-  }
   return (
     <Form {...args} {...form}>
-      <form className="space-y-8" onSubmit={form.handleSubmit(onSubmit)}>
+      <form
+        className="space-y-8"
+        onSubmit={(event) => {
+          void form.handleSubmit(action("onSubmit"))(event);
+        }}
+      >
         <FormField
           control={form.control}
           name="username"
@@ -77,6 +65,21 @@ const ProfileForm = (args: Story["args"]) => {
     </Form>
   );
 };
+
+/**
+ * Building forms with React Hook Form and Zod.
+ */
+const meta: Meta<typeof Form> = {
+  argTypes: {},
+  component: Form,
+  render: (args) => <ProfileForm {...args} />,
+  tags: ["autodocs"],
+  title: "ui/Form",
+} satisfies Meta<typeof Form>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
 
 /**
  * The default form of the form.
