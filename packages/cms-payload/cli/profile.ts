@@ -33,7 +33,6 @@ function slugOf(path: string) {
 
 export function validatePayloadProfile(profile: ContentProfile) {
   const routes = new Map<string, string>();
-  const publication = new Map<string, boolean>();
   const owners = new Map<string, string>();
   const images = new Map<string, string | undefined>();
   for (const entry of profile.entries) {
@@ -48,15 +47,6 @@ export function validatePayloadProfile(profile: ContentProfile) {
         }`
       );
     }
-    if (
-      publication.has(entry.key) &&
-      publication.get(entry.key) !== entry.published
-    ) {
-      throw new Error(
-        `Payload translations share publication status: ${entry.key}`
-      );
-    }
-    publication.set(entry.key, entry.published);
     routes.set(entry.key, slug);
     owners.set(slug, entry.key);
     if (entry.type === "article") {

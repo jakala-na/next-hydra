@@ -50,7 +50,7 @@ pnpm cli cms data setup --directory ./content --state-directory .migrate
 
 The model reflects the installed blocks. Validation and planning run offline. For category-backed product collections, supply the Commerce source via `--commerce-directory` and the same migration state used for Commerce. Use trusted profiles and asset sources only. Local API writes bypass access checks and trigger the normal invalidation and optional indexing hooks.
 
-On first import, pages, media and site settings must all be empty. Preserve the private state directory between runs, including the destination marker and migration journal. Use a new state directory for a recreated database. Reruns update changed records by stable source key. Removing an item from the profile does not delete it. Page translations share a slug, publication state and article image. Use `/` for the home page. Use the native seed for the separate Brands composition.
+On first import, pages, media and site settings must all be empty. Preserve the private state directory between runs, including the destination marker and migration journal. Use a new state directory for a recreated database. Reruns update changed records by stable source key. Removing an item from the profile does not delete it. Page translations share a slug and article image. Each locale can be published or left in draft independently. Use `/` for the home page. Use the native seed for the separate Brands composition.
 
 ## Delivery and editorial behavior
 

@@ -13,19 +13,21 @@ describe("Portable content", () => {
   if (!entry) {
     throw new Error("A page fixture is required");
   }
-  it("prevents one locale overwriting another's route or publication status", () => {
-    const translation = { ...entry, locale: "another" };
-    for (const change of [
-      { path: "/alternate" },
-      { published: !entry.published },
-    ]) {
-      expect(() => {
-        validatePayloadProfile({
-          ...profile,
-          entries: [entry, { ...translation, ...change }],
-        });
-      }).toThrow(/path|publication/u);
-    }
+  it("keeps a shared route while allowing translations to publish independently", () => {
+    const draft = { ...entry, locale: "another", blocks: [], published: false };
+    const translated = {
+      ...profile,
+      entries: [{ ...entry, published: true }, draft],
+    };
+    validatePayloadProfile(translated);
+    const data = entryData(draft, translated, { assets: {}, categories: {} });
+    expect(data._status).toBe("draft");
+    expect(() => {
+      validatePayloadProfile({
+        ...translated,
+        entries: [entry, { ...draft, path: "/alternate" }],
+      });
+    }).toThrow(/path/u);
   });
   it("resolves a featured relationship to the native article ID and CTA to its route", () => {
     const article = profile.entries.find(
