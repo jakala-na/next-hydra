@@ -73,6 +73,8 @@ patchedDependencies:
   "@t3-oss/env-nextjs@0.13.10": patches/@t3-oss__env-nextjs@0.13.10.patch
   "@zanreal/nemo@3.0.1": patches/@zanreal__nemo@3.0.1.patch
   "migrate-sdk@0.17.1": patches/migrate-sdk@0.17.1.patch
+  # Payload 4 can commit a public update even when autosave=true.
+  "payload-cache@0.8.1": patches/payload-cache@0.8.1.patch
 allowBuilds:
   "@clerk/shared": false
   "@nestjs/core": false

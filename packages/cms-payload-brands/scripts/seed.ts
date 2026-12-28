@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 /* oxlint-disable no-await-in-loop -- Create starter records in dependency order. */
 import path from "node:path";
 
-import { getCms } from "@repo/cms-payload/client";
+import { getCms, offlineWriteContext } from "@repo/cms-payload/client";
 import { keys } from "@repo/cms-payload/keys";
 import { defaultLocale, locales } from "@repo/i18n/config";
 import type { CollectionSlug, RequiredDataFromCollectionSlug } from "payload";
@@ -31,6 +31,7 @@ async function createDocument(
   const input = data as RequiredDataFromCollectionSlug<CollectionSlug>;
   const document = await cms.create({
     collection,
+    context: offlineWriteContext(),
     data: input,
     overrideAccess: true,
     locale: defaultLocale,
@@ -40,6 +41,7 @@ async function createDocument(
     for (const locale of locales.filter((value) => value !== defaultLocale)) {
       await cms.update({
         collection,
+        context: offlineWriteContext(),
         data,
         id: document.id,
         locale,

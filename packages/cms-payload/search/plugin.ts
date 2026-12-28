@@ -20,8 +20,11 @@ import { indexTracked, markChanged } from "./tracker";
 
 const identity = z.object({ id: z.number().int().positive() });
 const pageChanged: CollectionAfterChangeHook &
-  CollectionAfterDeleteHook = async ({ req, doc }) => {
-  await markChanged(req, [identity.parse(doc).id]);
+  CollectionAfterDeleteHook = async (event) => {
+  if ("draft" in event && event.draft) {
+    return;
+  }
+  await markChanged(event.req, [identity.parse(event.doc).id]);
 };
 
 async function mediaChanged(req: PayloadRequest, id: number | string) {

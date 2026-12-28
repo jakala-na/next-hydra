@@ -36,9 +36,9 @@ export const createContentIndexingHandoff = (indexName: string) =>
         id: "cms.payload.retry",
         title: "Check indexing status",
         detail:
-          "The dashboard shows pending and failed records. Schedule authenticated GET requests to /api/cms/revalidate to deliver pending changes from external Local API writes. Use Retry failed in Search indexing or cms search index for failed records.",
+          "The dashboard shows pending and failed records. After external Local API writes, run cms search index to process pending and failed records. Use Retry failed in Search indexing for individual failures.",
         commands: ["pnpm --filter cli cli cms search status"],
-        where: "Scheduler and workspace root",
+        where: "Workspace root",
       },
     ],
     title: "Complete Content indexing in Payload",

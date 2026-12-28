@@ -3,11 +3,11 @@ import type { ServerFunctionClient } from "payload";
 
 import config from "./config";
 import { importMap } from "./import-map";
-import { withContentDelivery } from "./lib/invalidate";
+import { withSearchDelivery } from "./lib/search-delivery";
 
 export const serverFunction: ServerFunctionClient = async (args) => {
   "use server";
-  return await withContentDelivery(
+  return await withSearchDelivery(
     async () => await handleServerFunctions({ ...args, config, importMap })
   );
 };

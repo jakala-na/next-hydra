@@ -5,7 +5,7 @@ import { draftMode, headers } from "next/headers";
 import { cache } from "react";
 
 import { getCms } from "../client";
-import { contentTags, routeTag, settingsTag, latestTag } from "./cache-tags";
+import { contentTag } from "./paths";
 import { getContentScope } from "./scope";
 import type { ContentScope } from "./scope";
 
@@ -41,26 +41,15 @@ async function readPage(
   return result.docs[0] ?? null;
 }
 
-function cachePublished(
-  scope: string,
-  data: unknown,
-  selected?: readonly number[]
-) {
-  const tags = contentTags(scope, data, selected);
-  if (!tags) {
-    // Never retain a projection with incomplete reference coverage.
-    cacheLife({ expire: 0, revalidate: 0, stale: 0 });
-    return;
-  }
+function cachePublished() {
   cacheLife("cms");
-  cacheTag(...tags);
+  cacheTag(contentTag);
 }
 
 async function cachedPage(slug: string, locale: Locale, scope: ContentScope) {
   "use cache";
-  const page = await readPage(slug, locale, scope);
-  cachePublished(routeTag(slug === "home" ? "/" : `/${slug}`), page);
-  return page;
+  cachePublished();
+  return await readPage(slug, locale, scope);
 }
 
 export const getPage = cache(async (slug: string, locale: Locale) => {
@@ -93,9 +82,8 @@ async function readSettings(
 
 async function cachedSettings(locale: Locale, scope: ContentScope) {
   "use cache";
-  const settings = await readSettings(locale, scope);
-  cachePublished(settingsTag, settings);
-  return settings;
+  cachePublished();
+  return await readSettings(locale, scope);
 }
 
 export const getSettings = cache(async (locale: Locale) => {
@@ -151,13 +139,8 @@ async function cachedArticles(
   scope: ContentScope
 ) {
   "use cache";
-  const articles = await readArticles(locale, query, scope);
-  cachePublished(
-    query.ids ? "payload:selected" : latestTag,
-    articles,
-    query.ids
-  );
-  return articles;
+  cachePublished();
+  return await readArticles(locale, query, scope);
 }
 export async function getArticles(locale: Locale, query: ArticleQuery) {
   const scope = await getContentScope();

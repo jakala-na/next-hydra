@@ -4,7 +4,7 @@ import path from "node:path";
 import { defaultLocale, locales, messageLocale } from "@repo/i18n/config";
 
 import { lexical } from "../cli/profile";
-import { getCms } from "../client";
+import { getCms, offlineWriteContext } from "../client";
 import type { Page } from "../payload-types";
 import articles from "../seed/articles.json";
 
@@ -27,6 +27,7 @@ function lexicalBody(
 async function media(filename: string, alt: string) {
   const image = await cms.create({
     collection: "media",
+    context: offlineWriteContext(),
     data: { alt },
     filePath: path.join(mediaDirectory, filename),
     overrideAccess: true,
@@ -39,6 +40,7 @@ async function page(
 ) {
   const document = await cms.create({
     collection: "pages",
+    context: offlineWriteContext(),
     data: { ...data, _status: "published" },
     locale: defaultLocale,
     overrideAccess: true,
@@ -46,6 +48,7 @@ async function page(
   for (const locale of locales.filter((value) => value !== defaultLocale)) {
     await cms.update({
       collection: "pages",
+      context: offlineWriteContext(),
       data: {
         ...data,
         ...translations.get(messageLocale(locale)),
@@ -218,6 +221,7 @@ try {
   };
   const settings = await cms.create({
     collection: "site-settings",
+    context: offlineWriteContext(),
     data: site,
     locale: defaultLocale,
     overrideAccess: true,
@@ -225,6 +229,7 @@ try {
   for (const locale of locales.filter((value) => value !== defaultLocale)) {
     await cms.update({
       collection: "site-settings",
+      context: offlineWriteContext(),
       data: site,
       id: settings.id,
       locale,

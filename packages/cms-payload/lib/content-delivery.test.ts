@@ -1,62 +1,40 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { runContentDeliveries } from "./content-delivery";
+import { deliveryCandidates, withPendingContent } from "./delivery-context";
 
-describe("Committed content delivery retries", () => {
-  it("completes cache delivery and other connectors when search fails", async () => {
-    const steps: string[] = [];
-    const failures: unknown[] = [];
-    const unavailable = new Error("Provider unavailable");
+describe("Payload request delivery", () => {
+  it("delivers nested writes once after a partial failure", async () => {
+    const flush = vi.fn<(ids: readonly number[]) => void>();
+    const failure = new Error("second write failed");
     await expect(
-      runContentDeliveries({
-        deliveries: [
-          async () => {
-            steps.push("failed search");
-            return await Promise.reject(unavailable);
-          },
-          async () => {
-            steps.push("other connector");
-            return await Promise.resolve({ drained: 3, remaining: false });
-          },
-        ],
-        expireCache: async () => {
-          steps.push("cache");
-          return await Promise.resolve({ drained: 1, remaining: false });
-        },
-        reportFailure: (failure) => {
-          failures.push(failure.cause);
-        },
-      })
-    ).resolves.toEqual({
-      drained: 1,
-      remaining: true,
-      search: [
-        {
-          drained: 0,
-          error: "Content search delivery failed",
-          remaining: true,
-        },
-        { drained: 3, remaining: false },
-      ],
-    });
-    expect(steps).toEqual(["cache", "failed search", "other connector"]);
-    expect(failures).toEqual([unavailable]);
+      withPendingContent(async () => {
+        deliveryCandidates.getStore()?.add(7);
+        await withPendingContent(async () => {
+          await Promise.resolve();
+          deliveryCandidates.getStore()?.add(7);
+          deliveryCandidates.getStore()?.add(9);
+        }, flush);
+        expect(flush).not.toHaveBeenCalled();
+        throw failure;
+      }, flush)
+    ).rejects.toBe(failure);
+    expect(flush).toHaveBeenCalledExactlyOnceWith([7, 9]);
   });
 
-  it("keeps pending cache events visible after search succeeds", async () => {
-    await expect(
-      runContentDeliveries({
-        deliveries: [
-          async () => await Promise.resolve({ drained: 3, remaining: false }),
-        ],
-        expireCache: async () =>
-          await Promise.resolve({ drained: 100, remaining: true }),
-        reportFailure: () => undefined,
+  it("isolates concurrent requests and skips empty batches", async () => {
+    const flush = vi.fn<(ids: readonly number[]) => void>();
+    await Promise.all(
+      [1, 2, undefined].map(async (id) => {
+        await withPendingContent(async () => {
+          await Promise.resolve();
+          if (id !== undefined) {
+            deliveryCandidates.getStore()?.add(id);
+          }
+        }, flush);
       })
-    ).resolves.toEqual({
-      drained: 100,
-      remaining: true,
-      search: [{ drained: 3, remaining: false }],
-    });
+    );
+    expect(flush).toHaveBeenCalledTimes(2);
+    expect(flush).toHaveBeenCalledWith([1]);
+    expect(flush).toHaveBeenCalledWith([2]);
   });
 });

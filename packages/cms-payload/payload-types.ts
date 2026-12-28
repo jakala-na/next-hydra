@@ -153,7 +153,6 @@ export type LexicalNodes_A61051A9 =
       | "users"
       | "pages"
       | "site-settings"
-      | "cache-events"
       | "search-entries"
       | "payload-kv"
       | "payload-locked-documents"
@@ -189,7 +188,6 @@ export interface Config {
     media: Media;
     pages: Page;
     "site-settings": SiteSetting;
-    "cache-events": CacheEvent;
     "search-entries": SearchEntry;
     "payload-kv": PayloadKv;
     "payload-locked-documents": PayloadLockedDocument;
@@ -204,7 +202,6 @@ export interface Config {
     media: MediaSelect<false> | MediaSelect<true>;
     pages: PagesSelect<false> | PagesSelect<true>;
     "site-settings": SiteSettingsSelect<false> | SiteSettingsSelect<true>;
-    "cache-events": CacheEventsSelect<false> | CacheEventsSelect<true>;
     "search-entries": SearchEntriesSelect<false> | SearchEntriesSelect<true>;
     "payload-kv": PayloadKvSelect<false> | PayloadKvSelect<true>;
     "payload-locked-documents":
@@ -504,25 +501,6 @@ export interface SiteSetting {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cache-events".
- */
-export interface CacheEvent {
-  id: number;
-  tag: string;
-  paths?:
-    | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
-    | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "search-entries".
  */
 export interface SearchEntry {
@@ -578,10 +556,6 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: "site-settings";
         value: number | SiteSetting;
-      } | null)
-    | ({
-        relationTo: "cache-events";
-        value: number | CacheEvent;
       } | null);
   globalSlug?: string | null;
   user: {
@@ -931,16 +905,6 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   updatedAt?: T;
   createdAt?: T;
   _status?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "cache-events_select".
- */
-export interface CacheEventsSelect<T extends boolean = true> {
-  tag?: T;
-  paths?: T;
-  updatedAt?: T;
-  createdAt?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

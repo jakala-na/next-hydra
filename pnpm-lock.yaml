@@ -267,6 +267,7 @@ patchedDependencies:
   '@t3-oss/env-nextjs@0.13.10': 2f03e04c5aa2a33ce67952ee6d67af3a30fba518360e4858ad60162786100f9f
   '@zanreal/nemo@3.0.1': cd7667f0bd3656cfcac13b4f10edceea343a620ab8f7d81f45fd2664a9414a4d
   migrate-sdk@0.17.1: ae427ded81e81252672c2240fc4636a55c2da8fabfb240692211c3337093c4ff
+  payload-cache@0.8.1: 66595dc9d56fde45f8bf2c50846411f6f6ab4718321d10e3d2a2871c14d74133
 
 importers:
 
@@ -1847,6 +1848,9 @@ importers:
       payload:
         specifier: 4.0.0-beta.15
         version: 4.0.0-beta.15(bufferutil@4.0.9)(graphql@16.12.0)(supports-color@10.2.2)(typescript@7.1.2)
+      payload-cache:
+        specifier: 0.8.1
+        version: 0.8.1(patch_hash=66595dc9d56fde45f8bf2c50846411f6f6ab4718321d10e3d2a2871c14d74133)(@vercel/functions@3.8.0)(next@16.5.3)(payload@4.0.0-beta.15)(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -17229,6 +17233,24 @@ packages:
     resolution: {integrity: sha512-vE7JKRyES09KiunauX7nd2Q9/L7lhok4smP9RZTDeD4MVs72Dp2qNFVz39Nz5a0FVEW0BJR6C0DYrq6unoziZA==}
     engines: {node: '>= 14.16'}
 
+  payload-cache@0.8.1:
+    resolution: {integrity: sha512-eq6FI36Wr/GDaEmstuXZvYn5rwtsIeADaNUaxVoEZwq69t02GjYIGyEnQBz2jwpF5tq9dsm77tduz2EdkWbH4g==}
+    engines: {node: '>=20.9.0'}
+    peerDependencies:
+      '@vercel/functions': '>=2.0.0'
+      next: '>=16.0.0 <17'
+      payload: ^3.80.0 || >=4.0.0-beta.0 <5
+      react: 19.3.1
+    peerDependenciesMeta:
+      '@vercel/functions':
+        optional: true
+      next:
+        optional: true
+      payload:
+        optional: true
+      react:
+        optional: true
+
   payload@4.0.0-beta.15:
     resolution: {integrity: sha512-5Kz22LYn76l4KURYKB1oFnaveogUeDjOmNAyImmuQUGGAScZn0oN/rdHc29wlUtBrD/IL27zZs8cJJIDHQh5eA==}
     engines: {node: ^24.22.3 || >=26.13.1}
@@ -29326,6 +29348,14 @@ snapshots:
       '@aws-sdk/credential-provider-web-identity': 3.972.49
       ws: 8.22.0(bufferutil@4.0.9)
 
+  '@vercel/functions@3.8.0(@aws-sdk/credential-provider-web-identity@3.973.2)(ws@8.23.4)':
+    dependencies:
+      '@vercel/oidc': 3.8.2
+    optionalDependencies:
+      '@aws-sdk/credential-provider-web-identity': 3.973.2
+      ws: 8.23.4(bufferutil@4.0.9)
+    optional: true
+
   '@vercel/microfrontends@1.3.0(@vercel/analytics@1.6.1)(debug@4.4.3)(next@16.5.3)(react-dom@19.3.1)(react@19.3.1)(vite@7.3.0)':
     dependencies:
       '@next/env': 15.1.6
@@ -36396,6 +36426,13 @@ snapshots:
   pathe@2.0.3: {}
 
   pathval@2.0.0: {}
+
+  payload-cache@0.8.1(patch_hash=66595dc9d56fde45f8bf2c50846411f6f6ab4718321d10e3d2a2871c14d74133)(@vercel/functions@3.8.0)(next@16.5.3)(payload@4.0.0-beta.15)(react@19.3.1):
+    optionalDependencies:
+      '@vercel/functions': 3.8.0(@aws-sdk/credential-provider-web-identity@3.973.2)(ws@8.23.4)
+      next: 16.5.3(@babel/core@7.29.7)(@opentelemetry/api@1.9.1)(@playwright/test@1.62.1)(@types/node@24.13.3)(babel-plugin-macros@3.1.0)(react-dom@19.3.1)(react@19.3.1)(sass@1.77.4)
+      payload: 4.0.0-beta.15(bufferutil@4.0.9)(graphql@16.12.0)(supports-color@10.2.2)(typescript@7.1.2)
+      react: 19.3.1
 
   payload@4.0.0-beta.15(bufferutil@4.0.9)(graphql@16.12.0)(supports-color@10.2.2)(typescript@7.1.2):
     dependencies:

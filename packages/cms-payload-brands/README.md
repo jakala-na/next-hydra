@@ -22,7 +22,7 @@ The proxy strips client-provided brand headers and derives scope from the Host h
 
 Pages, articles, media and site settings receive a tenant relationship. Page slugs and settings names are unique within a brand. Relationships to images and featured articles, including rich-text document references, must stay within the same brand. Navigation, announcements, article links and local media URLs receive the current route prefix. Author internal links as brand-relative paths such as `/resources`; external absolute URLs remain absolute.
 
-Request headers are resolved outside Cache Components. The serializable scope, including brand ID and path prefix, is an argument to cached reads. Draft reads authenticate the editor and bypass the published cache. Content changes currently invalidate the shared content tag, safely refreshing every brand; narrower invalidation is a future optimization.
+Request headers are resolved outside Cache Components. The serializable scope, including brand ID and path prefix, is an argument to cached reads. Draft reads authenticate the editor and bypass the published cache. The base provider uses `payload-cache` to invalidate public reads by query and document. Collection-wide tags can refresh multiple brands. The cache key and Payload access rules keep the results separate.
 
 Local brand media renders directly from its scoped URL. Next's internal image optimizer drops request headers, which would remove the routing host and editorial cookie. Public cloud assets can still use optimization. Rich-text links and uploads follow the same scope as page images and article links.
 

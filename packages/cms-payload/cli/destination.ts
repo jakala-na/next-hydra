@@ -14,6 +14,7 @@ import type { Payload } from "payload";
 import { createPayloadRequest } from "payload";
 import { resolveURLUploadInput } from "payload/internal";
 
+import { offlineWriteContext } from "../client";
 import { entryData } from "./profile";
 
 const change = DestinationChangeDescriptor.make(
@@ -61,7 +62,12 @@ export function payloadDestination(
       Effect.gen(function* () {
         const { key } = task;
         const sourceKey = `${profile.model.key}:${task.sourceKey}`;
-        const access = { overrideAccess: true, depth: 0 } as const;
+        // Offline imports expire the storefront once via --revalidate.
+        const access = {
+          context: offlineWriteContext(),
+          overrideAccess: true,
+          depth: 0,
+        } as const;
         if (task.phase === "assets") {
           const asset = requiredItem(
             profile.assets,

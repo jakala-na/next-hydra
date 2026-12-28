@@ -32,6 +32,7 @@ import {
   cmsSearchCommands,
 } from "../extensions";
 import { databaseConnection } from "../keys";
+import { deliverImport, revalidationTarget } from "./delivery";
 import {
   payloadModel,
   starterContent,
@@ -110,7 +111,6 @@ const provision = Effect.fn("PayloadProvisioning.provision")(function* (
     yield* files.publish(
       {
         CMS_HOMEPAGE_SLUG: "home",
-        CMS_REVALIDATION_SECRET: randomBytes(32).toString("hex"),
         DATABASE_URI: `postgresql://editor:${password}@127.0.0.1:${port}/editorial`,
         NEXT_PUBLIC_POSTHOG_HOST: "https://us.i.posthog.com",
         NEXT_PUBLIC_POSTHOG_KEY: "phc_local_development",
@@ -118,6 +118,7 @@ const provision = Effect.fn("PayloadProvisioning.provision")(function* (
         PAYLOAD_PUBLIC_URL: url,
         PAYLOAD_SECRET: randomBytes(32).toString("hex"),
         PAYLOAD_STORAGE: "local",
+        REVALIDATION_SECRET: randomBytes(32).toString("hex"),
       },
       applicationEnv
     );
@@ -231,7 +232,7 @@ export const createCmsCommand = <E, R>(
       "S3_SECRET_ACCESS_KEY",
       "PAYLOAD_ADMIN_EMAIL",
       "PAYLOAD_ADMIN_PASSWORD",
-      "CMS_REVALIDATION_SECRET",
+      "REVALIDATION_SECRET",
     ]) {
       const value = yield* Config.option(Config.Redacted(key));
       if (Option.isSome(value)) {
@@ -242,7 +243,7 @@ export const createCmsCommand = <E, R>(
     return environment;
   });
   const applicationEnvironment = Effect.fn("Payload.applicationEnvironment")(
-    function* (file: string, migrate: boolean) {
+    function* (file: string, migrate: boolean, revalidate?: boolean) {
       const fs = yield* FileSystem.FileSystem;
       const provider = yield* configProvider;
       const explicit = yield* readEnvironment.pipe(
@@ -260,10 +261,23 @@ export const createCmsCommand = <E, R>(
       const connection =
         databaseConnection(explicit, migrate) ||
         databaseConnection(local, migrate);
+      const target = revalidate
+        ? revalidationTarget(explicit, local)
+        : undefined;
+      if (revalidate && !target) {
+        return yield* new CliError.UserError({
+          cause: undefined,
+          userMessage:
+            "Set DATABASE_URI or DATABASE_URL, PAYLOAD_PUBLIC_URL (HTTPS or local development) and REVALIDATION_SECRET (at least 32 characters) together in the CLI environment or the Web .env to revalidate after import.",
+        });
+      }
       return {
-        ...local,
-        ...explicit,
-        ...(connection ? { DATABASE_URI: connection } : {}),
+        target,
+        env: {
+          ...local,
+          ...explicit,
+          ...(connection ? { DATABASE_URI: connection } : {}),
+        },
       };
     }
   );
@@ -311,6 +325,12 @@ export const createCmsCommand = <E, R>(
     {
       ...contentSetupFlags,
       appDirectory,
+      revalidate: Flag.Boolean("revalidate").pipe(
+        Flag.withDefault(false),
+        Flag.withDescription(
+          "Expire published CMS reads on the running Web deployment after import"
+        )
+      ),
     },
     (options) =>
       Effect.scoped(
@@ -324,15 +344,17 @@ export const createCmsCommand = <E, R>(
             },
             catch: (cause) => new CliError.UserError({ cause }),
           });
+          let finish: Effect.Effect<void, CliError.UserError> = Effect.void;
           yield* setupContent(
             { ...options, profile, inlinePublication: "publish" },
             model,
             (directory) =>
               Effect.gen(function* () {
                 const path = yield* Path.Path;
-                const env = yield* applicationEnvironment(
+                const { env, target } = yield* applicationEnvironment(
                   path.resolve(process.cwd(), options.appDirectory, ".env"),
-                  false
+                  false,
+                  options.revalidate
                 );
                 // Import the SDK config only inside this CLI operation. Restore the environment on exit.
                 yield* Effect.acquireRelease(
@@ -389,25 +411,12 @@ export const createCmsCommand = <E, R>(
                   destination.target,
                   model.key
                 );
+                // Earlier writes can already be committed when a later step fails.
+                finish = deliverImport(target, contentDeliveries);
                 return destination;
               }),
             configProvider
-          );
-          if (!options.plan) {
-            for (const deliver of contentDeliveries) {
-              yield* Effect.tryPromise({
-                try: async () => {
-                  await deliver(undefined, true);
-                },
-                catch: () =>
-                  new CliError.UserError({
-                    cause: undefined,
-                    userMessage:
-                      "Content imported. Check cms search status and retry with cms search index.",
-                  }),
-              });
-            }
-          }
+          ).pipe(Effect.onExit(() => finish));
         })
       )
   ).pipe(
@@ -436,7 +445,7 @@ export const createCmsCommand = <E, R>(
       const fs = yield* FileSystem.FileSystem;
       const envFile = path.resolve(process.cwd(), appDirectory, ".env");
       const credentials = path.resolve(provider, ".cache/editorial.env");
-      const environment = yield* applicationEnvironment(
+      const { env: environment } = yield* applicationEnvironment(
         envFile,
         name === "migrate"
       );

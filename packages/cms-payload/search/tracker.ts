@@ -150,7 +150,6 @@ export async function markBackfill(cms: Payload, ids?: readonly number[]) {
 
 interface Options extends SearchSelection {
   mode?: "pending" | "failed" | "all";
-  once?: boolean;
 }
 
 const scope = (options: Options): Where => ({
@@ -283,7 +282,7 @@ export async function indexTracked(
     return { drained: 0, remaining: false, paused: true };
   }
   let drained = 0;
-  do {
+  while (true) {
     const token = randomUUID();
     const rows = await claimRows(cms, token, options);
     if (!rows.length) {
@@ -318,16 +317,15 @@ export async function indexTracked(
     if (oversized.size) {
       throw new Error("One or more records exceed the search byte budget.");
     }
-  } while (!options.once);
+  }
   const check = await cms.count({ ...entries, where: scope(options) });
   return { drained, remaining: check.totalDocs > 0 };
 }
 
-export async function drainContentSearch(ids?: readonly number[], all = false) {
+export async function drainContentSearch(ids?: readonly number[]) {
   const { getCms } = await import("../client");
   return await indexTracked(await getCms(), {
     ids,
     mode: "pending",
-    once: !ids && !all,
   });
 }

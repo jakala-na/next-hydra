@@ -8,17 +8,17 @@ import {
 } from "@payloadcms/next/routes";
 
 import config from "../config";
-import { withContentDelivery } from "../lib/invalidate";
+import { withSearchDelivery } from "../lib/search-delivery";
 
 type Handler = ReturnType<typeof REST_POST>;
-const withInvalidation =
+const withDelivery =
   (handler: Handler): Handler =>
   async (request, context) =>
-    await withContentDelivery(async () => await handler(request, context));
+    await withSearchDelivery(async () => await handler(request, context));
 
 export const GET = REST_GET(config);
 export const OPTIONS = REST_OPTIONS(config);
-export const POST = withInvalidation(REST_POST(config));
-export const PATCH = withInvalidation(REST_PATCH(config));
-export const PUT = withInvalidation(REST_PUT(config));
-export const DELETE = withInvalidation(REST_DELETE(config));
+export const POST = withDelivery(REST_POST(config));
+export const PATCH = withDelivery(REST_PATCH(config));
+export const PUT = withDelivery(REST_PUT(config));
+export const DELETE = withDelivery(REST_DELETE(config));

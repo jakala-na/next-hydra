@@ -9,13 +9,13 @@ import { sharpTransformer } from "@payloadcms/transformer-sharp";
 import { defaultLocale, locales } from "@repo/i18n/config";
 import { buildConfig } from "payload";
 import type { Access, CollectionConfig, GeneratePreviewURL } from "payload";
+import { payloadCache } from "payload-cache";
 import sharp from "sharp";
 import { z } from "zod";
 
 import { pageBlocks } from "./blocks";
 import { configPlugins } from "./extensions";
 import { keys } from "./keys";
-import { enqueueInvalidation } from "./lib/outbox";
 import { pagePath } from "./lib/paths";
 
 // Keep Payload's GeneratedTypes augmentation visible to config-only consumers,
@@ -29,10 +29,6 @@ const editor = ({ req }: Parameters<Access>[0]) => Boolean(req.user);
 const administrator: Access = ({ req }) => req.user?.role === "admin";
 const published: Access = ({ req }) =>
   req.user ? true : { _status: { equals: "published" } };
-const hooks = {
-  afterChange: [enqueueInvalidation],
-  afterDelete: [enqueueInvalidation],
-};
 
 const previewDocument = z.object({
   id: z.union([z.number(), z.string()]),
@@ -127,7 +123,6 @@ const Pages: CollectionConfig = {
       type: "blocks",
     },
   ],
-  hooks,
   slug: "pages",
   versions: {
     drafts: { autosave: { interval: 1000 }, validate: true },
@@ -206,7 +201,6 @@ const SiteSettings: CollectionConfig = {
       type: "group",
     },
   ],
-  hooks,
   slug: "site-settings",
   versions: { drafts: true, maxPerDoc: 20 },
   authorship: false,
@@ -312,7 +306,6 @@ export default buildConfig({
         sourceKey,
         { name: "alt", type: "text", required: true, localized: true },
       ],
-      hooks,
       slug: "media",
       versions: false,
       upload: {
@@ -323,22 +316,6 @@ export default buildConfig({
     },
     Pages,
     SiteSettings,
-    {
-      access: {
-        create: () => false,
-        delete: () => false,
-        read: () => false,
-        update: () => false,
-      },
-      admin: { hidden: true },
-      fields: [
-        { name: "tag", type: "text", required: true },
-        { name: "paths", type: "json" },
-      ],
-      slug: "cache-events",
-      versions: false,
-      authorship: false,
-    },
   ],
   db: postgresAdapter({
     disableCreateDatabase: true,
@@ -359,7 +336,17 @@ export default buildConfig({
   },
   // Optional recipes supply their own admin maps. The native CLI generates
   // the shared base map, while types and migrations use the full configuration.
-  plugins: process.argv.includes("generate:importmap") ? [] : configPlugins,
+  plugins: [
+    ...(process.argv.includes("generate:importmap") ? [] : configPlugins),
+    payloadCache({
+      admin: { access: ({ req }) => req.user?.role === "admin", panel: false },
+      trackByDefault: false,
+      collections: { pages: true, media: true, "site-settings": true },
+      read: { tag: true },
+      // The first request after a publish must see the new content.
+      profiles: { soft: { expire: 0 } },
+    }),
+  ],
   storage,
   routes: { admin: "/cms", api: "/api/cms" },
   secret: env.PAYLOAD_SECRET,

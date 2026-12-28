@@ -4,10 +4,7 @@ import type { ContentScope } from "./lib/scope";
 import type { CmsSearchCommandFactory } from "./cli/operations";
 /*{% echo imports %}*/
 
-export const contentDeliveries: ((
-  ids?: readonly number[],
-  all?: boolean
-) => Promise<{
+export const contentDeliveries: ((ids?: readonly number[]) => Promise<{
   drained: number;
   remaining: boolean;
 }>)[] = [/*{% echo slots.deliveries %}*/];

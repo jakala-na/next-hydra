@@ -7,10 +7,7 @@ import type { ContentScope } from "./lib/scope";
 import { searchPlugin } from "./search/plugin";
 import { drainContentSearch } from "./search/tracker";
 
-export const contentDeliveries: ((
-  ids?: readonly number[],
-  all?: boolean
-) => Promise<{
+export const contentDeliveries: ((ids?: readonly number[]) => Promise<{
   drained: number;
   remaining: boolean;
 }>)[] = [drainContentSearch];

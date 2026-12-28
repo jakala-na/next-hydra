@@ -4,7 +4,6 @@ import type { SitemapPage } from "@repo/seo/sitemap";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { getCms } from "../client";
-import { sitemapTag } from "./cache-tags";
 import { contentTag, pagePath } from "./paths";
 import { getContentScope, scopedLink } from "./scope";
 import type { ContentScope } from "./scope";
@@ -12,7 +11,7 @@ import type { ContentScope } from "./scope";
 async function publishedPages(scope: ContentScope): Promise<SitemapPage[]> {
   "use cache";
   cacheLife("cms");
-  cacheTag(contentTag, "sitemap", "pages", sitemapTag);
+  cacheTag(contentTag, "sitemap", "pages");
   const cms = await getCms();
   const pages: SitemapPage[] = [];
   for (const locale of locales) {

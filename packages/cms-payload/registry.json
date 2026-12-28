@@ -95,7 +95,17 @@
             { "providers": ["commerce"], "items": ["cms-payload-commerce"] },
             { "providers": ["search"], "items": ["cms-payload-search"] }
           ],
+          "pnpmPatches": [
+            {
+              "dependency": "payload-cache@0.8.1",
+              "path": "patches/payload-cache@0.8.1.patch"
+            }
+          ],
           "assets": [
+            {
+              "source": "patches/payload-cache@0.8.1.patch",
+              "target": "patches/payload-cache@0.8.1.patch"
+            },
             {
               "source": "packages/cms-payload/seed/media/article-excavator-selection.jpg",
               "target": "packages/cms-payload/seed/media/article-excavator-selection.jpg"
@@ -232,7 +242,7 @@
               "id": "cms.payload.deploy",
               "title": "Configure hosted PostgreSQL and media storage",
               "order": 20,
-              "detail": "For Vercel, connect Neon via Marketplace (DATABASE_URL and DATABASE_URL_UNPOOLED), configure PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, CMS_REVALIDATION_SECRET and S3-compatible storage. Apply cms migrate and bootstrap the protected deployment before exposing the editor.",
+              "detail": "For Vercel, connect Neon via Marketplace (DATABASE_URL and DATABASE_URL_UNPOOLED), configure PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, REVALIDATION_SECRET and S3-compatible storage. Apply cms migrate and bootstrap the protected deployment before exposing the editor.",
               "commands": [
                 "pnpm --filter cli cli cms migrate",
                 "pnpm --filter cli cli cms seed"
@@ -255,6 +265,16 @@
         {
           "path": "block-schemas.ts",
           "target": "~/packages/cms-payload/block-schemas.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/delivery.test.ts",
+          "target": "~/packages/cms-payload/cli/delivery.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/delivery.ts",
+          "target": "~/packages/cms-payload/cli/delivery.ts",
           "type": "registry:file"
         },
         {
@@ -338,23 +358,8 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/cache-tags.test.ts",
-          "target": "~/packages/cms-payload/lib/cache-tags.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/cache-tags.ts",
-          "target": "~/packages/cms-payload/lib/cache-tags.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/content-delivery.test.ts",
           "target": "~/packages/cms-payload/lib/content-delivery.test.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/content-delivery.ts",
-          "target": "~/packages/cms-payload/lib/content-delivery.ts",
           "type": "registry:file"
         },
         {
@@ -363,18 +368,8 @@
           "type": "registry:file"
         },
         {
-          "path": "lib/invalidate.ts",
-          "target": "~/packages/cms-payload/lib/invalidate.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "lib/media.ts",
           "target": "~/packages/cms-payload/lib/media.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "lib/outbox.ts",
-          "target": "~/packages/cms-payload/lib/outbox.ts",
           "type": "registry:file"
         },
         {
@@ -405,6 +400,11 @@
         {
           "path": "lib/scope.ts",
           "target": "~/packages/cms-payload/lib/scope.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/search-delivery.ts",
+          "target": "~/packages/cms-payload/lib/search-delivery.ts",
           "type": "registry:file"
         },
         {
@@ -488,11 +488,6 @@
           "type": "registry:file"
         },
         {
-          "path": "registry/apps/web/app/api/cms/revalidate/route.ts",
-          "target": "~/apps/web/app/api/cms/revalidate/route.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "registry/apps/web/app/api/disable-draft/route.ts",
           "target": "~/apps/web/app/api/disable-draft/route.ts",
           "type": "registry:file"
@@ -520,11 +515,6 @@
         {
           "path": "routes/rest.ts",
           "target": "~/packages/cms-payload/routes/rest.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "routes/revalidate.ts",
-          "target": "~/packages/cms-payload/routes/revalidate.ts",
           "type": "registry:file"
         },
         {

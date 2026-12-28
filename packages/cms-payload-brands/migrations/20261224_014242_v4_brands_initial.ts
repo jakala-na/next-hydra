@@ -397,14 +397,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     "_parent_id" integer NOT NULL
   );
 
-  CREATE TABLE "cache_events" (
-    "id" serial PRIMARY KEY NOT NULL,
-    "tag" varchar NOT NULL,
-    "paths" jsonb,
-    "updated_at" timestamp(3) with time zone DEFAULT now() NOT NULL,
-    "created_at" timestamp(3) with time zone DEFAULT now() NOT NULL
-  );
-
   CREATE TABLE "brands" (
     "id" serial PRIMARY KEY NOT NULL,
     "name" varchar NOT NULL,
@@ -444,7 +436,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
     "media_id" integer,
     "pages_id" integer,
     "site_settings_id" integer,
-    "cache_events_id" integer,
     "brands_id" integer,
     "brand_routes_id" integer
   );
@@ -566,7 +557,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_media_fk" FOREIGN KEY ("media_id") REFERENCES "public"."media"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_pages_fk" FOREIGN KEY ("pages_id") REFERENCES "public"."pages"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_site_settings_fk" FOREIGN KEY ("site_settings_id") REFERENCES "public"."site_settings"("id") ON DELETE cascade ON UPDATE no action;
-  ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_cache_events_fk" FOREIGN KEY ("cache_events_id") REFERENCES "public"."cache_events"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_brands_fk" FOREIGN KEY ("brands_id") REFERENCES "public"."brands"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_locked_documents_rels" ADD CONSTRAINT "payload_locked_documents_rels_brand_routes_fk" FOREIGN KEY ("brand_routes_id") REFERENCES "public"."brand_routes"("id") ON DELETE cascade ON UPDATE no action;
   ALTER TABLE "payload_preferences_rels" ADD CONSTRAINT "payload_preferences_rels_parent_fk" FOREIGN KEY ("parent_id") REFERENCES "public"."payload_preferences"("id") ON DELETE cascade ON UPDATE no action;
@@ -701,8 +691,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "version_tenant_version_name_idx" ON "_site_settings_v" USING btree ("version_tenant_id","version_name");
   CREATE INDEX "_site_settings_v_version_version__status_idx" ON "_site_settings_v_locales" USING btree ("version__status","_locale");
   CREATE UNIQUE INDEX "_site_settings_v_locales_parent_id_locale_unique" ON "_site_settings_v_locales" USING btree ("_parent_id","_locale");
-  CREATE INDEX "cache_events_updated_at_idx" ON "cache_events" USING btree ("updated_at");
-  CREATE INDEX "cache_events_created_at_idx" ON "cache_events" USING btree ("created_at");
   CREATE UNIQUE INDEX "brands_slug_idx" ON "brands" USING btree ("slug");
   CREATE INDEX "brands_updated_at_idx" ON "brands" USING btree ("updated_at");
   CREATE INDEX "brands_created_at_idx" ON "brands" USING btree ("created_at");
@@ -722,7 +710,6 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   CREATE INDEX "payload_locked_documents_rels_media_id_idx" ON "payload_locked_documents_rels" USING btree ("media_id");
   CREATE INDEX "payload_locked_documents_rels_pages_id_idx" ON "payload_locked_documents_rels" USING btree ("pages_id");
   CREATE INDEX "payload_locked_documents_rels_site_settings_id_idx" ON "payload_locked_documents_rels" USING btree ("site_settings_id");
-  CREATE INDEX "payload_locked_documents_rels_cache_events_id_idx" ON "payload_locked_documents_rels" USING btree ("cache_events_id");
   CREATE INDEX "payload_locked_documents_rels_brands_id_idx" ON "payload_locked_documents_rels" USING btree ("brands_id");
   CREATE INDEX "payload_locked_documents_rels_brand_routes_id_idx" ON "payload_locked_documents_rels" USING btree ("brand_routes_id");
   CREATE INDEX "payload_upload_sessions_status_idx" ON "payload_upload_sessions" USING btree ("status");
@@ -790,7 +777,6 @@ export async function down({
   DROP TABLE "_site_settings_v_version_navigation" CASCADE;
   DROP TABLE "_site_settings_v" CASCADE;
   DROP TABLE "_site_settings_v_locales" CASCADE;
-  DROP TABLE "cache_events" CASCADE;
   DROP TABLE "brands" CASCADE;
   DROP TABLE "brand_routes" CASCADE;
   DROP TABLE "payload_kv" CASCADE;
