@@ -1,0 +1,17 @@
+langcode: en
+status: true
+dependencies:
+  module:
+    - focal_point
+name: article_card
+label: "Article card (16:10)"
+effects:
+  064a9a96-b150-45aa-a694-9af42fe9cfad:
+    uuid: 064a9a96-b150-45aa-a694-9af42fe9cfad
+    id: focal_point_scale_and_crop
+    weight: 0
+    data:
+      width: 2304
+      height: 1440
+      crop_type: focal_point
+      upscale: no_upscale_crop

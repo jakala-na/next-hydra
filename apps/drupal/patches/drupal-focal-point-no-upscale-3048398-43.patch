@@ -1,0 +1,383 @@
+diff --git a/config/schema/focal_point.schema.yml b/config/schema/focal_point.schema.yml
+index db4745f5db12bf830f0bc5a3d31d93fe57f6f7a8..149ddc8c981df26eb9cc85660f63771f72bf66da 100644
+--- a/config/schema/focal_point.schema.yml
++++ b/config/schema/focal_point.schema.yml
+@@ -16,6 +16,9 @@ image.effect.focal_point_scale_and_crop:
+     crop_type:
+       type: string
+       label: 'Crop type to be used with Focal point'
++    upscale:
++      type: string
++      label: 'How to handle too small images'
+ 
+ image.effect.focal_point_crop:
+   type: image_size
+diff --git a/focal_point.module b/focal_point.module
+index 3ccc4bc19cf638802ebc2e5aa5dd2fe1a279ee3f..c587c7a8bf424517964bf8a6b1129bee63f8456e 100644
+--- a/focal_point.module
++++ b/focal_point.module
+@@ -41,6 +41,9 @@ function focal_point_theme($existing, $type, $theme, $path) {
+         'derivative_image_note' => '',
+       ],
+     ],
++    'focal_point_scale_and_crop_summary' => [
++      'variables' => ['data' => NULL, 'effect' => []],
++    ],
+   ];
+ }
+ 
+diff --git a/focal_point.post_update.php b/focal_point.post_update.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b903268c76ebafe47dea205c7ef602d1d858ef3
+--- /dev/null
++++ b/focal_point.post_update.php
+@@ -0,0 +1,29 @@
++<?php
++
++/**
++ * @file
++ * Post update functions for Focal Point.
++ */
++
++use Drupal\Core\Config\Entity\ConfigEntityUpdater;
++use Drupal\focal_point\Plugin\ImageEffect\FocalPointScaleAndCropImageEffect;
++use Drupal\image\ImageStyleInterface;
++
++/**
++ * Add upscale config option to focal point scale and crop image effects.
++ */
++function focal_point_post_update_upscale_scale_crop(?array &$sandbox = NULL): void {
++  \Drupal::classResolver(ConfigEntityUpdater::class)->update($sandbox, 'image_style', function (ImageStyleInterface $image_style): bool {
++    $changed = FALSE;
++
++    $effects = $image_style->getEffects();
++    foreach ($effects as &$effect) {
++      if ($effect instanceof FocalPointScaleAndCropImageEffect) {
++        // Force re-save to add default upscale configuration.
++        $changed = TRUE;
++      }
++    }
++
++    return $changed;
++  });
++}
+diff --git a/src/FocalPointEffectBase.php b/src/FocalPointEffectBase.php
+index 8b292843479e066283741396a597097c9942d7df..b3cc9f885d3e89fffbb9a3d8b19eb0afd60507f4 100644
+--- a/src/FocalPointEffectBase.php
++++ b/src/FocalPointEffectBase.php
+@@ -161,15 +161,21 @@ abstract class FocalPointEffectBase extends ResizeImageEffect implements Contain
+    *   The image resource to crop.
+    * @param \Drupal\crop\CropInterface $crop
+    *   A crop object containing the relevant crop information.
++   * @param array $crop_dimensions
++   *    The dimensions for the crop. Defaults to the configured width and height.
++   *    The array should have both a "width" and "height" defined.
+    *
+    * @return bool
+    *   TRUE if the image is successfully cropped, otherwise FALSE.
+    */
+-  public function applyCrop(ImageInterface $image, CropInterface $crop) {
++  public function applyCrop(ImageInterface $image, CropInterface $crop, array $crop_dimensions = []) {
++    // Get the crop dimensions.
++    $crop_dimensions = $crop->size();
++
+     // Get the top-left anchor position of the crop area.
+     $anchor = $this->getAnchor($image, $crop);
+ 
+-    if (!$image->crop($anchor['x'], $anchor['y'], $this->configuration['width'], $this->configuration['height'])) {
++    if (!$image->crop($anchor['x'], $anchor['y'], $crop_dimensions['width'], $crop_dimensions['height'])) {
+       $this->logger->error(
+         'Focal point scale and crop failed while scaling and cropping using the %toolkit toolkit on %path (%mimetype, %dimensions, anchor: %anchor)',
+         [
+@@ -191,16 +197,26 @@ abstract class FocalPointEffectBase extends ResizeImageEffect implements Contain
+    *
+    * @param \Drupal\Core\Image\ImageInterface $image
+    *   The image resource whose crop is being requested.
++   * @param array $crop_dimensions
++   *   The dimensions for the crop. Defaults to the configured width and height.
++   *   The array should have both a "width" and "height" defined.
+    *
+    * @return \Drupal\crop\CropInterface
+    *   The crop.
+    */
+-  public function getCrop(ImageInterface $image): CropInterface {
++  public function getCrop(ImageInterface $image, array $crop_dimensions = []): CropInterface {
+     $crop_type = $this->focalPointConfig->get('crop_type');
++    $crop_dimensions = $crop_dimensions ?: $this->configuration;
++    if (empty($crop_dimensions['width']) || empty($crop_dimensions['height'])) {
++      $crop_dimensions = [
++        'width' => $image->getWidth(),
++        'height' => $image->getHeight(),
++      ];
++    }
+ 
+     if ($crop = Crop::findCrop($image->getSource(), $crop_type)) {
+       // An existing crop has been found; set the size.
+-      $crop->setSize($this->configuration['width'], $this->configuration['height']);
++      $crop->setSize($crop_dimensions['width'], $crop_dimensions['height']);
+     }
+     else {
+       // No existing crop could be found; create a new one using the size.
+@@ -208,8 +224,8 @@ abstract class FocalPointEffectBase extends ResizeImageEffect implements Contain
+         'type' => $crop_type,
+         'x' => (int) round($this->originalImageSize['width'] / 2),
+         'y' => (int) round($this->originalImageSize['height'] / 2),
+-        'width' => $this->configuration['width'],
+-        'height' => $this->configuration['height'],
++        'width' => $crop_dimensions['width'],
++        'height' => $crop_dimensions['height'],
+       ]);
+     }
+ 
+diff --git a/src/Plugin/ImageEffect/FocalPointScaleAndCropImageEffect.php b/src/Plugin/ImageEffect/FocalPointScaleAndCropImageEffect.php
+index 5ecf2443252803962211d9fb8174fa57247f50c7..4c90fd582119c5f9c1f157efbbc834fa804b912f 100644
+--- a/src/Plugin/ImageEffect/FocalPointScaleAndCropImageEffect.php
++++ b/src/Plugin/ImageEffect/FocalPointScaleAndCropImageEffect.php
+@@ -4,6 +4,7 @@ namespace Drupal\focal_point\Plugin\ImageEffect;
+ 
+ use Drupal\Core\Image\ImageInterface;
+ use Drupal\focal_point\FocalPointEffectBase;
++use Drupal\Core\Form\FormStateInterface;
+ 
+ /**
+  * Scales and crops image while keeping its focal point close to centered.
+@@ -16,15 +17,37 @@ use Drupal\focal_point\FocalPointEffectBase;
+  */
+ class FocalPointScaleAndCropImageEffect extends FocalPointEffectBase {
+ 
++  /**
++   * Upscale when image is too small.
++   */
++  public const UPSCALE = 'upscale';
++
++  /**
++   * Do not upscale before cropping but keep aspect ratio.
++   */
++  public const NO_UPSCALE_CROP = 'no_upscale_crop';
++
++  /**
++   * Do not upscale or crop. Aspect ratio not maintained.
++   */
++  public const NO_UPSCALE_NO_CROP = 'no_upscale_no_crop';
++
+   /**
+    * {@inheritdoc}
+    */
+   public function applyEffect(ImageInterface $image) {
+     parent::applyEffect($image);
+ 
+-    // First, attempt to resize the image.
++    // Handle where up-scaling is not selected.
++    $crop_dimensions = [
++      'width' => $image->getWidth(),
++      'height' => $image->getHeight(),
++    ];
++    $this->transformDimensions($crop_dimensions, $image->getSource());
++
++    // Now, attempt to resize the image.
+     $originalDimensions = $this->getOriginalImageSize();
+-    $resize_data = self::calculateResizeData($originalDimensions['width'], $originalDimensions['height'], $this->configuration['width'], $this->configuration['height']);
++    $resize_data = static::calculateResizeData($originalDimensions['width'], $originalDimensions['height'], $crop_dimensions['width'], $crop_dimensions['height']);
+     if (!$image->resize($resize_data['width'], $resize_data['height'])) {
+       $this->logger->error(
+         'Focal point scale and crop failed while resizing using the %toolkit toolkit on %path (%mimetype, %dimensions)',
+@@ -39,7 +62,7 @@ class FocalPointScaleAndCropImageEffect extends FocalPointEffectBase {
+     }
+ 
+     // Next, attempt to crop the image.
+-    $crop = $this->getCrop($image);
++    $crop = $this->getCrop($image, $crop_dimensions);
+     return $this->applyCrop($image, $crop);
+   }
+ 
+@@ -53,8 +76,149 @@ class FocalPointScaleAndCropImageEffect extends FocalPointEffectBase {
+     // @see https://www.drupal.org/node/2842260
+     return parent::defaultConfiguration() + [
+       'crop_type' => 'focal_point',
++      'upscale' => self::UPSCALE,
++    ];
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
++    $form = parent::buildConfigurationForm($form, $form_state);
++
++    $form['upscale'] = [
++      '#type' => 'select',
++      '#title' => t('Upscaling behavior'),
++      '#default_value' => $this->configuration['upscale'] ? $this->configuration['upscale'] : self::UPSCALE,
++      '#options' => $this->getUpscaleOptions(),
+     ];
+ 
++    return $form;
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function submitConfigurationForm(array &$form, FormStateInterface $form_state) {
++    parent::submitConfigurationForm($form, $form_state);
++
++    $this->configuration['upscale'] = $form_state->getValue('upscale');
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function getSummary() {
++    $summary = [
++      '#theme' => 'focal_point_scale_and_crop_summary',
++      '#data' => array_merge($this->configuration, [
++        'upscale' => $this->getUpscaleOptions()[$this->configuration['upscale'] ? $this->configuration['upscale'] : self::UPSCALE],
++      ]),
++    ];
++    $summary += parent::getSummary();
++
++    return $summary;
++  }
++
++  /**
++   * Get options for upscaling.
++   */
++  private function getUpscaleOptions() {
++    return [
++      self::UPSCALE => t('Upscale and crop'),
++      self::NO_UPSCALE_CROP => t("Don't upscale but still crop"),
++      self::NO_UPSCALE_NO_CROP => t("Don't upscale and don't crop"),
++    ];
++  }
++
++  /**
++   * Adjust the dimensions to match the source height.
++   *
++   * @param array $dimensions
++   *   The dimensions to alter.
++   */
++  private function adjustDimensionsToMatchSourceHeight(array &$dimensions): void {
++    if (!empty($dimensions['width']) && !empty($dimensions['height'])) {
++      if ($this->configuration['upscale'] === self::NO_UPSCALE_CROP) {
++        $target_ratio = $this->configuration['width'] / $this->configuration['height'];
++        $dimensions['width'] = (int) ceil($dimensions['height'] * $target_ratio);
++      }
++      else {
++        $difference = $this->configuration['width'] / $dimensions['width'];
++        $dimensions['height'] = (int) ceil($dimensions['height'] * $difference);
++      }
++    }
++  }
++
++  /**
++   * Adjust the dimensions to match source width.
++   *
++   * @param array $dimensions
++   *   The dimensions to alter.
++   */
++  private function adjustDimensionsToMatchSourceWidth(array &$dimensions): void {
++    if (!empty($dimensions['width']) && !empty($dimensions['height'])) {
++      if ($this->configuration['upscale'] === self::NO_UPSCALE_CROP) {
++        $target_ratio = $this->configuration['width'] / $this->configuration['height'];
++        $dimensions['height'] = (int) ceil($dimensions['width'] / $target_ratio);
++      }
++      else {
++        $difference = $this->configuration['height'] / $dimensions['height'];
++        $dimensions['width'] = (int) ceil($dimensions['width'] * $difference);
++      }
++    }
++  }
++
++  /**
++   * {@inheritdoc}
++   */
++  public function transformDimensions(array &$dimensions, $uri) {
++    if ($this->configuration['upscale'] !== self::UPSCALE && !empty($dimensions['width']) && !empty($dimensions['height'])) {
++      $target_width = $this->configuration['width'];
++      $target_height = $this->configuration['height'];
++
++      // If there's not enough image to completely fill the target dimensions,
++      // then shrink the target dimensions so that it does fit. Without doing so
++      // focal point will upscale the image to fit within the target dimensions,
++      // and we want to avoid that.
++      if ($target_width > $dimensions['width'] && $target_height > $dimensions['height']) {
++        // If we don't want to keep the aspect ratio, just return.
++        if ($this->configuration['upscale'] === self::NO_UPSCALE_NO_CROP) {
++          return;
++        }
++
++        $target_ratio = $target_width / $target_height;
++        $source_ratio = $dimensions['width'] / $dimensions['height'];
++        // Depending on how the aspect ratios, compare between the source and
++        // target, figure out if we need to adjust the target's width or height.
++        if ($target_ratio > $source_ratio) {
++          $this->adjustDimensionsToMatchSourceWidth($dimensions);
++        }
++        else {
++          $this->adjustDimensionsToMatchSourceHeight($dimensions);
++        }
++      }
++      // The second case is if just the image width is smaller than the target
++      // width.
++      elseif ($target_width > $dimensions['width']) {
++        $this->adjustDimensionsToMatchSourceWidth($dimensions);
++      }
++      // And the final case is if just the image height is smaller than the
++      // target height.
++      elseif ($target_height > $dimensions['height']) {
++        $this->adjustDimensionsToMatchSourceHeight($dimensions);
++      }
++      // The target height and width are less than the provided dimensions, so
++      // pass to the parent class since the new image will have the exact
++      // dimensions as defined for the effect.
++      else {
++        parent::transformDimensions($dimensions, $uri);
++      }
++    }
++    else {
++      // Upscaling is allowed, use the parent's implementation.
++      parent::transformDimensions($dimensions, $uri);
++    }
+   }
+ 
+ }
+diff --git a/templates/focal-point-scale-and-crop-summary.html.twig b/templates/focal-point-scale-and-crop-summary.html.twig
+new file mode 100644
+index 0000000000000000000000000000000000000000..99baceaaf9c281e0338219ceb87e84cbcdc6683c
+--- /dev/null
++++ b/templates/focal-point-scale-and-crop-summary.html.twig
+@@ -0,0 +1,35 @@
++{#
++/**
++ * @file
++ * Default theme implementation for a summary of an image scale and crop effect.
++ *
++ * Available variables:
++ * - data: The current configuration for this resize effect, including:
++ *   - width: The width of the resized image.
++ *   - height: The height of the resized image.
++ *   - anchor: The part of the image that will be retained after cropping.
++ *   - anchor_label: The translated label of the crop anchor.
++ *   - upscale: The translated label upscaling option.
++ * - effect: The effect information, including:
++ *   - id: The effect identifier.
++ *   - label: The effect name.
++ *   - description: The effect description.
++ *
++ * @ingroup themeable
++ */
++#}
++{% if data.width and data.height -%}
++  {{ data.width }}&times;{{ data.height }}
++{%- else -%}
++  {% if data.width %}
++    {% trans %}
++      width {{ data.width }}
++    {% endtrans %}
++  {% elseif data.height %}
++    {% trans %}
++      height {{ data.height }}
++    {% endtrans %}
++  {% endif %}
++{%- endif %}
++ -
++{% trans %}Upscaling: {{ data.upscale }}{% endtrans %}

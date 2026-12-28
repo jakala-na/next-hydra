@@ -1,0 +1,26 @@
+<?php
+
+/**
+ * @file
+ * Exposes the article card rendition to Canvas entity references.
+ */
+
+use Drupal\Core\Entity\EntityTypeInterface;
+use Drupal\Core\Field\BaseFieldDefinition;
+
+/**
+ * Implements hook_entity_bundle_field_info().
+ */
+function cms_pages_entity_bundle_field_info(EntityTypeInterface $entity_type, $bundle, array $base_field_definitions): array {
+  if ($entity_type->id() !== 'media' || $bundle !== 'image') {
+    return [];
+  }
+
+  return [
+    'article_card' => BaseFieldDefinition::create('article_card_image')
+      ->setLabel(t('Article card image'))
+      ->setComputed(TRUE)
+      ->setReadOnly(TRUE)
+      ->setTranslatable(TRUE),
+  ];
+}

@@ -1,5 +1,5 @@
 {
-  "_hash": "5a55c6495e15fd94d7d36c77a67b77e6545ff46c4d40e234193756206b45bb86",
+  "_hash": "2b2fe61a413073ab18a33ac37e5df0e9dc42b40824a3af52035e14ed22750d21",
   "patches": {
     "drupal/canvas": [
       {
@@ -106,6 +106,20 @@
         "sha256": "abc132dd3eb5310326ecb3cd5d31c30487b5591719aef09241200f9d384dbd3c",
         "depth": 1,
         "extra": {
+          "provenance": "root"
+        }
+      }
+    ],
+    "drupal/focal_point": [
+      {
+        "package": "drupal/focal_point",
+        "description": "Allow focal crops below the target resolution without upscaling (Drupal #3048398, patch 43)",
+        "url": "patches/drupal-focal-point-no-upscale-3048398-43.patch",
+        "sha256": "9c8f8c7b9c0bf44b91db9def7ee97d721499b6af99f4dc0f767ac0cdd2aea7e0",
+        "depth": 1,
+        "extra": {
+          "issue": "https://www.drupal.org/project/focal_point/issues/3048398",
+          "source": "https://www.drupal.org/files/issues/2026-04-07/focal_point-3048398-43.patch",
           "provenance": "root"
         }
       }

@@ -508,6 +508,9 @@ tags where the creating user had permission to input these.
 """
 scalar Html
 
+"""Untyped structured data. Eg JSON, configuration, settings, attributes."""
+scalar UntypedStructuredData
+
 """Entity type media."""
 union MediaUnion = MediaImage
 
@@ -599,6 +602,23 @@ type Image {
 
   """The mime type of the image."""
   mime: String
+
+  """Image variations control different sizes and formats for images."""
+  variations(styles: [ImageStyleAvailable]): [ImageStyleDerivative!]
+}
+
+"""List of image styles available to use."""
+enum ImageStyleAvailable {
+  """Article card (16:10)"""
+  ARTICLE_CARD
+}
+
+"""ImageStyle derivatives for an Image."""
+type ImageStyleDerivative {
+  name: String!
+  url: String!
+  width: Int!
+  height: Int!
 }
 
 """Available translations for content."""
@@ -974,6 +994,27 @@ type File {
   description: String
 }
 
+"""Entity type image_style."""
+type ImageStyle implements ImageStyleInterface {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+}
+
+"""Entity type image_style."""
+interface ImageStyleInterface {
+  """The entity ID."""
+  id: ID!
+
+  """The Universally Unique IDentifier (UUID)."""
+  uuid: ID!
+}
+
+"""Entity type image_style."""
+union ImageStyleUnion = ImageStyle
+
 """Generic input for key-value pairs."""
 input KeyValueInput {
   key: String!
@@ -1015,6 +1056,3 @@ type UnsupportedType {
   """Unsupported type, always TRUE."""
   unsupported: Boolean
 }
-
-"""Untyped structured data. Eg JSON, configuration, settings, attributes."""
-scalar UntypedStructuredData

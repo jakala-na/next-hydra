@@ -424,6 +424,11 @@
           "type": "registry:file"
         },
         {
+          "path": "components/pages/article-summary.ts",
+          "target": "~/packages/cms-drupal/components/pages/article-summary.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "components/pages/article-teaser.ts",
           "target": "~/packages/cms-drupal/components/pages/article-teaser.ts",
           "type": "registry:file"

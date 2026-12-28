@@ -6,10 +6,10 @@ import { z } from "zod/v4";
 import { graphql, readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
 import {
-  articleTeaserFragment,
-  getArticleTeaserCacheTags,
-  toArticleTeaser,
-} from "./article-teaser";
+  articleSummaryFragment,
+  getArticleSummaryCacheTags,
+  toArticleSummary,
+} from "./article-summary";
 
 export const articlePageFragment = graphql(
   `
@@ -19,10 +19,10 @@ export const articlePageFragment = graphql(
       body {
         processed
       }
-      ...DrupalArticleTeaser
+      ...DrupalArticleSummary
     }
   `,
-  [articleTeaserFragment]
+  [articleSummaryFragment]
 );
 
 type ArticlePageProps = {
@@ -37,8 +37,8 @@ export function ArticlePage({
   locale,
 }: ArticlePageProps) {
   const article = readFragment(articlePageFragment, data);
-  const teaser = toArticleTeaser(article, locale);
-  if (!teaser) {
+  const summary = toArticleSummary(article, locale);
+  if (!summary) {
     return null;
   }
 
@@ -53,10 +53,10 @@ export function ArticlePage({
           dangerouslySetInnerHTML={{ __html: bodyHtml }}
         />
       }
-      image={teaser.image}
-      publishedAt={teaser.publishedAt}
-      summary={teaser.summary}
-      title={teaser.title}
+      image={summary.image}
+      publishedAt={summary.publishedAt}
+      summary={summary.summary}
+      title={summary.title}
     />
   );
 }
@@ -64,5 +64,5 @@ export function ArticlePage({
 ArticlePage.fragment = articlePageFragment;
 ArticlePage.getCacheTags = (data: ArticlePageProps["data"]) => {
   const article = readFragment(articlePageFragment, data);
-  return getArticleTeaserCacheTags(article);
+  return getArticleSummaryCacheTags(article);
 };

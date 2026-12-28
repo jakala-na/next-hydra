@@ -83,6 +83,12 @@ The workspace typecheck generates the registry, metadata manifest and prop types
 
 `canvas:push` publishes components only. Edit and publish pages and templates in Drupal Canvas.
 
+## Article card images
+
+Set the focal point on the image in the media library. The `article_card` style crops to 16:10 up to 2304 × 1440 (three times a 768 px card). The recipe uses Focal Point with [the no-upscale patch](https://www.drupal.org/project/focal_point/issues/3048398) and selects **Don’t upscale but still crop**. GraphQL lists request the style through `variations`. Canvas cards read the same derivative through the computed `article_card` media field. Article details use the full image.
+
+The Crop module changes the derivative URL when the focal point moves. Preserve its query string, including `h` and `itok`, in any CDN cache key. Media saves invalidate the storefront data. Next Image uses the returned dimensions and the component’s `sizes` to serve responsive widths.
+
 ## Headless rendering
 
 The renderer uses Canvas JSON render documents. Entity references expose `__type`, `__url` and Drupal field names. Define nested fields in `dataDependencies.entityFields` in each component's YAML. The type generator reads those expressions and uses Workbench mocks for scalar examples. Run `canvas:typegen:check` after generating types.
