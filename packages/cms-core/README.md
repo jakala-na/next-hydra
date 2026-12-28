@@ -57,6 +57,12 @@ The stack needs the selected content types and blocks, including the recipe's so
 
 Keep the same profile key, target and state directory when updating or retrying. The importer upserts declared entries. Omitted pages/articles are retained; removing source records is not an implicit deletion request. Ordinary CLI/API errors describe failures, and the Migrate state records completed work. Verify published routes, translated navigation and draft preview in the actual frontend after import. A plan alone proves only local source validity.
 
+## CMS route rendering
+
+The shared `/[locale]/[[...url]]` page sets `unstable_paramMatching = { url: "blocking" }` for every provider. The default-locale homepage prerenders. On a cache miss, other CMS paths wait for their own render. This avoids replaying expired content from a shared catch-all fallback while keeping Cache Components and partial prefetching enabled. Providers still invalidate their own dependency tags.
+
+When upgrading Next.js, recheck this experimental option in a production build. After publishing, verify the first response for the homepage and an article, check shared navigation, and confirm that unrelated content stays cached.
+
 ## Published reference invalidation
 
 Every frontend uses the `cms` profile in `packages/next-config/index.ts` for published CMS reads. Keep `CMS_CACHE_MODE=timed` (15-minute revalidation) until a publish reaches the frontend and you see the change. Successful callbacks invalidate tags immediately in both modes. To reduce background reads, set `CMS_CACHE_MODE=webhook` (24-hour revalidation) on the verified frontend and redeploy. Publish again and check the response for `"cacheMode": "webhook"`. Restore `timed` and redeploy if delivery stops.
