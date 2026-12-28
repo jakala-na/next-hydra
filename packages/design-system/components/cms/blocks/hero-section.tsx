@@ -1,21 +1,16 @@
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { LivePreviewProps } from "../../../lib/types";
 import { Button } from "../../ui/button";
+import { CmsImage } from "../image";
+import type { CmsImageData } from "../image";
 
 type HeroSectionProps = {
   tagline?: string;
   title: string;
   description: ReactNode;
-  image?: {
-    url: string;
-    altText: string;
-    width?: number;
-    height?: number;
-    unoptimized?: boolean;
-  };
+  image?: CmsImageData;
   ctaLinks: {
     label: string;
     livePreviewProps?: Record<string, string>;
@@ -125,17 +120,14 @@ export function HeroSection({
 
           {image ? (
             <div
-              className="relative h-[600px] overflow-hidden rounded-lg bg-muted"
+              className="overflow-hidden rounded-lg bg-muted"
               {...livePreviewProps?.image}
             >
-              <Image
-                src={image.url}
-                unoptimized={image.unoptimized}
-                alt={image.altText}
-                fill
+              <CmsImage
+                image={image}
+                fallbackClassName="aspect-square"
                 preload
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
+                sizes="(min-width: 96rem) 44.5rem, (min-width: 80rem) 36.5rem, (min-width: 64rem) 28.5rem, (min-width: 48rem) 45rem, (min-width: 40rem) 38rem, calc(100vw - 2rem)"
               />
             </div>
           ) : null}

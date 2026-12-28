@@ -6,18 +6,13 @@ import {
 import { cn } from "@repo/design-system/lib/utils";
 import { ArrowRight } from "lucide-react";
 import type { Route } from "next";
-import Image from "next/image";
 import Link from "next/link";
 
 import type { LivePreviewProps } from "../../lib/types";
+import { CmsImage } from "./image";
+import type { CmsImageData } from "./image";
 
-export type ArticleImage = {
-  altText: string;
-  height?: number;
-  url: string;
-  width?: number;
-  unoptimized?: boolean;
-};
+export type ArticleImage = CmsImageData;
 
 export type ArticleTeaser = {
   href: Route | URL;
@@ -35,6 +30,10 @@ type ArticleCardProps = {
   layout?: "grid" | "row";
   readMoreLabel?: string;
 };
+
+// Match ArticleCollectionLayout's container, gutters and 1/2/3-column grid.
+const gridSizes =
+  "(min-width: 96rem) 29.34rem, (min-width: 80rem) 24rem, (min-width: 64rem) 18.67rem, (min-width: 48rem) 21.5rem, (min-width: 40rem) 38rem, calc(100vw - 2rem)";
 
 export function ArticleCard({
   article,
@@ -61,23 +60,20 @@ export function ArticleCard({
         {article.image ? (
           <div
             className={cn(
-              "relative aspect-[16/10] overflow-hidden bg-muted",
-              layout === "row" &&
-                "sm:row-span-2 sm:aspect-auto sm:h-full sm:min-h-56"
+              "overflow-hidden bg-muted",
+              layout === "row" && "sm:row-span-2 sm:self-center"
             )}
           >
-            <Image
-              {...article.livePreviewProps?.image}
-              alt={article.image.altText}
-              className="object-cover transition-transform duration-300 group-hover:scale-105"
-              fill
+            <CmsImage
+              image={article.image}
+              livePreviewProps={article.livePreviewProps?.image}
+              className="transition-transform duration-300 group-hover:scale-105"
+              fallbackClassName="aspect-[16/10]"
               sizes={
                 layout === "row"
-                  ? "(min-width: 640px) 14rem, 100vw"
-                  : "(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                  ? "(min-width: 40rem) 14rem, calc(100vw - 2rem)"
+                  : gridSizes
               }
-              src={article.image.url}
-              unoptimized={article.image.unoptimized}
             />
           </div>
         ) : null}

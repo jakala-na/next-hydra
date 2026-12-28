@@ -83,6 +83,7 @@ export function richText(
         return (
           <Image
             src={asset.url}
+            sizes="(min-width: 48rem) 45rem, calc(100vw - 2rem)"
             width={width}
             height={height}
             {...inspect?.(asset.sys.id, "file", "Asset")}
