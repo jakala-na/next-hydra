@@ -1780,6 +1780,9 @@ importers:
       '@payloadcms/db-postgres':
         specifier: 4.0.0-beta.15
         version: 4.0.0-beta.15(@opentelemetry/api@1.9.1)(@upstash/redis@1.35.8)(payload@4.0.0-beta.15)(supports-color@10.2.2)
+      '@payloadcms/email-resend':
+        specifier: 4.0.0-beta.15
+        version: 4.0.0-beta.15(payload@4.0.0-beta.15)
       '@payloadcms/live-preview-react':
         specifier: 4.0.0-beta.15
         version: 4.0.0-beta.15(react-dom@19.3.1)(react@19.3.1)
@@ -7945,6 +7948,12 @@ packages:
 
   '@payloadcms/drizzle@4.0.0-beta.15':
     resolution: {integrity: sha512-m6yTUoedRlm156KdsntgoxO3wFRyUGNuVeNUVbmEowq3SlL4x6bhP89onK2KNevcEkZvlweyQheXGK7CV+M20Q==}
+    peerDependencies:
+      payload: 4.0.0-beta.15
+
+  '@payloadcms/email-resend@4.0.0-beta.15':
+    resolution: {integrity: sha512-KtEEdxD3XSOIhP+Mw2nelucmuFOrq8BkFNw4QWJAL2OYYl2rb8+VTfiIJUXD+qAtWpfsLci3/sJ1L3Yd6ECO/w==}
+    engines: {node: ^24.22.3 || >=26.13.1}
     peerDependencies:
       payload: 4.0.0-beta.15
 
@@ -25494,6 +25503,10 @@ snapshots:
       - prisma
       - sql.js
       - sqlite3
+
+  '@payloadcms/email-resend@4.0.0-beta.15(payload@4.0.0-beta.15)':
+    dependencies:
+      payload: 4.0.0-beta.15(bufferutil@4.0.9)(graphql@16.12.0)(supports-color@10.2.2)(typescript@7.1.2)
 
   '@payloadcms/graphql@4.0.0-beta.15(graphql@16.12.0)(payload@4.0.0-beta.15)(typescript@7.1.2)':
     dependencies:

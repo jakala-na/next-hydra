@@ -39,6 +39,7 @@
   },
   "dependencies": {
     "@payloadcms/db-postgres": "4.0.0-beta.15",
+    "@payloadcms/email-resend": "4.0.0-beta.15",
     "@payloadcms/live-preview-react": "4.0.0-beta.15",
     "@payloadcms/next": "4.0.0-beta.15",
     "@payloadcms/richtext-lexical": "4.0.0-beta.15",

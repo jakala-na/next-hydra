@@ -3,6 +3,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { postgresAdapter } from "@payloadcms/db-postgres";
+import { resendAdapter } from "@payloadcms/email-resend";
 import { lexicalEditor } from "@payloadcms/richtext-lexical";
 import { s3Storage } from "@payloadcms/storage-s3";
 import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
@@ -294,6 +295,9 @@ if (
 if (process.env.VERCEL && env.PAYLOAD_STORAGE === "local") {
   throw new Error("Vercel deployments require Vercel Blob or S3 storage");
 }
+if (Boolean(env.RESEND_FROM) !== Boolean(env.RESEND_TOKEN)) {
+  throw new Error("Payload email requires both RESEND_FROM and RESEND_TOKEN");
+}
 
 export default buildConfig({
   admin: {
@@ -387,6 +391,14 @@ export default buildConfig({
     push: false,
   }),
   editor: lexicalEditor(),
+  email:
+    env.RESEND_FROM && env.RESEND_TOKEN
+      ? resendAdapter({
+          apiKey: env.RESEND_TOKEN,
+          defaultFromAddress: env.RESEND_FROM,
+          defaultFromName: "Editorial team",
+        })
+      : undefined,
   graphQL: {
     disableIntrospectionInProduction: true,
     disablePlaygroundInProduction: true,

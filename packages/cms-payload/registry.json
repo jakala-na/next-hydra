@@ -376,6 +376,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/email.test.ts",
+          "target": "~/packages/cms-payload/lib/email.test.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/media.ts",
           "target": "~/packages/cms-payload/lib/media.ts",
           "type": "registry:file"
