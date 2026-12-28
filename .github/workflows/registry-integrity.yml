@@ -140,6 +140,9 @@ jobs:
               --add-on commercetools-connect-proxy --add-on commerce-order-workflow
               --add-on commerce-fulfillment-api --add-on commerce-fulfillment-admin
               --add-on customer-impersonation --add-on commerce-shopping-lists --add-on commerce-data
+          - name: Payload
+            deferred: true
+            selection: --cms payload --without auth --without commerce --without search
           - name: Drupal
             deferred: true
             selection: --cms drupal --without auth --without commerce --without search

@@ -8,7 +8,12 @@ import { vercelBlobStorage } from "@payloadcms/storage-vercel-blob";
 import { sharpTransformer } from "@payloadcms/transformer-sharp";
 import { defaultLocale, locales } from "@repo/i18n/config";
 import { buildConfig } from "payload";
-import type { Access, CollectionConfig, GeneratePreviewURL } from "payload";
+import type {
+  Access,
+  CollectionBeforeChangeHook,
+  CollectionConfig,
+  GeneratePreviewURL,
+} from "payload";
 import { payloadCache } from "payload-cache";
 import sharp from "sharp";
 import { z } from "zod";
@@ -17,6 +22,7 @@ import { pageBlocks } from "./blocks";
 import { configPlugins } from "./extensions";
 import { keys } from "./keys";
 import { pagePath } from "./lib/paths";
+import type { User } from "./payload-types";
 
 // Keep Payload's GeneratedTypes augmentation visible to config-only consumers,
 // including the independently typechecked CLI and optional Brands package.
@@ -29,6 +35,30 @@ const editor = ({ req }: Parameters<Access>[0]) => Boolean(req.user);
 const administrator: Access = ({ req }) => req.user?.role === "admin";
 const published: Access = ({ req }) =>
   req.user ? true : { _status: { equals: "published" } };
+
+// Payload creates the first account with access overridden inside its registration
+// transaction. Keep the ordinary editor default for every later account.
+const bootstrapAdministrator: CollectionBeforeChangeHook<User> = async ({
+  data,
+  operation,
+  overrideAccess,
+  req,
+}) => {
+  if (
+    operation !== "create" ||
+    !overrideAccess ||
+    req.user ||
+    data.role === "admin"
+  ) {
+    return data;
+  }
+  const { totalDocs } = await req.payload.count({
+    collection: "users",
+    overrideAccess: true,
+    req,
+  });
+  return totalDocs === 0 ? { ...data, role: "admin" } : data;
+};
 
 const previewDocument = z.object({
   id: z.union([z.number(), z.string()]),
@@ -278,9 +308,11 @@ export default buildConfig({
       },
       admin: { useAsTitle: "email" },
       auth: true,
+      hooks: { beforeChange: [bootstrapAdministrator] },
       fields: [
         {
           name: "role",
+          admin: { condition: (_data, _siblings, { user }) => Boolean(user) },
           type: "select",
           required: true,
           defaultValue: "editor",

@@ -15,7 +15,7 @@ export function productCollection({ block, locale }: BlockProps) {
   }
   const raw = block.categoryId?.trim();
   const category = raw
-    ? Schema.decodeUnknownOption(CategoryId)(raw)
+    ? Schema.decodeOption(CategoryId)(raw)
     : Option.some(undefined);
   if (Option.isNone(category)) {
     return null;

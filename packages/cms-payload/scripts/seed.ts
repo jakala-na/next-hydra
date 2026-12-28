@@ -236,13 +236,13 @@ try {
       overrideAccess: true,
     });
   }
-  console.log(
+  cms.logger.info(
     demo
       ? "Demo starter articles, images and site announcement created."
       : "Editorial starter content created."
   );
 } catch (error) {
-  console.error("Editorial seeding failed", error);
+  cms.logger.error({ err: error }, "Editorial seeding failed");
   process.exitCode = 1;
 } finally {
   await cms.destroy();

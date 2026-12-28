@@ -207,9 +207,9 @@ try {
       tenant: brand.id,
     });
   }
-  console.log("Brand starter content created.");
+  cms.logger.info("Brand starter content created.");
 } catch (error) {
-  console.error(error);
+  cms.logger.error({ err: error }, "Brand seeding failed");
   process.exitCode = 1;
 } finally {
   await cms.destroy();

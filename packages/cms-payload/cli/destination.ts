@@ -21,7 +21,7 @@ const change = DestinationChangeDescriptor.make(
   "payload-write@v1",
   Schema.Struct({
     collection: Schema.String,
-    id: Schema.Number,
+    id: Schema.Int,
     locale: Schema.String,
   })
 );

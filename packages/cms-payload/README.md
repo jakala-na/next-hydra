@@ -36,7 +36,7 @@ Migration and seed commands also load `--app-directory`'s `.env` when present. S
 
 ## Portable content
 
-For an authored profile, point the Web environment at a fresh, empty database and storage location. Run these commands from `apps/cli`. Skip `cms provision` and `cms seed` since both populate the destination. Create the first administrator through Payload's initial setup on a protected instance.
+For an authored profile, point the Web environment at a fresh, empty database and storage location. Run these commands from `apps/cli`. Skip `cms provision` and `cms seed` since both populate the destination. Keep the deployment protected until you register the first account at `/cms`. Payload assigns that account the administrator role. Subsequent accounts default to editor.
 
 ```sh
 pnpm cli cms data model

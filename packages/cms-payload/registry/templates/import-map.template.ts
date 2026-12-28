@@ -2,8 +2,8 @@ import type { ImportMap } from "payload";
 import { importMap as baseImportMap } from "./base-import-map";
 /*{% echo imports %}*/
 
-export const importMap: ImportMap = Object.assign(
-  {},
-  baseImportMap,
-  ...[/*{% echo slots.maps %}*/]
-);
+const maps: ImportMap[] = [/*{% echo slots.maps %}*/];
+export const importMap: ImportMap = { ...baseImportMap };
+for (const map of maps) {
+  Object.assign(importMap, map);
+}

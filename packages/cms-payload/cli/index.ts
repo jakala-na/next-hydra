@@ -179,13 +179,13 @@ const provision = Effect.fn("PayloadProvisioning.provision")(function* (
 export const createCmsCommand = <E, R>(
   configProvider: Effect.Effect<ConfigProvider.ConfigProvider, E, R>
 ) => {
-  const appDirectory = Flag.String("app-directory").pipe(
+  const appDirectoryFlag = Flag.String("app-directory").pipe(
     Flag.withDefault("../web")
   );
   const provisionCommand = Command.make(
     "provision",
     {
-      appDirectory,
+      appDirectory: appDirectoryFlag,
       demo: Flag.Boolean("demo").pipe(
         Flag.withDefault(false),
         Flag.withDescription(
@@ -324,7 +324,7 @@ export const createCmsCommand = <E, R>(
     "setup",
     {
       ...contentSetupFlags,
-      appDirectory,
+      appDirectory: appDirectoryFlag,
       revalidate: Flag.Boolean("revalidate").pipe(
         Flag.withDefault(false),
         Flag.withDescription(
@@ -471,10 +471,10 @@ export const createCmsCommand = <E, R>(
   };
   const operation = (name: string) => {
     type OperationFlags = {
-      appDirectory: typeof appDirectory;
+      appDirectory: typeof appDirectoryFlag;
       demo?: ReturnType<typeof Flag.Boolean>;
     };
-    const flags: OperationFlags = { appDirectory };
+    const flags: OperationFlags = { appDirectory: appDirectoryFlag };
     if (name === "seed") {
       flags.demo = Flag.Boolean("demo").pipe(
         Flag.withDefault(false),

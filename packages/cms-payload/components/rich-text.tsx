@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { scopedMediaUrl } from "../lib/media";
 import { contentPath, localizeLink } from "../lib/paths";
+import type { ContentScope } from "../lib/scope";
 import { getContentScope, scopedLink } from "../lib/scope";
 import type { Page } from "../payload-types";
 
@@ -21,15 +22,11 @@ const upload = z.object({
   width: z.number().nullish(),
 });
 
-export async function ContentRichText({
-  data,
-  locale,
-}: {
-  data: NonNullable<Page["body"]>;
-  locale: Locale;
-}) {
-  const scope = await getContentScope();
-  const converters: JSXConvertersFunction = ({ defaultConverters }) => ({
+function convertersFor(
+  locale: Locale,
+  scope: ContentScope
+): JSXConvertersFunction {
+  return ({ defaultConverters }) => ({
     ...defaultConverters,
     link: ({ node, nodesToJSX }) => {
       let href = scopedLink(localizeLink(node.fields.url ?? "", locale), scope);
@@ -75,5 +72,15 @@ export async function ContentRichText({
       );
     },
   });
-  return <RichText converters={converters} data={data} />;
+}
+
+export async function ContentRichText({
+  data,
+  locale,
+}: {
+  data: NonNullable<Page["body"]>;
+  locale: Locale;
+}) {
+  const scope = await getContentScope();
+  return <RichText converters={convertersFor(locale, scope)} data={data} />;
 }

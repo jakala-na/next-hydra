@@ -32,18 +32,17 @@ describe("site and multi-site page URLs", () => {
       },
     });
   });
-  it.each(routing.locales.filter((locale) => locale !== routing.defaultLocale))(
-    "localizes brand paths once for %s",
-    (locale) => {
-      expect(
-        languageUrls([
-          {
-            locale,
-            origin: "https://atlas.example.test",
-            path: "/atlas/guides",
-          },
-        ])[locale]
-      ).toBe(`https://atlas.example.test/${locale}/atlas/guides`);
-    }
-  );
+  it.each(routing.locales)("localizes brand paths once for %s", (locale) => {
+    const segments = locale === routing.defaultLocale ? [] : [locale];
+    const path = [...segments, "atlas", "guides"].join("/");
+    expect(
+      languageUrls([
+        {
+          locale,
+          origin: "https://atlas.example.test",
+          path: "/atlas/guides",
+        },
+      ])[locale]
+    ).toBe(`https://atlas.example.test/${path}`);
+  });
 });

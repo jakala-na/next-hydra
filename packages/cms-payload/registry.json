@@ -473,8 +473,8 @@
           "type": "registry:file"
         },
         {
-          "path": "registry/apps/web/app/(payload)/layout.tsx",
-          "target": "~/apps/web/app/(payload)/layout.tsx",
+          "path": "registry/apps/web/app/(payload)/cms/layout.tsx",
+          "target": "~/apps/web/app/(payload)/cms/layout.tsx",
           "type": "registry:file"
         },
         {

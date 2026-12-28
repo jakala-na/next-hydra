@@ -8,13 +8,11 @@ export const contentDeliveries: ((ids?: readonly number[]) => Promise<{
   drained: number;
   remaining: boolean;
 }>)[] = [/*{% echo slots.deliveries %}*/];
-export interface CmsOperationScripts {
-  readonly [name: string]: string;
-}
-export const cmsOperationScripts: CmsOperationScripts = Object.assign(
-  {},
-  ...[/*{% echo slots.scripts %}*/]
-);
+const scripts: Readonly<Record<string, string>>[] = [
+  /*{% echo slots.scripts %}*/
+];
+export const cmsOperationScripts: Readonly<Record<string, string>> =
+  Object.fromEntries(scripts.flatMap((script) => Object.entries(script)));
 export const cmsSearchCommands: CmsSearchCommandFactory[] = [
   /*{% echo slots.searchCommands %}*/
 ];
