@@ -1,0 +1,61 @@
+diff --git a/dist/createSharpFromSource.js b/dist/createSharpFromSource.js
+--- a/dist/createSharpFromSource.js
++++ b/dist/createSharpFromSource.js
+@@ -29,7 +29,7 @@
+     const probe = createSharpFromSource({
+         sharpDependency,
+         source
+-    }).then((sharpFile)=>sharpFile.metadata()).then(({ height, width })=>height && width ? {
++    }).then((sharpFile)=>sharpFile.metadata()).then(({ autoOrient: { height, width } })=>height && width ? {
+             height,
+             width
+         } : undefined).catch(()=>undefined);
+diff --git a/dist/transformVariant.js b/dist/transformVariant.js
+--- a/dist/transformVariant.js
++++ b/dist/transformVariant.js
+@@ -38,7 +38,18 @@
+                 status: 'skip'
+             };
+         }
+-        const imageResizeConfig = sanitizeResizeConfig(sizeConfig);
++        let imageResizeConfig = sanitizeResizeConfig(sizeConfig);
++        // Limit the target box before choosing the focal-point path. Sharp's
++        // own withoutEnlargement can skip the crop when one axis is too short.
++        const { width, height, fit, withoutEnlargement } = imageResizeConfig;
++        if (fit === 'cover' && withoutEnlargement && width && height) {
++            const scale = Math.min(1, originalDimensions.width / width, originalDimensions.height / height);
++            imageResizeConfig = {
++                ...imageResizeConfig,
++                width: Math.max(1, Math.round(width * scale)),
++                height: Math.max(1, Math.round(height * scale))
++            };
++        }
+         // Same precedence `init()` applies: Sharp's setting, else the collection's own `focalPoint`.
+         const isFocalPointEnabled = (collectionUpload.focalPoint ?? req.payload.collections[collectionSlug]?.config.upload?.focalPoint) !== false;
+         const resizeAction = getImageResizeAction({
+@@ -88,24 +99,10 @@
+         source
+     })).rotate();
+     const originalImageMeta = await sharpBase.metadata();
+-    let adjustedDimensions = {
+-        ...originalDimensions
+-    };
+-    if ([
+-        5,
+-        6,
+-        7,
+-        8
+-    ].includes(originalImageMeta.orientation)) {
+-        adjustedDimensions = {
+-            height: originalDimensions.width,
+-            width: originalDimensions.height
+-        };
+-    }
+     let resized = sharpBase.clone();
+     if (focalPoint) {
+         let { height: resizeHeight, width: resizeWidth } = imageResizeConfig;
+-        const originalAspectRatio = adjustedDimensions.width / adjustedDimensions.height;
++        const originalAspectRatio = originalDimensions.width / originalDimensions.height;
+         if (resizeHeight && !resizeWidth) {
+             resizeWidth = Math.round(resizeHeight * originalAspectRatio);
+         }

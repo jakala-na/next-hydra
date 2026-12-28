@@ -1,9 +1,10 @@
 import { RichText } from "@payloadcms/richtext-lexical/react";
 import type { JSXConvertersFunction } from "@payloadcms/richtext-lexical/react";
+import { CmsImage } from "@repo/design-system/components/cms/image";
 import type { Locale } from "@repo/i18n";
 import { z } from "zod";
 
-import { scopedMediaUrl } from "../lib/media";
+import { imageProps, scopedMediaUrl } from "../lib/media";
 import { contentPath, localizeLink } from "../lib/paths";
 import type { ContentScope } from "../lib/scope";
 import { getContentScope, scopedLink } from "../lib/scope";
@@ -38,7 +39,7 @@ function convertersFor(
           if (relationTo === "pages" && value.slug) {
             href = scopedLink(contentPath(value.slug, locale), scope);
           } else if (relationTo === "media" && value.url) {
-            href = scopedMediaUrl(value.url, scope.pathPrefix);
+            href = scopedMediaUrl(value.url, scope);
           }
         }
       }
@@ -58,18 +59,17 @@ function convertersFor(
         return null;
       }
       const media = result.data;
-      const url = scopedMediaUrl(media.url, scope.pathPrefix);
-      return media.mimeType.startsWith("image/") ? (
-        // oxlint-disable-next-line nextjs/no-img-element -- Tenant media must retain the browser's host and editorial cookie; Lexical renders native images.
-        <img
-          alt={media.alt ?? ""}
-          height={media.height ?? undefined}
-          src={url}
-          width={media.width ?? undefined}
+      if (!media.mimeType.startsWith("image/")) {
+        return <a href={scopedMediaUrl(media.url, scope)}>{media.filename}</a>;
+      }
+      const image = imageProps({ ...media, alt: media.alt ?? "" }, scope);
+      return image ? (
+        <CmsImage
+          image={image}
+          fallbackClassName="aspect-video"
+          sizes="(min-width: 48rem) 45rem, calc(100vw - 2rem)"
         />
-      ) : (
-        <a href={url}>{media.filename}</a>
-      );
+      ) : null;
     },
   });
 }

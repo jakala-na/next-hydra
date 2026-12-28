@@ -32,6 +32,7 @@ import {
   cmsSearchCommands,
 } from "../extensions";
 import { databaseConnection } from "../keys";
+import { storageEnvironment, storageKeys } from "../lib/storage";
 import { deliverImport, revalidationTarget } from "./delivery";
 import {
   payloadModel,
@@ -222,14 +223,7 @@ export const createCmsCommand = <E, R>(
       "DATABASE_URL_UNPOOLED",
       "PAYLOAD_SECRET",
       "PAYLOAD_PUBLIC_URL",
-      "PAYLOAD_STORAGE",
-      "BLOB_READ_WRITE_TOKEN",
-      "S3_BUCKET",
-      "S3_REGION",
-      "S3_ENDPOINT",
-      "S3_FORCE_PATH_STYLE",
-      "S3_ACCESS_KEY_ID",
-      "S3_SECRET_ACCESS_KEY",
+      ...storageKeys,
       "PAYLOAD_ADMIN_EMAIL",
       "PAYLOAD_ADMIN_PASSWORD",
       "REVALIDATION_SECRET",
@@ -276,6 +270,7 @@ export const createCmsCommand = <E, R>(
         env: {
           ...local,
           ...explicit,
+          ...storageEnvironment(explicit, local),
           ...(connection ? { DATABASE_URI: connection } : {}),
         },
       };

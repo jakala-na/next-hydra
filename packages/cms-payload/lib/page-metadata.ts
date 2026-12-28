@@ -24,7 +24,7 @@ export async function getPageMetadata({
   const scope = await getContentScope();
   const path = scopedLink(pagePath(page.slug), scope);
   const requested = { locale, origin: scope.publicOrigin, path };
-  const image = imageProps(page.image, scope.pathPrefix);
+  const image = imageProps(page.image, scope);
   return {
     metadataBase: new URL(scope.publicOrigin ?? keys().PAYLOAD_PUBLIC_URL),
     alternates: pageAlternates({

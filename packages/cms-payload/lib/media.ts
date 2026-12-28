@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { keys } from "../keys";
 import type { Media } from "../payload-types";
+import type { ContentScope } from "./scope";
 
 const populatedMedia = z.object({
   alt: z.string(),
@@ -10,30 +11,58 @@ const populatedMedia = z.object({
   width: z.number().nullish(),
 });
 type ImageMetadata = z.infer<typeof populatedMedia>;
-export function scopedMediaUrl(value: string, pathPrefix: string) {
+type MediaScope = Pick<ContentScope, "pathPrefix" | "unoptimizedLocalMedia">;
+
+function mediaSource(value: string, scope?: MediaScope) {
   const origin = new URL(keys().PAYLOAD_PUBLIC_URL);
   const url = new URL(value, origin);
-  return url.origin === origin.origin
-    ? `${pathPrefix}${url.pathname}`
-    : url.toString();
+  if (url.origin !== origin.origin) {
+    return { url: url.href };
+  }
+  return {
+    url: `${scope?.pathPrefix ?? ""}${url.pathname}${url.search}${url.hash}`,
+    ...(scope?.unoptimizedLocalMedia ? { unoptimized: true } : {}),
+  };
 }
+
+export function scopedMediaUrl(value: string, scope: MediaScope) {
+  return mediaSource(value, scope).url;
+}
+
 export function imageProps(
   image: number | Media | ImageMetadata | null | undefined,
-  pathPrefix = "",
-  unoptimizedLocalMedia = false
+  scope?: MediaScope
 ) {
   const result = populatedMedia.safeParse(image);
   if (!result.success) {
     return undefined;
   }
   const media = result.data;
-  const origin = new URL(keys().PAYLOAD_PUBLIC_URL);
-  const url = new URL(media.url, origin);
   return {
+    ...mediaSource(media.url, scope),
     altText: media.alt,
     height: media.height ?? undefined,
-    unoptimized: unoptimizedLocalMedia && url.origin === origin.origin,
-    url: scopedMediaUrl(media.url, pathPrefix),
     width: media.width ?? undefined,
   };
+}
+
+const cardMedia = populatedMedia.pick({ alt: true }).extend({
+  variants: z.object({
+    card: z.object({
+      height: z.number().positive(),
+      url: z.string().min(1),
+      width: z.number().positive(),
+    }),
+  }),
+});
+
+export function articleCardImage(
+  image: number | Media | null | undefined,
+  scope?: MediaScope
+) {
+  const card = cardMedia.safeParse(image);
+  return imageProps(
+    card.success ? { ...card.data.variants.card, alt: card.data.alt } : image,
+    scope
+  );
 }

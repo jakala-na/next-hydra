@@ -263,6 +263,7 @@ patchedDependencies:
   '@drupal-canvas/headless-react@0.7.1': a23cf8dd79f6364b27bc97b6a7c366839394ebd4846a3f11db6a375c800c609c
   '@drupal-canvas/headless@0.13.1': 429f1c1feecdcd99c43634f149e4a2777d657648cddfbad8df16fcef95536aa8
   '@drupal-canvas/workbench@0.12.0': 50ed704752ed7ce0a858bceb726f1bb2397aa7569b68dcfb8647d4d379c9cbd7
+  '@payloadcms/transformer-sharp@4.0.0-beta.15': faf24e4165c0e4e97f6247d5efb010c6e7796c6fa7bf9a7a044931e49c641703
   '@t3-oss/env-core@0.13.10': 701e502ef6e7051aa4d3a9b4cd33723c0e7aef13b445101feaab752d555a1bfe
   '@t3-oss/env-nextjs@0.13.10': 2f03e04c5aa2a33ce67952ee6d67af3a30fba518360e4858ad60162786100f9f
   '@zanreal/nemo@3.0.1': cd7667f0bd3656cfcac13b4f10edceea343a620ab8f7d81f45fd2664a9414a4d
@@ -1796,7 +1797,7 @@ importers:
         version: 4.0.0-beta.15(@types/react@19.2.10)(monaco-editor@0.58.0)(payload@4.0.0-beta.15)(react-dom@19.3.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)
       '@payloadcms/transformer-sharp':
         specifier: 4.0.0-beta.15
-        version: 4.0.0-beta.15(@types/node@24.13.3)(payload@4.0.0-beta.15)
+        version: 4.0.0-beta.15(patch_hash=faf24e4165c0e4e97f6247d5efb010c6e7796c6fa7bf9a7a044931e49c641703)(@types/node@24.13.3)(payload@4.0.0-beta.15)
       '@payloadcms/ui':
         specifier: 4.0.0-beta.15
         version: 4.0.0-beta.15(@types/react@19.2.10)(monaco-editor@0.58.0)(payload@4.0.0-beta.15)(react-dom@19.3.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)
@@ -25636,7 +25637,7 @@ snapshots:
       - supports-color
       - typescript
 
-  '@payloadcms/transformer-sharp@4.0.0-beta.15(@types/node@24.13.3)(payload@4.0.0-beta.15)':
+  '@payloadcms/transformer-sharp@4.0.0-beta.15(patch_hash=faf24e4165c0e4e97f6247d5efb010c6e7796c6fa7bf9a7a044931e49c641703)(@types/node@24.13.3)(payload@4.0.0-beta.15)':
     dependencies:
       payload: 4.0.0-beta.15(bufferutil@4.0.9)(graphql@16.12.0)(supports-color@10.2.2)(typescript@7.1.2)
       sharp: 0.35.6(@types/node@24.13.3)

@@ -97,11 +97,19 @@
           ],
           "pnpmPatches": [
             {
+              "dependency": "@payloadcms/transformer-sharp@4.0.0-beta.15",
+              "path": "patches/@payloadcms__transformer-sharp@4.0.0-beta.15.patch"
+            },
+            {
               "dependency": "payload-cache@0.8.1",
               "path": "patches/payload-cache@0.8.1.patch"
             }
           ],
           "assets": [
+            {
+              "source": "patches/@payloadcms__transformer-sharp@4.0.0-beta.15.patch",
+              "target": "patches/@payloadcms__transformer-sharp@4.0.0-beta.15.patch"
+            },
             {
               "source": "patches/payload-cache@0.8.1.patch",
               "target": "patches/payload-cache@0.8.1.patch"
@@ -415,6 +423,11 @@
         {
           "path": "lib/storage.test.ts",
           "target": "~/packages/cms-payload/lib/storage.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/storage.ts",
+          "target": "~/packages/cms-payload/lib/storage.ts",
           "type": "registry:file"
         },
         {

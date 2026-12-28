@@ -68,6 +68,7 @@ patchedDependencies:
   "@drupal-canvas/headless-next@0.10.1": patches/@drupal-canvas__headless-next@0.10.1.patch
   "@drupal-canvas/headless-react@0.7.1": patches/@drupal-canvas__headless-react@0.7.1.patch
   "@drupal-canvas/workbench@0.12.0": patches/@drupal-canvas__workbench@0.12.0.patch
+  "@payloadcms/transformer-sharp@4.0.0-beta.15": patches/@payloadcms__transformer-sharp@4.0.0-beta.15.patch
   # Keep whole-environment fallbacks out of Next.js cache dependencies.
   "@t3-oss/env-core@0.13.10": patches/@t3-oss__env-core@0.13.10.patch
   "@t3-oss/env-nextjs@0.13.10": patches/@t3-oss__env-nextjs@0.13.10.patch

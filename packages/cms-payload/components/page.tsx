@@ -26,11 +26,7 @@ export async function Page({ url, locale }: { url: string; locale: Locale }) {
         title={page.title}
         summary={page.summary ?? ""}
         publishedAt={formatArticleDate(page.publishedAt, locale)}
-        image={imageProps(
-          page.image,
-          scope.pathPrefix,
-          scope.unoptimizedLocalMedia
-        )}
+        image={imageProps(page.image, scope)}
         body={
           page.body ? (
             <ContentRichText data={page.body} locale={locale} />

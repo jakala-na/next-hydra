@@ -13,7 +13,7 @@ import { z } from "zod";
 import type { getCms } from "../client";
 import type { Page } from "../payload-types";
 import { pageIndexing } from "../search/options";
-import { imageProps } from "./media";
+import { articleCardImage, imageProps } from "./media";
 import { pagePath } from "./paths";
 
 type MutableContentSearchCard = {
@@ -93,7 +93,10 @@ export function toContentSearchDocument(
   const bytes = recordBudget.parse(
     process.env.ALGOLIA_MAX_RECORD_BYTES || undefined
   );
-  const image = imageProps(page.image);
+  const image =
+    page.kind === "article"
+      ? articleCardImage(page.image)
+      : imageProps(page.image);
   const contentCard: MutableContentSearchCard = {
     contentType: page.kind,
     id: String(page.id),

@@ -7,7 +7,7 @@ import type { Route } from "next";
 import { z } from "zod";
 
 import { formatArticleDate } from "../../lib/article-date";
-import { imageProps } from "../../lib/media";
+import { articleCardImage, imageProps } from "../../lib/media";
 import { contentPath, localizeLink } from "../../lib/paths";
 import { getArticles } from "../../lib/reads";
 import { getContentScope, scopedLink } from "../../lib/scope";
@@ -29,11 +29,7 @@ export async function hero({ block, locale }: BlockProps) {
       title={block.title}
       tagline={block.tagline ?? undefined}
       description={block.description}
-      image={imageProps(
-        block.image,
-        scope.pathPrefix,
-        scope.unoptimizedLocalMedia
-      )}
+      image={imageProps(block.image, scope)}
       ctaLinks={(block.links ?? []).map((link) => ({
         ...link,
         url: scopedLink(localizeLink(link.url, locale), scope),
@@ -58,11 +54,7 @@ function articleTeaser(
   return {
     href,
     id: String(article.id),
-    image: imageProps(
-      article.image,
-      scope.pathPrefix,
-      scope.unoptimizedLocalMedia
-    ),
+    image: articleCardImage(article.image, scope),
     publishedAt: formatArticleDate(article.publishedAt, locale),
     summary: article.summary ?? "",
     title: article.title,

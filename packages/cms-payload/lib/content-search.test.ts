@@ -1,5 +1,6 @@
 import { defaultLocale, locales } from "@repo/i18n/config";
 import type { ContentIndexer } from "@repo/search/content-indexer";
+import { decodeContentSearchHit } from "@repo/search/contract";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { lexical } from "../cli/profile";
@@ -32,6 +33,43 @@ const publishedReader = (pages: readonly Page[]) =>
 describe("Published content reconciliation", () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(() => vi.unstubAllEnvs());
+
+  it("uses the focal crop for articles and the source dimensions for other search results", () => {
+    const bucket = "https://media.example.org/public";
+    vi.stubEnv("PAYLOAD_STORAGE", "s3");
+    vi.stubEnv("S3_PUBLIC_URL", `${bucket}/`);
+    vi.stubEnv("DATABASE_URI", "postgresql://localhost/editorial");
+    vi.stubEnv("PAYLOAD_PUBLIC_URL", "https://site.example.org");
+    vi.stubEnv(
+      "PAYLOAD_SECRET",
+      "test-only-secret-with-at-least-32-characters"
+    );
+    const image = {
+      alt: "A hydraulic pump",
+      createdAt: page.createdAt,
+      id: 15,
+      updatedAt: page.updatedAt,
+      url: `${bucket}/original.webp`,
+      width: 1700,
+      height: 950,
+    };
+    const card = { url: `${bucket}/cropped.webp`, width: 1520, height: 950 };
+    const media = { ...image, variants: { card } };
+    const hit = (kind: Page["kind"]) =>
+      decodeContentSearchHit(
+        toContentSearchDocument({ ...page, kind, image: media }, defaultLocale)
+      );
+    expect(hit("article").contentCard.image).toEqual({
+      ...card,
+      altText: image.alt,
+    });
+    expect(hit("landing").contentCard.image).toEqual({
+      altText: image.alt,
+      height: image.height,
+      url: image.url,
+      width: image.width,
+    });
+  });
 
   it("indexes visible copy from the current content kind only", () => {
     const body = lexical([

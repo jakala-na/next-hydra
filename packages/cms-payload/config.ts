@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -22,6 +23,7 @@ import { pageBlocks } from "./blocks";
 import { configPlugins } from "./extensions";
 import { keys } from "./keys";
 import { pagePath } from "./lib/paths";
+import { publicFileUrl } from "./lib/storage";
 import type { User } from "./payload-types";
 
 // Keep Payload's GeneratedTypes augmentation visible to config-only consumers,
@@ -236,6 +238,9 @@ const SiteSettings: CollectionConfig = {
   authorship: false,
 };
 
+const publicMediaURL =
+  env.PAYLOAD_STORAGE === "s3" ? env.S3_PUBLIC_URL : undefined;
+
 // Insert the same cloud fields in every environment to keep SQL migrations stable.
 const storage = [
   vercelBlobStorage({
@@ -248,7 +253,15 @@ const storage = [
   s3Storage({
     bucket: env.S3_BUCKET ?? "unused",
     clientUploads: true,
-    collections: { media: true },
+    collections: {
+      media: publicMediaURL
+        ? {
+            disablePayloadAccessControl: true,
+            generateFileURL: ({ filename, prefix }) =>
+              publicFileUrl(publicMediaURL, filename, prefix),
+          }
+        : true,
+    },
     config: {
       credentials:
         env.S3_ACCESS_KEY_ID && env.S3_SECRET_ACCESS_KEY
@@ -334,6 +347,10 @@ export default buildConfig({
         read: () => true,
         update: editor,
       },
+      admin: {
+        description:
+          "Media is public as soon as you upload it, even on draft pages. Only upload images intended for public use.",
+      },
       fields: [
         sourceKey,
         { name: "alt", type: "text", required: true, localized: true },
@@ -341,6 +358,20 @@ export default buildConfig({
       slug: "media",
       versions: false,
       upload: {
+        // Direct delivery has no local file fallback. Keep transforms and
+        // signed upload verification in the S3 handler.
+        handlers: publicMediaURL
+          ? [
+              (_req, { params }) => {
+                if (
+                  params.operation !== "transform" &&
+                  !("uploadReference" in params)
+                ) {
+                  return new Response(null, { status: 404 });
+                }
+              },
+            ]
+          : undefined,
         mimeTypes: ["image/*"],
         staticDir: path.join(directory, ".cache/media"),
       },
@@ -404,7 +435,23 @@ export default buildConfig({
     transformers: [
       sharpTransformer({
         sharp,
-        collections: { media: { variants: [{ name: "card", width: 800 }] } },
+        collections: {
+          media: {
+            variants: [
+              {
+                name: "card",
+                width: 2304,
+                height: 1440,
+                fit: "cover",
+                withoutEnlargement: true,
+                formatOptions: { format: "webp", options: { quality: 92 } },
+                // A rebuilt crop must also change the optimizer key on local storage.
+                generateImageName: ({ extension }) =>
+                  `card-${randomUUID()}.${extension}`,
+              },
+            ],
+          },
+        },
       }),
     ],
   },
