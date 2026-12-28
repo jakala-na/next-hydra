@@ -87,9 +87,10 @@ export function contentstackBlocks(
           },
         };
       }
+      case "latest-articles":
       case "featured-articles": {
         throw new Error(
-          "Featured articles are unavailable in this Contentstack model."
+          "Article collections are unavailable in this Contentstack model."
         );
       }
       default: {

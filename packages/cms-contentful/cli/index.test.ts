@@ -8,10 +8,10 @@ import { Effect, Redacted } from "effect";
 import { Command } from "effect/cli";
 import { describe, it, expect, vi } from "vitest";
 
-import { contentfulModel, starterContent } from "./content-model";
+import { contentfulModel } from "./content-model";
 import type { GenerateGraphql } from "./generate";
 import { createCmsCommand } from "./index";
-import { runWith } from "./test-environment";
+import { runWith, starterContent } from "./test-environment";
 
 describe("Contentful editorial commands", () => {
   it("generates types with only delivery credentials for the selected environment", async () => {
@@ -56,23 +56,24 @@ describe("Contentful editorial commands", () => {
       createCmsCommand(Effect.die("Unexpected credential lookup")),
       { version: "test" }
     );
-    const run = async (action: string, ...flags: string[]) => {
+    const run = async (...args: string[]) => {
       await Effect.runPromise(
-        command(["data", action, "--directory", directory, ...flags]).pipe(
-          Effect.provide(NodeServices.layer)
-        )
+        command(["data", ...args]).pipe(Effect.provide(NodeServices.layer))
       );
     };
     try {
-      await run("init");
+      await run("setup", "--plan");
+      await run("init", "--directory", directory);
       const model = contentfulModel();
       expect(loadContentProfile(directory, model)).toEqual(
         starterContent(model)
       );
-      await run("validate");
-      await expect(run("setup", "--plan")).resolves.toBeUndefined();
+      await run("validate", "--directory", directory);
       await expect(
-        run("setup", "--plan", "--draft-only")
+        run("setup", "--directory", directory, "--plan")
+      ).resolves.toBeUndefined();
+      await expect(
+        run("setup", "--directory", directory, "--plan", "--draft-only")
       ).resolves.toBeUndefined();
     } finally {
       rmSync(directory, { force: true, recursive: true });

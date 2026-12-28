@@ -35,18 +35,19 @@ function unique(values: readonly string[], label: string) {
 }
 export function validateContentProfile(
   input: unknown,
-  installed: ContentModel
+  installed?: ContentModel
 ) {
   const profile = Schema.decodeUnknownSync(ContentProfile)(input, {
     onExcessProperty: "error",
   });
   const { model, assets, entries, navigation, announcements } = profile;
+  const capabilities = installed ?? model;
   unique(model.locales, "Locales");
   if (!model.locales.includes(model.defaultLocale)) {
     throw new Error("The default locale must be declared.");
   }
   const unsupported = model.locales.filter(
-    (locale) => !installed.locales.includes(locale)
+    (locale) => !capabilities.locales.includes(locale)
   );
   if (unsupported.length > 0) {
     throw new Error(
@@ -54,8 +55,8 @@ export function validateContentProfile(
     );
   }
   if (
-    model.entryTypes.some((type) => !installed.entryTypes.includes(type)) ||
-    model.blockTypes.some((type) => !installed.blockTypes.includes(type))
+    model.entryTypes.some((type) => !capabilities.entryTypes.includes(type)) ||
+    model.blockTypes.some((type) => !capabilities.blockTypes.includes(type))
   ) {
     throw new Error(
       "The content model uses a type or block absent from the installed CMS."
@@ -121,6 +122,14 @@ export function validateContentProfile(
       throw new Error(`Undeclared entry type: ${entry.type}`);
     }
     if (entry.type === "article") {
+      if (
+        entry.publishedAt &&
+        (capabilities.systemPublicationDate || model.systemPublicationDate)
+      ) {
+        throw new Error(
+          `Remove publishedAt from ${entry.key}. The CMS assigns the publication date.`
+        );
+      }
       asset(entry.imageKey, entry.locale);
     } else {
       unique(
@@ -172,7 +181,44 @@ export function assetPath(directory: string, source: string) {
     ? source
     : path.resolve(directory, source);
 }
-export function loadContentProfile(directory: string, installed: ContentModel) {
+/** Only the installed starter can supply fallback copy. Custom sources are always strict. */
+export function localizeStarter(
+  source: ContentProfile,
+  model: ContentModel
+): ContentProfile {
+  const translations = model.locales.map((locale) => ({
+    locale,
+    from: source.model.locales.includes(locale)
+      ? locale
+      : source.model.defaultLocale,
+  }));
+  const localize = <T extends { locale: string }>(items: readonly T[]) =>
+    translations.flatMap(({ locale, from }) =>
+      items
+        .filter((item) => item.locale === from)
+        .map((item) => ({ ...item, locale }))
+    );
+  return {
+    model,
+    announcements: localize(source.announcements),
+    entries: localize(source.entries),
+    navigation: localize(source.navigation),
+    assets: source.assets.map((asset) => ({
+      ...asset,
+      alt: Object.fromEntries(
+        translations.flatMap(({ locale, from }) =>
+          asset.alt[from] === undefined ? [] : [[locale, asset.alt[from]]]
+        )
+      ),
+    })),
+  };
+}
+export function loadContentProfile(
+  directory: string,
+  installed: ContentModel,
+  starterDirectory?: string,
+  selected = installed
+) {
   const files = {
     announcements: "announcements.json",
     assets: "assets.json",
@@ -180,15 +226,19 @@ export function loadContentProfile(directory: string, installed: ContentModel) {
     model: "content-model.json",
     navigation: "navigation.json",
   };
-  const profile = validateContentProfile(
-    Object.fromEntries(
-      Object.entries(files).map(([name, file]): [string, unknown] => [
-        name,
-        JSON.parse(readFileSync(path.resolve(directory, file), "utf-8")),
-      ])
-    ),
-    installed
+  const input = Object.fromEntries(
+    Object.entries(files).map(([name, file]): [string, unknown] => [
+      name,
+      JSON.parse(readFileSync(path.resolve(directory, file), "utf-8")),
+    ])
   );
+  const starter =
+    starterDirectory !== undefined &&
+    path.resolve(directory) === path.resolve(starterDirectory);
+  const source = validateContentProfile(input, starter ? undefined : installed);
+  const profile = starter
+    ? validateContentProfile(localizeStarter(source, selected), installed)
+    : source;
   for (const asset of profile.assets) {
     const file = assetPath(directory, asset.source);
     if (!/^https?:\/\//u.test(file) && !existsSync(file)) {

@@ -1,0 +1,58 @@
+[
+  {
+    "key": "main",
+    "locale": "en-US",
+    "brandName": "Equipment & expertise",
+    "footerDescription": "Practical guidance for the work ahead.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Resources"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Articles"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Home"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Resources"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Browse every guide in the resource center.",
+            "label": "All equipment guides"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Choosing the right excavator for the job",
+            "description": "Select an excavator from real site constraints."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "A practical preventive maintenance checklist",
+            "description": "Build a maintenance routine that prevents downtime."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Understanding operating weight and ground pressure",
+            "description": "Evaluate stability and surface impact correctly."
+          }
+        ]
+      }
+    ]
+  }
+]

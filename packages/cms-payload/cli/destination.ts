@@ -200,7 +200,11 @@ export function payloadDestination(
           const menu = (items: ContentNavigation["items"]) =>
             items.map((item) => ({
               ...link(item.link),
-              children: item.children?.map(link) ?? [],
+              children:
+                item.children?.map((child) => ({
+                  ...link(child),
+                  description: child.description,
+                })) ?? [],
             }));
           const navigation = profile.navigation.find(
             (item) => item.locale === locale

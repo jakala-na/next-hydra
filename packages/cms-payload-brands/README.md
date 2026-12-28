@@ -7,7 +7,7 @@ Choose the Payload provider and opt into brand isolation during workspace compos
 From the composed application root:
 
 ```sh
-pnpm --dir apps/cli cli cms provision --port 5468 --url http://localhost:3058
+pnpm --dir apps/cli cli cms provision --local --port 5468 --url http://localhost:3058
 pnpm --dir apps/web build
 pnpm --dir apps/web start --port 3058
 ```

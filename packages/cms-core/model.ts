@@ -1,5 +1,5 @@
 import { localization } from "@repo/site-config";
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { CmsPagePath } from "./routing";
 
@@ -7,15 +7,18 @@ export const ContentKey = Schema.String.check(
   Schema.isPattern(/^[a-z][a-z0-9-]*$/u)
 );
 const text = Schema.NonEmptyString;
-export const ContentLink = Schema.Union([
-  Schema.Struct({ entryKey: ContentKey, label: text }),
-  Schema.Struct({
-    label: text,
-    url: Schema.String.check(
-      Schema.isPattern(/^(?:https?:\/\/|\/(?!\/)|mailto:|tel:|#)/u)
-    ),
-  }),
-]);
+const linkSchema = <Fields extends Schema.Struct.Fields>(fields: Fields) =>
+  Schema.Union([
+    Schema.Struct({ ...fields, entryKey: ContentKey, label: text }),
+    Schema.Struct({
+      ...fields,
+      label: text,
+      url: Schema.String.check(
+        Schema.isPattern(/^(?:https?:\/\/|\/(?!\/)|mailto:|tel:|#)/u)
+      ),
+    }),
+  ]);
+export const ContentLink = linkSchema({});
 export type ContentLink = typeof ContentLink.Type;
 export const RichText = Schema.Array(
   Schema.Struct({
@@ -39,6 +42,13 @@ export const ContentAsset = Schema.Struct({
 });
 export type ContentAsset = typeof ContentAsset.Type;
 export const ContentBlock = Schema.Union([
+  Schema.Struct({
+    body: Schema.optionalKey(RichText),
+    key: ContentKey,
+    limit: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 24 })),
+    title: text,
+    type: Schema.Literal("latest-articles"),
+  }),
   Schema.Struct({
     articleKeys: Schema.NonEmptyArray(ContentKey).check(Schema.isMaxLength(3)),
     body: Schema.optionalKey(RichText),
@@ -89,6 +99,22 @@ export const ContentEntry = Schema.Union([
     ...entryFields,
     body: RichText,
     imageKey: Schema.optionalKey(ContentKey),
+    publishedAt: Schema.optionalKey(
+      Schema.String.check(
+        Schema.isPattern(
+          /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/u
+        ),
+        Schema.makeFilter((value) => {
+          // Date.parse normalizes February 31. Check the authored day before applying the offset.
+          const day = value.slice(0, 10);
+          return (
+            (Number.isFinite(Date.parse(value)) &&
+              new Date(day).toJSON()?.startsWith(day)) ||
+            "Invalid article publication date"
+          );
+        })
+      )
+    ),
     summary: text,
     type: Schema.Literal("article"),
   }),
@@ -96,7 +122,9 @@ export const ContentEntry = Schema.Union([
 export type ContentEntry = typeof ContentEntry.Type;
 
 const navigationItem = Schema.Struct({
-  children: Schema.optionalKey(Schema.Array(ContentLink)),
+  children: Schema.optionalKey(
+    Schema.Array(linkSchema({ description: Schema.optionalKey(text) }))
+  ),
   link: ContentLink,
 });
 export const ContentNavigation = Schema.Struct({
@@ -117,11 +145,13 @@ export const ContentAnnouncement = Schema.Struct({
 });
 export type ContentAnnouncement = typeof ContentAnnouncement.Type;
 export const ContentModel = Schema.Struct({
+  systemPublicationDate: Schema.optionalKey(Schema.Boolean),
   blockTypes: Schema.Array(
     Schema.Literals([
       "hero",
       "rich-text",
       "featured-articles",
+      "latest-articles",
       "product-collection",
     ])
   ),
@@ -223,7 +253,9 @@ export function profileSchema(model: ContentModel) {
       locale: Schema.Literals(model.locales),
     }),
     Schema.Struct({
-      ...ContentEntry.members[1].fields,
+      ...(model.systemPublicationDate
+        ? Struct.omit(ContentArticle.fields, ["publishedAt"])
+        : ContentArticle.fields),
       locale: Schema.Literals(model.locales),
     }),
   ].filter((_schema, index) =>

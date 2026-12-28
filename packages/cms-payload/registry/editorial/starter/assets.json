@@ -1,0 +1,30 @@
+[
+  {
+    "key": "excavator",
+    "source": "media/article-excavator-selection.jpg",
+    "alt": {
+      "en-US": "Two compact excavators working at an urban construction site"
+    }
+  },
+  {
+    "key": "maintenance-guide",
+    "source": "media/article-preventive-maintenance.jpg",
+    "alt": {
+      "en-US": "Technician inspecting industrial equipment with a checklist"
+    }
+  },
+  {
+    "key": "ground-pressure",
+    "source": "media/article-ground-pressure.jpg",
+    "alt": {
+      "en-US": "Large tracked industrial excavator displayed outdoors"
+    }
+  },
+  {
+    "key": "hero",
+    "source": "media/equipment-hero.webp",
+    "alt": {
+      "en-US": "Heavy industrial excavator on a construction site"
+    }
+  }
+]

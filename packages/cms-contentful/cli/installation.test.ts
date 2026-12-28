@@ -23,11 +23,12 @@ import {
   vi,
 } from "vitest";
 
-import { contentfulModel, starterContent } from "./content-model";
+import { contentfulModel } from "./content-model";
 import {
   mockAppToken,
   mockEnvironment,
   runWith,
+  starterContent,
   simulateSpace,
 } from "./test-environment";
 

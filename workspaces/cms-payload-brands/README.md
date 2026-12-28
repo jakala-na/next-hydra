@@ -9,12 +9,12 @@ From the source checkout:
 ```sh
 pnpm --filter create-next-hydra compose cms-payload-brands
 pnpm --filter create-next-hydra compose cms-payload-brands --check
-pnpm --dir workspaces/cms-payload-brands/apps/cli cli cms provision --port 5468 --url http://localhost:3058
+pnpm --dir workspaces/cms-payload-brands/apps/cli cli cms provision --local --port 5468 --url http://localhost:3058
 pnpm --dir workspaces/cms-payload-brands/apps/web build
 pnpm --dir workspaces/cms-payload-brands/apps/web start --port 3058
 ```
 
-The add-on selects its own schema migrations and brand seed. Seeding assumes a fresh database and empty media storage. Recreate both before running `cms provision` or `cms seed` again; no existing-content reconciliation is performed.
+The add-on selects its own schema migrations and brand seed. Seeding assumes a fresh database and empty media storage. Recreate both before running `cms provision` again; no existing-content reconciliation is performed.
 
 The seed creates Atlas and Boreal with the same content slugs, distinct settings, media, and editorial content. Atlas is mounted at `/atlas`; Boreal at `/boreal`. Additional routes demonstrate `atlas.localhost` as a subdomain and `boreal.example.test` as a domain. Use `curl --resolve boreal.example.test:3058:127.0.0.1 http://boreal.example.test:3058/` to verify domain routing without changing DNS.
 

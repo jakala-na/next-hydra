@@ -1,12 +1,18 @@
 import { NodeServices } from "@effect/platform-node";
+import type { ContentModel } from "@repo/cms-core";
+import { loadContentProfile } from "@repo/cms-core/profile";
 import { ConfigProvider, Effect } from "effect";
 import { Command } from "effect/cli";
 import { vi } from "vitest";
 import { z } from "zod";
 
+import { starterDirectory } from "./content-model";
 import type { GenerateGraphql } from "./generate";
 import { createCmsCommand } from "./index";
 import type { Resource } from "./management";
+
+export const starterContent = (model: ContentModel) =>
+  loadContentProfile(starterDirectory, model, starterDirectory);
 
 export function runWith(
   values: Record<string, string>,

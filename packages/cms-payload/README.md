@@ -10,51 +10,51 @@ From the repository root, with Node 24.22.3 or newer on the 24.x line, pnpm and 
 pnpm --filter create-next-hydra compose cms-payload
 pnpm --filter create-next-hydra compose cms-payload --check
 cd workspaces/cms-payload/apps/cli
-pnpm cli cms provision --app-directory ../web --port 5448 --url http://localhost:3018
+pnpm cli cms provision --local --app-directory ../web --port 5448 --url http://localhost:3018
 cd ../web
 pnpm dev:app --port 3018
 ```
 
-The example uses Next directly on the fixed verification port. For Portless development, first obtain the app’s actual URL with `pnpm exec portless get web.cms-payload`, then pass that origin to `cms provision --url`. Keep `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` aligned with the chosen origin; Brands route records must include its hostname.
+The example uses Next directly on the fixed verification port. For Portless development, first obtain the app’s actual URL with `pnpm exec portless get web.cms-payload`, then pass that origin to `cms provision --local --url`. Keep `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` aligned with the chosen origin; Brands route records must include its hostname.
 
 Provisioning creates PostgreSQL 17 in an isolated Docker Compose project and named volume, bound to `127.0.0.1:5448`. It generates private application secrets in `apps/web/.env` and bootstrap credentials in `packages/cms-payload/.cache/editorial.env`, both mode 0600. Open `/cms` and use the credentials from that private file. The initial user is an administrator, despite its product-neutral `editor@example.test` address.
 
-Seeding assumes a fresh database and empty media storage. It creates the administrator, uploads, pages, translations and site settings directly; it does not reconcile or preserve existing content. Before reprovisioning, stop the application and recreate its database/volume and `packages/cms-payload/.cache/media` directory, then rerun `cms provision`. Keep the private connection/bootstrap environment files when reusing the same local resource settings. Provisioning does not adopt an existing external application environment as a new Docker installation.
+## Hosted installation
 
-For the maintainer demonstration, use `cms provision --demo`, or `cms seed --demo` after migrating a fresh database with empty media storage. The flag chooses demonstration copy and the template announcement; both modes create starter content from scratch. Ordinary seeding uses product-neutral branding. The starter article fixture mirrors the three Drupal base-recipe articles, including their original local images and the excavator guide's French translation; the body is stored as editable native Lexical content. Seed publication dates are fixed for repeatable demonstrations.
-
-For an external PostgreSQL database, configure the web environment yourself, then use the CLI's shared environment input:
+Connect an empty PostgreSQL database and empty media storage first. From `apps/cli`, provision the configured site in one step.
 
 ```sh
-# Run inside apps/cli. Explicit --env-file values take precedence.
-pnpm cli --env-file ../web/.env cms migrate
-# Set PAYLOAD_ADMIN_EMAIL and PAYLOAD_ADMIN_PASSWORD for first bootstrap.
-pnpm cli --env-file /absolute/path/to/private-bootstrap.env cms seed
+pnpm cli --env-file /absolute/path/to/bootstrap.env cms provision
 ```
 
-Migration and seed commands also load `--app-directory`'s `.env` when present. Seed loads the local private editorial file when present; explicitly supplied credentials override it. Bootstrap passwords are not application runtime variables. Native migration creation remains available from the provider package; use a direct database connection where your PostgreSQL pooler requires it.
+Confirm the displayed database and migration hosts before installation. Use `--yes` for unattended provisioning. Keep pooled and direct connections in the same source. An explicit file containing connection settings takes precedence over shell database aliases.
 
-## Portable content
+Supply the complete settings through the private CLI file or process environment. Hosted provisioning ignores local Web and Docker files. Include `DATABASE_URL` and, for Neon, `DATABASE_URL_UNPOOLED`, the site's `PAYLOAD_PUBLIC_URL`, `PAYLOAD_SECRET` (at least 32 characters), `PAYLOAD_STORAGE` and the matching storage settings below. Add `PAYLOAD_ADMIN_EMAIL` and `PAYLOAD_ADMIN_PASSWORD` only to the private bootstrap environment. Keep them out of Web. Provisioning applies schema migrations, creates the initial administrator and imports the content. It does not create cloud resources or deploy the application. For later schema changes use `cms migrate`.
 
-For an authored profile, point the Web environment at a fresh, empty database and storage location. Run these commands from `apps/cli`. Skip `cms provision` and `cms seed` since both populate the destination. Keep the deployment protected until you register the first account at `/cms`. Payload assigns that account the administrator role. Subsequent accounts default to editor.
+## Starter content and updates
+
+Local and hosted installations use the same tracked `cms data` importer. Both `cms provision` and `cms data setup` read the JSON files and media in `packages/cms-payload/starter` by default. Use `cms data setup --plan` to inspect them offline. Pass `--directory` to either command to use custom files. The starter provides a hero, a resource center, a listing, three illustrated guides with localized alt text and fixed publication dates, navigation and an announcement. The storefront recipe adds a link to `/products` and a Product Collection between the hero and featured guides. Provision the Commerce catalog separately.
+
+To customize the starter before installing, export the profile and its media, edit the files and check them offline. Run these examples from `apps/cli`.
 
 ```sh
-pnpm cli cms data model
-pnpm cli cms data schema
 pnpm cli cms data init --directory ./content
 pnpm cli cms data validate --directory ./content
 pnpm cli cms data setup --directory ./content --plan
-pnpm cli cms migrate
-pnpm cli cms data setup --directory ./content --state-directory .migrate
+pnpm cli cms provision --local --directory ./content --state-directory .migrate
 ```
 
-The model reflects the installed blocks. Validation and planning run offline. For category-backed product collections, supply the Commerce source via `--commerce-directory` and the same migration state used for Commerce. Use trusted profiles and asset sources only. Local API writes bypass access checks and trigger the optional indexing hooks. Add `--revalidate` when importing into a running storefront.
+For a hosted install, replace the last command with `pnpm cli --env-file /absolute/path/to/bootstrap.env cms provision --directory ./content --state-directory .migrate`. The Brands add-on installs its own tenant content and does not accept `--directory`.
 
-On first import, pages, media and site settings must all be empty. Preserve the private state directory between runs, including the destination marker and migration journal. Use a new state directory for a recreated database. Reruns update changed records by stable source key. Removing an item from the profile does not delete it. Page translations share a slug and article image. Each locale can be published or left in draft independently. Use `/` for the home page. Use the native seed for the separate Brands composition.
+After installation, apply profile edits with `pnpm cli cms data setup --directory ./content --state-directory .migrate`. If you installed the starter, export it with `cms data init --directory ./content` before editing. For hosted updates pass the matching runtime settings with `--env-file`. Migration and update commands can also read the local Web environment. Supply `--commerce-directory` and the corresponding Commerce migration state for category references. Use trusted profiles and asset sources only. Local API writes bypass access checks. With Search installed, provisioning and content updates leave records pending until the application ID and Content writer key are configured. Configure the writer and run `cms search reindex`.
+
+Provisioning requires a fresh destination. A failed installation can leave partial state. Inspect the reported error and repair the project in place or start with a new database, media storage and migration state. For an initial import the pages, media and site settings collections must be empty. Keep the private state directory, including its destination marker and migration journal. Reruns update changed records by stable key. Removing an item from the profile leaves its destination record intact. Translations share a path, article image and publication date. Each locale may be published or left in draft independently. Use `/` for the homepage.
+
+To restart locally from scratch, stop Web, recreate the database volume and empty `packages/cms-payload/.cache/media`. Use a new state directory for the recreated database. Keep the generated private environment files and use the same port and origin.
 
 ## Delivery and editorial behavior
 
-The storefront uses the Local API, with explicit `overrideAccess: false`. Anonymous reads use `user: null` and published-only access rules. Pages and site settings support drafts and versions; media is public website imagery. One Pages collection owns unique lowercase paths across landing pages and articles. Paths are shared across locales; titles, content, navigation and SEO are localized with the installed default-locale fallback. `/cms` and `/api` are reserved. Seed content includes an illustrated homepage, resource center, three complete articles, brand name, navigation, footer and announcement. Commerce compositions also receive an Equipment page with a product collection. The native Pages editor exposes article body fields when `kind` is `article`, and landing-page blocks otherwise. Article pages and cards format publication dates for the reader's locale using UTC calendar days. Featured Articles preserves editorial selection order; Latest Articles sorts by publication date and creation time. Public article collections enforce published-only access, while authenticated previews can include drafts.
+The storefront uses the Local API, with explicit `overrideAccess: false`. Anonymous reads use `user: null` and published-only access rules. Pages and site settings support drafts and versions; media is public website imagery. One Pages collection owns unique lowercase paths across landing pages and articles. Paths are shared across locales; titles, content, navigation and SEO are localized with the installed default-locale fallback. `/cms` and `/api` are reserved. The native Pages editor exposes article body fields when `kind` is `article`, and landing-page blocks otherwise. Article pages and cards format publication dates for the reader's locale using UTC calendar days. Featured Articles preserves editorial selection order; Latest Articles sorts by publication date and creation time. Public article collections enforce published-only access, while authenticated previews can include drafts.
 
 Public reads run inside `"use cache"`, use `cacheLife("cms")`, and share the `cms` tag. Cache Components stays enabled. Request headers and Draft Mode are inspected outside the cached functions. Preview requires both a Draft Mode cookie and a currently valid Payload editorial session. Preview reads drafts without entering the shared cache. `/api/draft` derives its destination from the stored document and sets the requested locale cookie; `/api/disable-draft` exits preview. Native live preview saves drafts and refreshes the authenticated iframe after autosave.
 
@@ -68,7 +68,7 @@ The plugin compares public snapshots during writes and sends affected tags to Ne
 
 Next.js route handlers and server actions get cache invalidation automatically. If Search is installed, wrap custom Local API writes in `withSearchDelivery` from `@repo/cms/lib/search-delivery` to schedule indexing after the request. The included REST, GraphQL and editor handlers already do this.
 
-Seeds and portable imports skip per-write cache work. For imports into a running site, use `cms data setup --revalidate` with the database URL, `PAYLOAD_PUBLIC_URL` and `REVALIDATION_SECRET` (at least 32 characters) together in the Web app’s `.env` or together in the CLI environment. Use HTTPS outside local development. Cache expiration and Search delivery run independently, even after a partial import. For external scripts, send an authenticated `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>` and JSON `{"tags":["cms"]}` after commit. A process outside Next.js cannot expire the storefront cache directly.
+Provisioning and profile imports skip per-write cache work. For imports into a running site, use `cms data setup --revalidate` with the database URL, `PAYLOAD_PUBLIC_URL` and `REVALIDATION_SECRET` (at least 32 characters) together in the Web app’s `.env` or together in the CLI environment. Use HTTPS outside local development. Cache expiration and Search delivery run independently, even after a partial import. For external scripts, send an authenticated `POST /api/revalidate` with `Authorization: Bearer <REVALIDATION_SECRET>` and JSON `{"tags":["cms"]}` after commit. A process outside Next.js cannot expire the storefront cache directly.
 
 ## Optional Commerce and Search
 
@@ -112,7 +112,7 @@ Web needs `ALGOLIA_APPLICATION_ID`, `ALGOLIA_SEARCH_API_KEY`, `ALGOLIA_CONTENT_W
 
 Reindex bypasses fingerprints and prunes orphan records. Reindex, prune and clear accept repeatable `--id <page-id>`. Prune and clear support `--dry-run`. Clear resets tracking for the selected scope, including pending and failed work. Run reindex to restore all published records. Schedule destructive maintenance during a quiet period. Inventory scans retain only object IDs before deletion. For large sites, prefer the CLI with `--batch-size` (1–1000, default 100) because Admin actions are limited by the hosting request timeout.
 
-Background delivery only selects pending records. After correcting a failure, use **Retry failed** in the editor or run `cms search index`. Cache expiration runs independently. Resource seeding uses one curated collection on `/resources`; `/articles` separately demonstrates the automatic Latest Articles collection.
+Background delivery only selects pending records. After correcting a failure, use **Retry failed** in the editor or run `cms search index`. Cache expiration runs independently. The starter profile uses one curated collection on `/resources`; `/articles` separately demonstrates the automatic Latest Articles collection.
 
 Native types and migration snapshots are generated from canonical source with all integrations selected. The shipped types describe that full schema. Regenerate types locally to restrict them to the installed collections. Shared native migrations contain the tables for optional Payload fields. Only the Search recipe installs the generated migrations and snapshots for Search Entries and the page visibility field. CMS-only compositions omit the corresponding native fields, collections and integration code. Do not create a new native migration from a reduced composition: it could propose dropping optional tables. Generate schema migrations with every optional integration and every shipped locale enabled, review them, then apply them explicitly to each database before releasing compatible code.
 
@@ -143,9 +143,9 @@ Storage adapters are registered through the top-level `storage` configuration. B
 ### Vercel demo checklist
 
 1. Set the Web project Root Directory to `workspaces/cms-payload/apps/web`. Enable outside-root source access and Node 24. Its app-local `vercel.json` composes and installs the workspace, then builds Web through Turbo. Keep preview and initial production access protected during bootstrap.
-2. Connect [Neon via Vercel Marketplace](https://vercel.com/marketplace/neon/neon). Web, seed and import use pooled `DATABASE_URL`. The `cms migrate` command prefers direct `DATABASE_URL_UNPOOLED`. Leave `DATABASE_URI` unset for Marketplace. An explicit `DATABASE_URI` selects a separate connection pair with optional `DATABASE_URI_UNPOOLED`. Provide one complete pair per environment. Check the target branch before migrating.
+2. Connect [Neon via Vercel Marketplace](https://vercel.com/marketplace/neon/neon). Web and imports use pooled `DATABASE_URL`. The `cms migrate` command prefers direct `DATABASE_URL_UNPOOLED`. Leave `DATABASE_URI` unset for Marketplace. An explicit `DATABASE_URI` selects a separate connection pair with optional `DATABASE_URI_UNPOOLED`. Provide one complete pair per environment. Check the target branch before migrating.
 3. Set `PAYLOAD_STORAGE=s3`, the bucket, public root URL, region and credentials as described above. Use a dedicated bucket per deployment environment and grant the server read, write and delete access. Configure [Payload direct uploads](https://payloadcms.com/docs/upload/storage-adapters) with bucket CORS for the exact editor origin and the provider's signed upload methods and headers.
-4. Configure the two public origins and secrets above, plus the installed Web integrations. Use private CLI configuration matching the deployment. Run `cms migrate` once, then `cms seed --demo` with private admin credentials for the fresh demo. For portable data use the alternative import flow above. Keep admin bootstrap credentials out of Web. Deploy after bootstrap. Preview branches also need the correct schema before build.
+4. Configure the two public origins and secrets above, plus the installed Web integrations. Use private CLI configuration matching the deployment. Run `cms provision` with the private bootstrap environment for a fresh demo. Keep admin bootstrap credentials out of Web. Deploy after bootstrap. Preview branches also need the correct schema before build.
 5. Confirm an unauthenticated POST to `/api/revalidate` returns 401. Check login, public and draft views, upload and replacement, article publication, related page refresh and sitemap changes before opening access. A local Docker provision does not create cloud resources.
 
 A local production build can exercise Neon storage and database access. Verify deployment protection, browser uploads and email recovery separately on the hosted site.
@@ -175,6 +175,6 @@ This integration pins matching `4.0.0-beta.15` packages, Next.js16.5.3, Node24.2
 
 The fresh schemas include native array/block physical IDs and public row UUIDs, expanded auth-session metadata, file transform/stored metadata and cloud upload sessions. They were generated with cloud client uploads enabled and the union of the shipped editorial and Commerce locale profiles (including Canadian English/French); local configurations use a subset of that baseline. Native generated SDK locale types reference the installed i18n Locale, rather than freezing the maintainer profile into every customer. PostgreSQL migrations also encode installed locales. After customizing localization, generate/review the corresponding native migration before provisioning or serving that profile.
 
-The v4 schema history is a fresh initial baseline, not an upgrade path for the previous WIP databases. Recreate the local editorial database/volume, then run `cms provision` to migrate and seed from scratch. Do not apply this initial migration over a database initialized by the earlier v3 implementation. This reset is intentional for the zero-user prototype. CMS commands remain in the existing Effect CLI.
+The v4 schema history is a fresh initial baseline, not an upgrade path for the previous WIP databases. Recreate the local editorial database/volume, then run `cms provision --local` with fresh migration state. Do not apply this initial migration over a database initialized by the earlier v3 implementation. This reset is intentional for the zero-user prototype. CMS commands remain in the existing Effect CLI.
 
 Public Local API reads continue to pass `overrideAccess: false`; trusted provisioning and Search tracking explicitly bypass access. Historical page/settings versions require a current editorial session. The v4 editor defaults publication to the active locale; use its Publish all locales action when appropriate. Publication status is locale-specific, so field fallback alone does not publish another locale. Starter pages explicitly populate and publish each supported locale, using curated translations when available and English starter content otherwise. Public caching still uses Cache Components with request/preview context outside cached functions.

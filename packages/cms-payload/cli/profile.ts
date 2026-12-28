@@ -1,27 +1,34 @@
 import { installedContentModel } from "@repo/cms-core";
 import type {
   ContentProfile,
+  ContentLink,
   ContentModel,
   ContentEntry,
   ContentDependencies,
   RichText,
   ContentBlock,
 } from "@repo/cms-core";
-import { defaultContent } from "@repo/cms-core/default-content";
 import { linkPath } from "@repo/cms-core/profile";
 
 import { pageBlocks } from "../blocks";
 import { pagePath } from "../lib/paths";
 import type { Page } from "../payload-types";
 
+export const starterDirectory = `${import.meta.dirname}/../starter`;
+
 export function payloadModel(): ContentModel {
-  const model = installedContentModel(
+  const baseModel = installedContentModel(
     pageBlocks.some((block) => block.slug === "productCollection")
   );
-  return { ...model, blockTypes: [...model.blockTypes, "featured-articles"] };
+  return {
+    ...baseModel,
+    blockTypes: [
+      ...baseModel.blockTypes,
+      "featured-articles",
+      "latest-articles",
+    ],
+  };
 }
-export const starterContent = (model: ContentModel) =>
-  defaultContent(model, ({ hero, guides }) => [hero, guides]);
 
 function slugOf(path: string) {
   const slug = path.slice(1) || "home";
@@ -34,6 +41,7 @@ function slugOf(path: string) {
 export function validatePayloadProfile(profile: ContentProfile) {
   const routes = new Map<string, string>();
   const owners = new Map<string, string>();
+  const dates = new Map<string, string | undefined>();
   const images = new Map<string, string | undefined>();
   for (const entry of profile.entries) {
     const slug = slugOf(entry.path);
@@ -56,6 +64,12 @@ export function validatePayloadProfile(profile: ContentProfile) {
         );
       }
       images.set(entry.key, entry.imageKey);
+      if (dates.has(entry.key) && dates.get(entry.key) !== entry.publishedAt) {
+        throw new Error(
+          `Payload article translations share one publication date: ${entry.key}`
+        );
+      }
+      dates.set(entry.key, entry.publishedAt);
     }
   }
   for (const asset of profile.assets) {
@@ -116,12 +130,12 @@ const description = (body?: RichText) =>
     ?.map((node) => node.children.map((span) => span.text).join(""))
     .join("\n\n");
 
-export function entryData(
-  entry: ContentEntry,
-  profile: ContentProfile,
-  dependencies: ContentDependencies
+function payloadBlocks(
+  blocks: readonly ContentBlock[],
+  dependencies: ContentDependencies,
+  resolveLink: (link: ContentLink) => string
 ) {
-  function mapBlock(block: ContentBlock): NonNullable<Page["blocks"]>[number] {
+  return blocks.map((block): NonNullable<Page["blocks"]>[number] => {
     switch (block.type) {
       case "rich-text": {
         return { blockType: "richText", content: lexical(block.body) };
@@ -137,8 +151,16 @@ export function entryData(
             : null,
           links: block.links?.map((link) => ({
             label: link.label,
-            url: linkPath(profile, link, entry.locale),
+            url: resolveLink(link),
           })),
+        };
+      }
+      case "latest-articles": {
+        return {
+          blockType: "latestArticles",
+          title: block.title,
+          description: description(block.body),
+          limit: block.limit,
         };
       }
       case "featured-articles": {
@@ -166,7 +188,14 @@ export function entryData(
         throw new Error("Unsupported Payload block");
       }
     }
-  }
+  });
+}
+
+export function entryData(
+  entry: ContentEntry,
+  profile: ContentProfile,
+  dependencies: ContentDependencies
+) {
   const base = {
     title: entry.title,
     slug: slugOf(entry.path),
@@ -178,9 +207,16 @@ export function entryData(
         kind: "article" as const,
         body: lexical(entry.body),
         summary: entry.summary,
+        publishedAt: entry.publishedAt,
         image: entry.imageKey
           ? Number(dependencies.assets[entry.imageKey])
           : null,
       }
-    : { ...base, kind: "landing" as const, blocks: entry.blocks.map(mapBlock) };
+    : {
+        ...base,
+        kind: "landing" as const,
+        blocks: payloadBlocks(entry.blocks, dependencies, (link) =>
+          linkPath(profile, link, entry.locale)
+        ),
+      };
 }

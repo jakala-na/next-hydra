@@ -324,7 +324,19 @@ export async function indexTracked(
 
 export async function drainContentSearch(ids?: readonly number[]) {
   const { getCms } = await import("../client");
-  return await indexTracked(await getCms(), {
+  const cms = await getCms();
+  // Imports drain the full pending set. Leave it untouched until Search is provisioned.
+  if (
+    !ids &&
+    (!process.env.ALGOLIA_APPLICATION_ID ||
+      !process.env.ALGOLIA_CONTENT_WRITE_API_KEY)
+  ) {
+    cms.logger.warn(
+      "Search delivery deferred. Configure the Content writer and run cms search reindex."
+    );
+    return { drained: 0, remaining: true };
+  }
+  return await indexTracked(cms, {
     ids,
     mode: "pending",
   });

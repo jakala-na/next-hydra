@@ -1,17 +1,17 @@
 # Contentful provider
 
-This provider uses the US Contentful endpoints. The starter importer and Live Preview setup use the default locale. Published pages and search use the workspace locales. Both site variants include a homepage at `/`, a maintenance article, and header and footer menus. Selecting Algolia adds [content search](#algolia-search). Use the same default locale in Contentful and `packages/site-config/localization.ts`. Configure every workspace locale in Contentful before enabling it on the site.
+This provider uses the US Contentful endpoints. The starter importer and Live Preview setup use the default locale. The installed starter uses English copy in that locale. Contentful supplies article publication dates, so omit `publishedAt` in custom files. Published pages and search use the workspace locales. Both site variants include a homepage at `/`, a maintenance article, and header and footer menus. Selecting Algolia adds [content search](#algolia-search). Use the same default locale in Contentful and `packages/site-config/localization.ts`. Configure every workspace locale in Contentful before enabling it on the site.
 
 ## Starter content
 
-Composition installs one homepage recipe at `recipe/homepage.ts`. Both `cms data init` and `cms provision` use it.
+Composition installs the selected JSON files in `packages/cms-contentful/starter`. Both `cms provision` and `cms data setup` read this directory by default. Pass `--directory` to either command to use your own files. Both paths use the same Migrate SDK definitions and tracking. Preview the installed starter offline with `pnpm --filter cli cli cms data setup --plan`.
 
 | Project | Homepage blocks in display order |
 | --- | --- |
 | CMS only | Hero linking to the maintenance guide, featured articles |
 | CMS with Shopify or commercetools | Hero linking to the maintenance guide, three products from the active catalog, featured articles |
 
-Commerce projects include the product content type, renderer and GraphQL fields. The default grid needs no category import. For a custom profile, see [Customize the initial demo content](#customize-the-initial-demo-content).
+Commerce projects include the product content type, renderer and GraphQL fields. The default grid needs no category import. For a custom profile, see [Customize the starter content](#customize-the-starter-content).
 
 ## Provision a site
 
@@ -66,7 +66,7 @@ The local publisher creates a new file. If `apps/web/.env.local` already exists,
 
 If your organization provides an app access token for the target environment, skip the app setup. In your private `app.env` file, set `CONTENTFUL_SPACE_ID`, `CONTENTFUL_ENVIRONMENT` and `CONTENTFUL_APP_ACCESS_TOKEN` alongside the delivery and preview tokens. Omit `CONTENTFUL_APP_DEFINITION_ID` and `CONTENTFUL_APP_PRIVATE_KEY_FILE`. If the token expires, get a fresh one and rerun the command with the same state directory.
 
-## Customize the initial demo content
+## Customize the starter content
 
 The following commands work offline. Choose a fresh directory and follow the [shared profile guide](../cms-core/README.md). To use the edited profile on first import, pass the same `--directory` to `cms provision`.
 
@@ -77,7 +77,7 @@ pnpm --filter cli cli cms data validate --directory "$PWD/content"
 pnpm --filter cli cli cms data setup --directory "$PWD/content" --plan
 ```
 
-The demo import is a one-time setup. To retry an interrupted import, use the same profile, target and state directory. Make later editorial changes in Contentful and use `cms migrate` for schema upgrades. An enabled announcement appears only when it has a message, link title and valid link URL. Use HTTP(S) URLs ending in jpg, jpeg, png, gif or webp for images. Local files use the separate Upload API, whose app access still needs live verification.
+The starter import is a one-time setup. To retry an interrupted import, use the same profile, target and state directory. Make later editorial changes in Contentful and use `cms migrate` for schema upgrades. An enabled announcement appears only when it has a message, link title and valid link URL. Use HTTP(S) URLs ending in jpg, jpeg, png, gif or webp for images. Local files use the separate Upload API, whose app access still needs live verification.
 
 ```sh
 pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms data setup \
@@ -86,7 +86,7 @@ pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms data setup \
 
 ### Preview the import before publishing
 
-`cms provision` saves and publishes demo content automatically. To inspect the drafts first, install the model with `cms migrate`, prepare your content directory, then run the following command.
+`cms provision` saves and publishes starter content automatically. To inspect the drafts first, install the model with `cms migrate`, prepare your content directory, then run the following command.
 
 ```sh
 pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms data setup \

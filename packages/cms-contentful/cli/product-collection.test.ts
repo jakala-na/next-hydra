@@ -13,10 +13,15 @@ import { Effect, Redacted, Schema } from "effect";
 import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { contentfulModel, starterContent } from "./content-model";
+import { contentfulModel } from "./content-model";
 import { contentfulDestination } from "./destination";
 import { managementClient } from "./management";
-import { mockAppToken, mockEnvironment, runWith } from "./test-environment";
+import {
+  mockAppToken,
+  mockEnvironment,
+  runWith,
+  starterContent,
+} from "./test-environment";
 
 const starter = starterContent(contentfulModel());
 const profile: ContentProfile = {

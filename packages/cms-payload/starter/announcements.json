@@ -1,0 +1,32 @@
+[
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "en-US",
+    "message": "Equipment guidance for your next project",
+    "link": {
+      "entryKey": "resources",
+      "label": "Explore resources"
+    }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "en-CA",
+    "message": "Equipment guidance for your next project",
+    "link": {
+      "entryKey": "resources",
+      "label": "Explore resources"
+    }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "fr-CA",
+    "message": "Des conseils sur l’équipement pour votre prochain projet",
+    "link": {
+      "entryKey": "resources",
+      "label": "Explorer les ressources"
+    }
+  }
+]

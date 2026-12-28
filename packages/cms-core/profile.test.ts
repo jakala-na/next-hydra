@@ -7,7 +7,11 @@ import {
   ContentProfile,
   richTextHtml,
 } from "./model";
-import { validateContentProfile, validateContentCategories } from "./profile";
+import {
+  localizeStarter,
+  validateContentProfile,
+  validateContentCategories,
+} from "./profile";
 
 describe("Portable CMS content", () => {
   const model = {
@@ -20,6 +24,66 @@ describe("Portable CMS content", () => {
     const profile = defaultContent({ ...model, locales: ["en-US", "de-DE"] });
     expect(validateContentProfile(profile, model).entries).toHaveLength(4);
     expect(jsonSchema(ContentProfile).$schema).toContain("2020-12");
+  });
+
+  it("selects starter translations and uses default copy only for unprovided locales", () => {
+    const source = defaultContent({ ...model, locales: ["en-US", "fr-CA"] });
+    const localized = localizeStarter(
+      {
+        ...source,
+        assets: [
+          {
+            key: "cover",
+            source: "cover.jpg",
+            alt: { "en-US": "Cover", "fr-CA": "Couverture" },
+          },
+        ],
+        announcements: source.model.locales.map((locale) => ({
+          key: "notice",
+          enabled: true,
+          locale,
+          message: locale,
+          link: { label: "Home", url: "/" },
+        })),
+      },
+      { ...model, defaultLocale: "fr-CA", locales: ["fr-CA", "de-DE"] }
+    );
+    expect(localized.assets[0]?.alt).toEqual({
+      "fr-CA": "Couverture",
+      "de-DE": "Cover",
+    });
+    expect(
+      localized.announcements.map(({ locale, message }) => [locale, message])
+    ).toEqual([
+      ["fr-CA", "fr-CA"],
+      ["de-DE", "en-US"],
+    ]);
+    for (const items of [localized.entries, localized.navigation]) {
+      expect(new Set(items.map((item) => item.locale))).toEqual(
+        new Set(localized.model.locales)
+      );
+    }
+    expect(() => validateContentProfile(localized, model)).toThrow(
+      "outside the workspace"
+    );
+  });
+
+  it("validates the publication day before converting a timestamp to UTC", () => {
+    const profile = defaultContent(model);
+    const dated = (publishedAt: string) => ({
+      ...profile,
+      entries: profile.entries.map((entry) =>
+        entry.type === "article" ? { ...entry, publishedAt } : entry
+      ),
+    });
+    expect(() =>
+      validateContentProfile(dated("2024-02-31T01:30:00Z"), model)
+    ).toThrow("Invalid article publication date");
+    const leapDay = dated("2024-02-29T23:30:00-08:00");
+    expect(validateContentProfile(leapDay, model)).toEqual(leapDay);
+    expect(() =>
+      validateContentProfile(leapDay, { ...model, systemPublicationDate: true })
+    ).toThrow("publishedAt");
   });
 
   it("rejects stored paths that web routing would change", () => {

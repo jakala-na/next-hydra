@@ -1,0 +1,12 @@
+[
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "en-US",
+    "message": "Equipment guidance for your next project",
+    "link": {
+      "entryKey": "resources",
+      "label": "Explore resources"
+    }
+  }
+]

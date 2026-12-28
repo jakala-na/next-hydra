@@ -1,0 +1,170 @@
+[
+  {
+    "key": "main",
+    "locale": "en-US",
+    "brandName": "Equipment & expertise",
+    "footerDescription": "Practical guidance for the work ahead.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Resources"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Articles"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Home"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Resources"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Browse every guide in the resource center.",
+            "label": "All equipment guides"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Choosing the right excavator for the job",
+            "description": "Select an excavator from real site constraints."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "A practical preventive maintenance checklist",
+            "description": "Build a maintenance routine that prevents downtime."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Understanding operating weight and ground pressure",
+            "description": "Evaluate stability and surface impact correctly."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "main",
+    "locale": "en-CA",
+    "brandName": "Equipment & expertise",
+    "footerDescription": "Practical guidance for the work ahead.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Resources"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Articles"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Home"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Resources"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Browse every guide in the resource center.",
+            "label": "All equipment guides"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Choosing the right excavator for the job",
+            "description": "Select an excavator from real site constraints."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "A practical preventive maintenance checklist",
+            "description": "Build a maintenance routine that prevents downtime."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Understanding operating weight and ground pressure",
+            "description": "Evaluate stability and surface impact correctly."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "main",
+    "locale": "fr-CA",
+    "brandName": "Équipement et expertise",
+    "footerDescription": "Des conseils pratiques pour vos travaux.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Ressources"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Articles"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Accueil"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Ressources"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Consultez tous les guides dans le centre de ressources.",
+            "label": "Tous les guides sur l’équipement"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Choisir la bonne pelle pour le chantier",
+            "description": "Choisissez une pelle en fonction des contraintes réelles du chantier."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Une liste de vérification pratique pour l’entretien préventif",
+            "description": "Établissez une routine d’entretien qui prévient les arrêts."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Comprendre le poids en ordre de marche et la pression au sol",
+            "description": "Évaluez correctement la stabilité et l’effet sur les surfaces."
+          }
+        ]
+      }
+    ]
+  }
+]

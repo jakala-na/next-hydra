@@ -11,7 +11,11 @@ export const linkHref = z
   .string()
   .regex(/^(?:https?:\/\/|\/(?!\/)|mailto:|tel:|#)/u);
 const link = z.object({ href: linkHref, title: z.string() });
-const item = link.extend({ children: z.array(link).optional() });
+const item = link.extend({
+  children: z
+    .array(link.extend({ description: z.string().optional() }))
+    .optional(),
+});
 export const menu = z.object({ items: z.array(item) });
 const richTextDocument = z.custom<Document>(
   (value: Document) => validateRichTextDocument(value).length === 0

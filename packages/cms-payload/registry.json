@@ -6,7 +6,7 @@
       "type": "registry:item",
       "title": "Payload CMS provider",
       "description": "Embedded Payload CMS with PostgreSQL, editorial previews and Local API reads.",
-      "docs": "Run pnpm --filter cli cli cms provision for a local Docker database and seed. For the Vercel demo, connect Neon via Marketplace and configure Payload secrets and S3-compatible storage. See packages/cms-payload/README.md.",
+      "docs": "Use pnpm --filter cli cli cms provision --local for Docker or supply a private --env-file for hosted provisioning. For the Vercel demo, connect Neon via Marketplace and configure Payload secrets and S3-compatible storage. See packages/cms-payload/README.md.",
       "meta": {
         "nextHydra": {
           "id": "next-hydra/cms/payload",
@@ -92,6 +92,11 @@
             }
           ],
           "conditionalDependencies": [
+            {
+              "providers": ["cms"],
+              "excludeProviders": ["commerce"],
+              "items": ["cms-payload-editorial"]
+            },
             { "providers": ["commerce"], "items": ["cms-payload-commerce"] },
             { "providers": ["search"], "items": ["cms-payload-search"] }
           ],
@@ -115,20 +120,20 @@
               "target": "patches/payload-cache@0.8.1.patch"
             },
             {
-              "source": "packages/cms-payload/seed/media/article-excavator-selection.jpg",
-              "target": "packages/cms-payload/seed/media/article-excavator-selection.jpg"
+              "source": "packages/cms-payload/starter/media/article-excavator-selection.jpg",
+              "target": "packages/cms-payload/starter/media/article-excavator-selection.jpg"
             },
             {
-              "source": "packages/cms-payload/seed/media/article-ground-pressure.jpg",
-              "target": "packages/cms-payload/seed/media/article-ground-pressure.jpg"
+              "source": "packages/cms-payload/starter/media/article-ground-pressure.jpg",
+              "target": "packages/cms-payload/starter/media/article-ground-pressure.jpg"
             },
             {
-              "source": "packages/cms-payload/seed/media/article-preventive-maintenance.jpg",
-              "target": "packages/cms-payload/seed/media/article-preventive-maintenance.jpg"
+              "source": "packages/cms-payload/starter/media/article-preventive-maintenance.jpg",
+              "target": "packages/cms-payload/starter/media/article-preventive-maintenance.jpg"
             },
             {
-              "source": "packages/cms-payload/seed/media/equipment-hero.webp",
-              "target": "packages/cms-payload/seed/media/equipment-hero.webp"
+              "source": "packages/cms-payload/starter/media/equipment-hero.webp",
+              "target": "packages/cms-payload/starter/media/equipment-hero.webp"
             }
           ]
         },
@@ -241,19 +246,18 @@
           "steps": [
             {
               "id": "cms.payload.provision",
-              "title": "Provision PostgreSQL and starter content",
+              "title": "Local installation with Docker",
               "order": 10,
-              "detail": "For local development, start Docker and provision a fresh database and empty media storage. The command writes private connection and bootstrap environment files, applies migrations and seeds native content. See packages/cms-payload/README.md.",
-              "commands": ["pnpm --filter cli cli cms provision"]
+              "detail": "For local development, start Docker and provision a fresh database and empty media storage. The command writes private connection and bootstrap environment files, applies migrations, creates the administrator and imports starter content. See packages/cms-payload/README.md.",
+              "commands": ["pnpm --filter cli cli cms provision --local"]
             },
             {
               "id": "cms.payload.deploy",
-              "title": "Configure hosted PostgreSQL and media storage",
+              "title": "Alternative hosted installation",
               "order": 20,
-              "detail": "For Vercel, connect Neon via Marketplace (DATABASE_URL and DATABASE_URL_UNPOOLED), configure PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, REVALIDATION_SECRET and S3-compatible storage. Apply cms migrate and bootstrap the protected deployment before exposing the editor.",
+              "detail": "For Vercel, connect Neon via Marketplace (DATABASE_URL and DATABASE_URL_UNPOOLED), configure PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, REVALIDATION_SECRET and S3-compatible storage. Supply the database and storage settings, PAYLOAD_STORAGE, Payload secret, public URL and bootstrap administrator credentials in a private file. Provision once before deployment.",
               "commands": [
-                "pnpm --filter cli cli cms migrate",
-                "pnpm --filter cli cli cms seed"
+                "pnpm --filter cli cli --env-file /absolute/path/to/bootstrap.env cms provision"
               ]
             }
           ]
@@ -546,18 +550,8 @@
           "type": "registry:file"
         },
         {
-          "path": "scripts/seed.ts",
-          "target": "~/packages/cms-payload/scripts/seed.ts",
-          "type": "registry:file"
-        },
-        {
           "path": "security.ts",
           "target": "~/packages/cms-payload/security.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "seed/articles.json",
-          "target": "~/packages/cms-payload/seed/articles.json",
           "type": "registry:file"
         },
         {
@@ -582,6 +576,46 @@
         }
       ],
       "registryDependencies": ["cms-core", "payload-lint"]
+    },
+    {
+      "name": "cms-payload-editorial",
+      "type": "registry:item",
+      "title": "Payload editorial homepage",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/payload-editorial",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/payload"] },
+          "providerSlots": { "commerce": "forbidden" }
+        }
+      },
+      "files": [
+        {
+          "path": "registry/editorial/starter/announcements.json",
+          "target": "~/packages/cms-payload/starter/announcements.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/assets.json",
+          "target": "~/packages/cms-payload/starter/assets.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/content-model.json",
+          "target": "~/packages/cms-payload/starter/content-model.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/entries.json",
+          "target": "~/packages/cms-payload/starter/entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/navigation.json",
+          "target": "~/packages/cms-payload/starter/navigation.json",
+          "type": "registry:file"
+        }
+      ]
     },
     {
       "name": "cms-payload-commerce",
@@ -621,6 +655,31 @@
         }
       },
       "files": [
+        {
+          "path": "starter/announcements.json",
+          "target": "~/packages/cms-payload/starter/announcements.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/assets.json",
+          "target": "~/packages/cms-payload/starter/assets.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/content-model.json",
+          "target": "~/packages/cms-payload/starter/content-model.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/entries.json",
+          "target": "~/packages/cms-payload/starter/entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/navigation.json",
+          "target": "~/packages/cms-payload/starter/navigation.json",
+          "type": "registry:file"
+        },
         {
           "path": "commerce-schema.ts",
           "target": "~/packages/cms-payload/commerce-schema.ts",

@@ -55,6 +55,10 @@ try {
   if (!process.env.PAYLOAD_ADMIN_EMAIL || !process.env.PAYLOAD_ADMIN_PASSWORD) {
     throw new Error("Provide the initial editorial credentials");
   }
+  const users = await cms.count({ collection: "users", overrideAccess: true });
+  if (users.totalDocs) {
+    throw new Error("Payload already has users. Provision a fresh database.");
+  }
   await cms.create({
     collection: "users",
     data: {
@@ -94,7 +98,7 @@ try {
     const imageData = await readFile(
       path.resolve(
         import.meta.dirname,
-        "../../cms-payload/seed/media",
+        "../../cms-payload/starter/media",
         entry.image
       )
     );

@@ -1,13 +1,14 @@
 import { toUserError } from "@repo/cli-core/user-error";
 import {
   contentAuthoringCommands,
+  contentDirectoryFlag,
   contentSetupFlags,
   setupContent,
 } from "@repo/cms-core/cli";
 import { Config, ConfigProvider, Console, Effect } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
-import { contentfulModel, starterContent } from "./content-model";
+import { contentfulModel, starterDirectory } from "./content-model";
 import { contentfulDestination } from "./destination";
 import { webhookCommand } from "./gateways";
 import { generateGraphql, syncGraphql } from "./generate";
@@ -81,6 +82,7 @@ export function createCmsCommand<E, R>(
     "setup",
     {
       ...contentSetupFlags,
+      directory: contentDirectoryFlag(starterDirectory),
       ...targetFlags,
       draftOnly: Flag.Boolean("draft-only").pipe(
         Flag.withDefault(false),
@@ -91,6 +93,7 @@ export function createCmsCommand<E, R>(
       setupContent(
         {
           ...options,
+          starterDirectory,
           inlinePublication: options.draftOnly ? "draft" : "publish",
         },
         contentfulModel(),
@@ -143,7 +146,7 @@ export function createCmsCommand<E, R>(
       preview,
       Command.make("data").pipe(
         Command.withSubcommands([
-          ...contentAuthoringCommands(contentfulModel, starterContent),
+          ...contentAuthoringCommands(contentfulModel, starterDirectory),
           setup,
         ])
       ),
