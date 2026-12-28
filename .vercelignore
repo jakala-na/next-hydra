@@ -1,0 +1,9 @@
+# Named workspace composition reads the canonical ignore files, even in CLI uploads.
+!.gitignore
+!**/.gitignore
+.scratch/
+.cache/
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.sample

@@ -13,6 +13,15 @@ export const withCMS = (config: NextConfig): NextConfig => {
     : undefined;
   return withPayload({
     ...config,
+    // file-type loads strtok3's Node entry dynamically for uploads staged on disk.
+    // The default trace only includes the in-memory tokenizer.
+    outputFileTracingIncludes: {
+      ...config.outputFileTracingIncludes,
+      "/api/cms/**": [
+        ...(config.outputFileTracingIncludes?.["/api/cms/**"] ?? []),
+        "../../node_modules/.pnpm/strtok3@*/node_modules/strtok3/lib/*.js",
+      ],
+    },
     images: {
       ...config.images,
       remotePatterns: [
