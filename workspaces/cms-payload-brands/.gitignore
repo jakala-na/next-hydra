@@ -9,3 +9,8 @@
 !/next-hydra.json
 !/apps/*/.gitignore
 !/apps/*/vercel.json
+!/packages/
+/packages/*
+!/packages/site-config/
+/packages/site-config/*
+!/packages/site-config/localization.ts
