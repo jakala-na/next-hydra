@@ -7,9 +7,9 @@ import type { Metadata } from "next";
 import { contentScopes } from "../extensions";
 import { keys } from "../keys";
 import { imageProps } from "./media";
-import { pagePath } from "./paths";
+import { pagePath, scopedLink } from "./paths";
 import { getPage } from "./reads";
-import { getContentScope, scopedLink } from "./scope";
+import { getContentScope } from "./scope";
 
 export async function getPageMetadata({
   locale,

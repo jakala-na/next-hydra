@@ -5,8 +5,8 @@ import { cacheLife, cacheTag } from "next/cache";
 
 import { getCms } from "../client";
 import { contentScopes } from "../extensions";
-import { contentTag, pagePath } from "./paths";
-import { getContentScope, scopedLink } from "./scope";
+import { contentTag, pagePath, scopedLink } from "./paths";
+import { getContentScope } from "./scope";
 import type { ContentScope } from "./scope";
 
 async function publishedPages(scope: ContentScope): Promise<SitemapPage[]> {

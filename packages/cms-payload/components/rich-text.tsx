@@ -5,9 +5,9 @@ import type { Locale } from "@repo/i18n";
 import { z } from "zod";
 
 import { imageProps, scopedMediaUrl } from "../lib/media";
-import { contentPath, localizeLink } from "../lib/paths";
+import { contentPath, localizeLink, scopedLink } from "../lib/paths";
 import type { ContentScope } from "../lib/scope";
-import { getContentScope, scopedLink } from "../lib/scope";
+import { getContentScope } from "../lib/scope";
 import type { Page } from "../payload-types";
 
 const documentLink = z.object({

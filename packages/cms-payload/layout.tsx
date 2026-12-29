@@ -4,9 +4,9 @@ import type { ReactNode } from "react";
 
 import { LivePreview } from "./components/live-preview";
 import { keys } from "./keys";
-import { localizeLink } from "./lib/paths";
+import { localizeLink, scopedLink } from "./lib/paths";
 import { getSettings, previewUser } from "./lib/reads";
-import { getContentScope, scopedLink } from "./lib/scope";
+import { getContentScope } from "./lib/scope";
 
 export async function getNavigation(locale: Locale) {
   const settings = await getSettings(locale);

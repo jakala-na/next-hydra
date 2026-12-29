@@ -7,10 +7,10 @@ import type { Route } from "next";
 
 import { formatArticleDate } from "../../lib/article-date";
 import { articleCardImage, imageProps } from "../../lib/media";
-import { contentPath, localizeLink } from "../../lib/paths";
+import { contentPath, localizeLink, scopedLink } from "../../lib/paths";
 import { getArticles } from "../../lib/reads";
 import { relationshipId } from "../../lib/relationships";
-import { getContentScope, scopedLink } from "../../lib/scope";
+import { getContentScope } from "../../lib/scope";
 import type { ContentScope } from "../../lib/scope";
 import type { Page } from "../../payload-types";
 import { ContentRichText } from "../rich-text";

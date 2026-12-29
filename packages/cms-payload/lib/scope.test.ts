@@ -1,7 +1,7 @@
 import { locales } from "@repo/i18n/config";
 import { describe, expect, it } from "vitest";
 
-import { scopedLink } from "./scope";
+import { scopedLink } from "./paths";
 
 describe("Scoped content links", () => {
   it.each(locales)(

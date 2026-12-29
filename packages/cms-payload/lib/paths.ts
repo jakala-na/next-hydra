@@ -36,5 +36,20 @@ export function contentPath(slug: string, locale: string): string {
   return localizeLink(pagePath(slug), locale);
 }
 
+export function scopedLink(
+  href: string,
+  scope: { pathPrefix: string }
+): string {
+  if (!scope.pathPrefix || !href.startsWith("/") || href.startsWith("//")) {
+    return href;
+  }
+  const locale = locales.find(
+    (value) => href === `/${value}` || href.startsWith(`/${value}/`)
+  );
+  return locale
+    ? `/${locale}${scope.pathPrefix}${href.slice(locale.length + 1)}`
+    : `${scope.pathPrefix}${href}`;
+}
+
 // Shared with CMS Core so operators can explicitly expire all published reads.
 export const contentTag = "cms";
