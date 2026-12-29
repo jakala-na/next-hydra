@@ -1,0 +1,78 @@
+---
+title: Deploy Payload on Vercel
+description: Run the editor and site together with Neon PostgreSQL, public S3-compatible media and Resend.
+---
+
+Payload runs in the Web application. One deployment serves public pages, the editor at `/cms` and the API under `/api/cms`. This guide installs a fresh standalone site from the project’s content files. It does not transfer an existing local database or uploads.
+
+## 1. Choose the destination
+
+Create a Vercel project with **Root Directory** set to `apps/web`. Allow access to workspace packages outside the root, use Node 24.x and choose a function region close to your database. Set a stable HTTPS origin, for example `https://cms.example.com`. Keep Vercel Authentication enabled for **All Deployments** during setup.
+
+Connect [Neon through Vercel Marketplace](https://vercel.com/marketplace/neon/neon) to **Production**. Prepare a separate database branch, bucket, origin and secrets before enabling Preview deployments. Check the branch in both connection strings.
+
+| Setting | Where it belongs |
+| --- | --- |
+| `DATABASE_URL` | Pooled connection for Web and the CLI |
+| `DATABASE_URL_UNPOOLED` | Direct connection for CLI migrations |
+| `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` | The same Web origin, including `https://`, without `/cms` |
+| `CMS_HOMEPAGE_SLUG` | `home` for the starter |
+| `PAYLOAD_SECRET` and `REVALIDATION_SECRET` | Independent random values of at least 32 characters, shared by Web and its trusted CLI environment |
+| `PAYLOAD_ADMIN_EMAIL` and `PAYLOAD_ADMIN_PASSWORD` | Private CLI file for first installation only |
+
+Generate each secret separately with `openssl rand -hex 32`. Store the originals securely. Leave `DATABASE_URI` unset when using Marketplace settings. It selects a different connection pair. Supply both PostgreSQL URLs together in the private CLI file.
+
+## 2. Prepare website media
+
+Create an empty [public-read bucket](https://neon.com/docs/storage/buckets) for this deployment. Give the server credentials read, write and delete access. Add the same storage settings to Web and the private CLI file.
+
+| Setting | Value |
+| --- | --- |
+| `PAYLOAD_STORAGE` | `s3` |
+| `S3_BUCKET` | The bucket name, for example `editorial-media` |
+| `S3_FORCE_PATH_STYLE` | `true` for [Neon S3 compatibility](https://neon.com/docs/storage/s3-compatibility) |
+| `AWS_ENDPOINT_URL_S3` and `AWS_REGION` | Marketplace endpoint and region. `S3_ENDPOINT` and `S3_REGION` override these if set. |
+| `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY` | Server credentials for that storage destination |
+| `S3_PUBLIC_URL` | Complete public bucket root, including the bucket name, for example `https://storage.example.com/editorial-media` |
+
+For Neon, append `/` and the bucket name to the actual endpoint and paste the resulting URL literally. Allow signed uploads in bucket CORS from the exact editor origin. Allow `PUT` with `Content-Type` and `If-None-Match` and expose `ETag`. Keep writes authenticated.
+
+**Uploads are public immediately**, including media attached to drafts. Anyone with a public object URL can read it even when the application requires Vercel Authentication. Setting `S3_PUBLIC_URL` tells the [Payload storage adapter](https://payloadcms.com/docs/upload/storage-adapters) to bypass its file delivery proxy. The setting cannot grant bucket permissions. Leave confidential assets out of this collection.
+
+Payload creates a 16:10 article card crop around the editor’s focal point, up to 2304 × 1440 without upscaling small uploads. Next Image selects responsive widths from that crop. Hero and article detail images use the original dimensions. Changing the focal point gives the crop a fresh URL.
+
+## 3. Configure password recovery
+
+Use a reachable mailbox for the initial administrator. The local example address has no inbox. Configure [Payload email](https://payloadcms.com/docs/email/overview) on Web with `RESEND_FROM` (a plain address on a verified domain) and `RESEND_TOKEN` (a server-side Resend key starting with `re_`). With neither set, messages including password reset links go to the application log. Supplying just one prevents startup.
+
+Vercel Authentication gates access to the deployment. Once through that gate, editors sign in to Payload’s own `users` collection in PostgreSQL. A customer account in Clerk or WorkOS does not grant editor access.
+
+## 4. Install before deploying
+
+Use `packages/cms-payload/.env.example` as a reference. Copy the target connection, origin, secrets and storage settings into a private file outside the repository. Add the two bootstrap credentials there. From the project root, check the plan, then confirm the displayed database and migration hosts before installing.
+
+```bash
+private="$HOME/.config/my-site/production"
+pnpm --filter cli cli cms data setup --plan
+pnpm --filter cli cli --env-file "$private/bootstrap.env" \
+  cms provision --state-directory "$private/state"
+```
+
+For [your own content](/docs/cookbook/your-own-content), add `--directory "$PWD/content"` to both commands. Keep the state directory for future updates. Hosted provisioning uses the supplied environment, applies migrations, creates the administrator and imports content. It leaves cloud resource creation and deployment to you.
+
+Deploy Web. Keep the database migration outside the build. For later releases, prepare a private runtime file with the matching destination settings and no administrator password. Apply pending migrations before releasing the corresponding application code.
+
+```bash
+pnpm --filter cli cli --env-file "$private/runtime.env" cms migrate
+```
+
+To import later edits while Web is running, use `cms data setup` with the same state directory and `--revalidate`. Keep `DATABASE_URL`, `PAYLOAD_PUBLIC_URL` and `REVALIDATION_SECRET` together in the CLI file. The CLI sends an authenticated request to `/api/revalidate`. Verify that the caller can reach the application through deployment protection. A Vercel sign-in page means the request never reached the handler. If you selected Algolia, configure the [Content writer](/docs/cookbook/search-payload) for the same environment.
+
+## 5. Verify the deployment
+
+- Open `/`, `/resources`, `/articles` and `/sitemap.xml`. Check the announcement, hero and featured articles. Storefronts also need the Commerce catalog.
+- Sign in at `/cms`. Request a reset at `/cms/forgot`, follow the emailed link and sign in with the new password.
+- Save a draft and check Live Preview. In a separate browser session with deployment access and no editor cookie, confirm the published version stays unchanged until you publish.
+- Upload a large image through the editor. Verify the browser uploads to storage, the original loads from the public bucket and responsive requests use `/_next/image`. Move the focal point and check that the article card changes.
+- Publish an article change and check its page, referencing cards and sitemap. With Search installed, verify its result in `/search`.
+- When changing domains, update both origin settings and bucket CORS together, rebuild and repeat the preview and reset checks.

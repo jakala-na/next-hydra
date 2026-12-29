@@ -20,6 +20,8 @@ Every project includes `web` and `cli`. The [services and features you choose](/
 | `storybook` | Component development and previews | Storybook add-on |
 | `email` | Transactional email previews | Email preview add-on |
 
+The Payload editor at `/cms` and its API at `/api/cms` run in `web`. The separate Admin app handles staff workflows.
+
 ## Packages
 
 To change how a hero looks across the site, edit `packages/design-system/components/cms/blocks/hero-section.tsx`. To change which field supplies its heading, edit the block in your CMS package.
@@ -27,7 +29,7 @@ To change how a hero looks across the site, edit `packages/design-system/compone
 | Package | Responsibility |
 | --- | --- |
 | `design-system` | React components and styles |
-| `cms-contentful`, `cms-contentstack`, `cms-drupal` | CMS queries and mapping content to component props |
+| `cms-contentful`, `cms-contentstack`, `cms-drupal`, `cms-payload` | CMS queries and mapping content to component props |
 | `search`, `search-algolia` | Search pages, results and the Algolia integration |
 | `auth-clerk`, `auth-workos` | Visitor sign-in and sessions |
 | `commerce-core` | Shared product, cart and order logic |
@@ -46,7 +48,7 @@ The web app uses the same import for every CMS.
 import { Page as CmsPage } from "@repo/cms/components/page";
 ```
 
-In `apps/web/package.json`, the `@repo/cms` alias points to `@repo/cms-contentful`, `@repo/cms-contentstack` or `@repo/cms-drupal`. Open `components/page.tsx` in that package to see how your CMS loads a page.
+In `apps/web/package.json`, the `@repo/cms` alias points to `@repo/cms-contentful`, `@repo/cms-contentstack`, `@repo/cms-drupal` or `@repo/cms-payload`. Open `components/page.tsx` in that package to see how your CMS loads a page.
 
 ## Next
 

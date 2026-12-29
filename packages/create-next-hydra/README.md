@@ -83,6 +83,8 @@ pnpm dlx create-next-hydra@latest content-site --yes \
   --cms contentstack --without auth --without commerce --without search
 ```
 
+For an embedded Payload site, choose `--cms payload --without auth --without commerce --without search`. The generated project includes the editor and PostgreSQL migrations. Run `pnpm --filter cli cli cms provision --local` from its root with Docker running, then `pnpm --filter web dev:app --port 3018`. For other installation targets see `packages/cms-payload/README.md` in the generated project.
+
 Repeat `--add-on <selection>` to include multiple Add-ons. The root registry's `name` supplies the default namespace. For example, `--cms contentful` selects `next-hydra/cms/contentful` and `--add-on commerce-data` selects `next-hydra/add-on/commerce-data`. Names can contain subpaths. The catalog reports the CLI value as `selectionName`, the registry item as `name` and the stable ID as `id`. Existing item names, full IDs, JSON files, URLs, GitHub references such as `owner/repository/item#ref` and ShadCN addresses remain supported.
 
 ### Select from another registry
@@ -279,6 +281,10 @@ pnpm --dir workspaces/commercetools-hosted exec turbo run typecheck test
 ```
 
 Neither task needs environment variables or a connected service.
+
+Payload and Contentful each select an editorial or Commerce recipe to install the matching starter files and component mappings. Both use `cms provision` for first installation and `cms data setup` for later imports. Both accept `--directory` for custom files. The `commerce-data` add-on supplies the separate product catalog importer.
+
+The Payload provider supplies the editor and request handlers. Its templates assemble the installed blocks, renderers, migrations, import map and extension hooks. `cms-payload-search` contributes the Search plugin, which registers its own tracker collection. The optional `--add-on payload-brands` selects `cms-payload-brands-runtime` for the tenant plugin, routing, preview and tenant-specific installation. It requires Payload with Commerce and Search disabled.
 
 Contentstack uses `conditionalDependencies` with `providerIds` to select `cms-contentstack-shopify` or `cms-contentstack-commercetools`. Both install the shared `cms-contentstack-commerce` renderer. The Shopify model and GraphQL fragment omit `product_category` and render an unfiltered collection. The commercetools recipe includes the optional JSON category field. Drupal selects `cms-drupal-commerce` when a Commerce provider is present. Without one, `excludeProviders` selects `cms-drupal-editorial` or `cms-contentstack-editorial`, which supply the GraphQL schema of the model without product collections. These recipes are installed automatically. During Contentstack provisioning, the CLI applies the installed `recipe/recipes/product-collection.json` to the base content type and starter entry before import.
 

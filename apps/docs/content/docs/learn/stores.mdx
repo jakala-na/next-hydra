@@ -11,7 +11,7 @@ In `packages/site-config/localization.ts`, `locales` lists the languages your si
 
 The default locale uses unprefixed URLs such as `/about-us`. Other locales include the language tag in the path, as in `/fr-FR/about-us`.
 
-Set your languages before importing content. Check the number of locales available in your CMS account, especially for a store. The [Contentstack Free plan](https://www.contentstack.com/pricing) includes two locales, and the default store configuration uses three. The Contentful integration supports one locale, which must match the default in your space.
+Set your languages before importing content. Check the number of locales available in your CMS account, especially for a store. The [Contentstack Free plan](https://www.contentstack.com/pricing) includes two locales, and the default store configuration uses three. The Contentful starter import and Live Preview use the space’s default locale. Payload imports the selected locales and publishes translations independently.
 
 For a single US store, keep `en-US` as the default and only entry in `locales`. Keep just the `en-US` entry in `storefronts` as well.
 

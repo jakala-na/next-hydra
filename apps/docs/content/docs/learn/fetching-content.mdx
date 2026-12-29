@@ -17,7 +17,7 @@ return <CmsPage url={resolveCmsPagePath(url)} locale={locale} />; // [!code high
 
 `CmsPage` comes from `@repo/cms/components/page`, an [alias for your CMS package](/docs/learn/project#how-the-site-finds-its-provider). For pages that use GraphQL, each block declares the fields it needs in a **fragment**. The page query combines those fragments.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 In `packages/cms-contentful/lib/page-query.ts`, the page query looks for a landing page or an article at the requested path. On a landing page, each item in `componentsCollection` is a linked entry.
@@ -82,15 +82,22 @@ route(path: $path, revision: $revision, langcode: $langcode) {
 On a landing page built with Paragraphs, `DrupalLandingPage` includes a fragment for each block type. Each fragment selects the fields its React component needs.
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+In `packages/cms-payload/components/page.tsx`, `Page` (imported as `CmsPage` by Web) trims the surrounding slashes and uses `home` for the root. `getPage(slug, locale)` in `lib/reads.ts` queries Pages with the Payload Local API. A landing page supplies an ordered list of blocks. An article supplies its own body and image.
+
+The query sets `overrideAccess: false`. Anonymous visitors read published content. Draft Mode plus a valid editorial session lets an editor read drafts. The provider resolves both the request scope and the preview user before entering a cached function. Only public reads use `"use cache"`.
+
+</Tab>
 </Tabs>
 
 ## Fetching a collection
 
 To fetch the three latest articles, filter by language, sort newest first and limit the result to three.
 
-[GraphQLSP](/docs/operate/local-development#edit-graphql-in-your-editor) suggests fields as you write the query. gql.tada infers the TypeScript result from your selection. The examples show the types and completions you can see in your editor without running the site.
+For GraphQL providers, [GraphQLSP](/docs/operate/local-development#edit-graphql-in-your-editor) suggests fields as you write the query. gql.tada infers the TypeScript result from your selection. The examples show the types and completions you can see in your editor without running the site.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 `sys_firstPublishedAt_DESC` sorts articles by their first publication date, newest first. `path_exists: true` excludes articles without a path.
@@ -271,6 +278,29 @@ export function toArticleTeaser(
   };
 }
 ```
+
+</Tab>
+<Tab value="Payload" forceMount>
+
+Use the existing helper from a server component in `packages/cms-payload/components/blocks`. It returns typed Pages.
+
+```tsx
+import { getArticles } from "../../lib/reads";
+import type { Locale } from "@repo/i18n";
+
+export async function RecentTitles({ locale }: { locale: Locale }) {
+  const articles = await getArticles(locale, { limit: 3 });
+  return (
+    <ul>
+      {articles.map((article) => (
+        <li key={article.id}>{article.title}</li>
+      ))}
+    </ul>
+  );
+}
+```
+
+The Local API query filters Pages by article kind and sorts by publication date, then creation time, newest first. For a curated list, pass `{ ids }` instead of a limit. **Featured Articles** uses that form to preserve the editor’s order.
 
 </Tab>
 </Tabs>

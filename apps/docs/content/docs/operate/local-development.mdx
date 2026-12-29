@@ -13,7 +13,7 @@ pnpm exec portless trust
 
 Choose your CMS to start an existing project. For a new project, [set up the CMS](/docs/getting-started#set-up-your-cms) first.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 Run `pnpm dev` for all applications or `pnpm --filter web dev` for the site alone. The site reads your Contentful space and environment from `apps/web/.env.local`.
@@ -34,6 +34,13 @@ pnpm --filter @repo/drupal dev:web
 ```
 
 To run other applications such as API and Admin, use `pnpm exec turbo run dev --filter='!web'` in a second terminal.
+
+</Tab>
+<Tab value="Payload" forceMount>
+
+For a [new installation](/docs/getting-started#set-up-your-cms), run `cms provision --local` once with the Web origin. For an existing one, restart its PostgreSQL container in Docker, keeping its volume. The editor and public pages share one server.
+
+If you used the Portless origin, run `pnpm --filter web dev`. If you accepted the installer’s `http://localhost:3018` default, run `pnpm --filter web dev:app --port 3018`. Visit `/cms` on that same origin. Check `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` in `apps/web/.env` if preview redirects to the wrong host.
 
 </Tab>
 </Tabs>
@@ -95,7 +102,7 @@ Type checking, unit tests, lint and formatting run without service credentials. 
 
 ## Edit GraphQL in your editor
 
-Your CMS package includes a local GraphQL schema. [GraphQLSP](https://github.com/0no-co/GraphQLSP#configuration-platforms-and-limits) uses it to suggest fields. gql.tada infers the TypeScript result from the fields you select. Neither needs a running CMS.
+Contentful, Contentstack and Drupal include a local GraphQL schema. Payload uses generated Local API types and can skip this editor setup. [GraphQLSP](https://github.com/0no-co/GraphQLSP#configuration-platforms-and-limits) uses it to suggest fields. gql.tada infers the TypeScript result from the fields you select. Neither needs a running CMS.
 
 Use the project’s TypeScript 7.1.2 in your editor. GraphQLSP supports TypeScript 7 on macOS and Linux.
 
@@ -118,10 +125,23 @@ If TypeScript works but GraphQL suggestions are missing, check that GraphQLSP is
 
 ## After you change content types
 
-Regenerate the local GraphQL schema and types after changing the CMS content model. Replace `<settings-file>` with the absolute path to the CMS settings file.
+### Payload
+
+With the Web environment loaded into your shell, regenerate native types and the editor import map. Generate a migration against the full schema, including all optional fields and locales used by that database.
 
 ```bash
-pnpm --filter cli cli cms generate --env-file <settings-file>
+pnpm --filter @repo/cms-payload generate
+pnpm --filter @repo/cms-payload migrate:create
+```
+
+Review the SQL before applying it. A reduced configuration can propose dropping tables it cannot see. Once reviewed, run `pnpm --filter cli cli cms migrate` against the intended database. Commit the generated types, import map and migrations with the schema change.
+
+### Contentful, Contentstack and Drupal
+
+Regenerate the local GraphQL schema and types after changing the CMS content model. Use the absolute path to the CMS settings file.
+
+```bash
+pnpm --filter cli cli --env-file /absolute/path/to/settings.env cms generate
 ```
 
 Commit the generated files so the editor and the build server use the same schema.

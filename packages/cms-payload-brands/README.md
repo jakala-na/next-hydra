@@ -22,6 +22,8 @@ The proxy strips client-provided brand headers and derives scope from the Host h
 
 Pages, articles, media and site settings receive a tenant relationship. Page slugs and settings names are unique within a brand. Relationships to images and featured articles, including rich-text document references, must stay within the same brand. Navigation, announcements, article links and local media URLs receive the current route prefix. Author internal links as brand-relative paths such as `/resources`; external absolute URLs remain absolute.
 
+If an article moves to a different brand, Featured Articles shows “Unavailable article” for the stale selection. Remove or replace it before saving. Public pages omit missing and out-of-brand references.
+
 Request headers are resolved outside Cache Components. The serializable scope, including brand ID and path prefix, is an argument to cached reads. Draft reads authenticate the editor and bypass the published cache. The base provider uses `payload-cache` to invalidate public reads by query and document. Collection-wide tags can refresh multiple brands. The cache key and Payload access rules keep the results separate.
 
 Local brand media renders directly from its scoped URL. Next's internal image optimizer drops request headers, which would remove the routing host and editorial cookie. Public cloud assets can still use optimization. Rich-text links and uploads follow the same scope as page images and article links.
@@ -31,6 +33,8 @@ Local brand media renders directly from its scoped URL. Next's internal image op
 Administrators manage brands, route records and user memberships. Assigned editors can work only on content belonging to their brands. Payload's native tenant selector limits editorial lists and relationship pickers. Server checks also protect writes, drafts, autosave and versions; UI filters alone are insufficient.
 
 The editor stays at the configured `PAYLOAD_PUBLIC_URL/cms`. Preview uses authenticated `/_brand-preview/<brand-id>/…` routes on that same origin. This keeps editor authentication and Draft Mode cookies on one origin for directory, subdomain and custom-domain brands. Preview authenticates again and checks membership before selecting the brand. The base provider's saved live-preview refresh remains in use.
+
+Exiting preview returns to the published page in the preview language when the brand has a matching public route on the same host. If the page or translation is unpublished, the route belongs to another brand, or the preview context is missing, the editor opens at `/cms`.
 
 ## POC boundaries
 

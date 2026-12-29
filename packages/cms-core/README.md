@@ -1,6 +1,6 @@
 # Shared CMS content
 
-The authoring files are provider-neutral. Provider provisioning owns native types, fields, blocks and locales. Run it before importing content with Migrate SDK and its file-backed, destination-scoped tracking. CLI authoring and planning need no CMS credentials.
+The authoring files are provider-neutral. Provider provisioning owns native types, fields, blocks and locales. Contentful and Payload run the Migrate SDK import during provisioning. For a site with the model already installed, use `cms data setup` directly. Keep the file-backed state for each destination private and available to subsequent imports. CLI authoring and planning need no CMS credentials.
 
 From an installed workspace, discover the selected provider's command options:
 
@@ -33,13 +33,15 @@ The Migrate SDK registry uses dependencies to determine import order. You can pu
 
 Drupal and Contentstack import assets, write articles, apply article publication settings, write pages, then apply page publication settings. Navigation and announcements wait for those steps.
 
+Payload groups translations by entry key. They share a path, article image and publication date. On first import, Pages, Media and Site Settings must be empty. Preserve the destination marker and journal for subsequent updates. See [Payload content updates](../cms-payload/README.md#starter-content-and-updates) for cache and Search behavior. The optional Brands installation manages its own tenant content.
+
 Contentful saves and conditionally publishes each item in one migration. Contentful assigns entry and asset IDs. Migrate SDK tracks them by source key and locale. A forward or circular page reference can create a draft stub that the page migration later fills in. A selected commerce category uses the ID tracked by the commerce migration. Use `cms data setup --draft-only` to skip publication. Rerun without the flag to publish.
 
 ## Commerce categories
 
-CMS provisioning does not import products. A product collection can omit `categoryKey` for an unfiltered listing. Drupal and Contentful can also bind a collection to the selected commerce provider’s existing category migration. Contentstack leaves its JSON category field available for an installed editor picker. MigrationReferenceLookup resolves native identities from the declared definitions.
+CMS provisioning does not import products. A product collection can omit `categoryKey` for an unfiltered listing. Drupal, Contentful and Payload can also bind a collection to the selected commerce provider’s existing category migration. Contentstack leaves its JSON category field available for an installed editor picker. MigrationReferenceLookup resolves native identities from the declared definitions.
 
-For a filtered Drupal or Contentful collection, put `categoryKey` in the CMS source and supply the original commerce source profile and Migrate state root:
+For a filtered Drupal, Contentful or Payload collection, put `categoryKey` in the CMS source and supply the original commerce source profile and Migrate state root:
 
     pnpm --filter cli cli cms data setup --directory ./content --commerce-directory ./catalog --state-directory /path/to/project-migrate-state
 
@@ -68,6 +70,8 @@ When upgrading Next.js, recheck this experimental option in a production build. 
 ## Published reference invalidation
 
 Every frontend uses the `cms` profile in `packages/next-config/index.ts` for published CMS reads. Keep `CMS_CACHE_MODE=timed` (15-minute revalidation) until a publish reaches the frontend and you see the change. Successful callbacks invalidate tags immediately in both modes. To reduce background reads, set `CMS_CACHE_MODE=webhook` (24-hour revalidation) on the verified frontend and redeploy. Publish again and check the response for `"cacheMode": "webhook"`. Restore `timed` and redeploy if delivery stops.
+
+Payload invalidates tagged Local API reads in the Web process. For a CLI import into a running Payload site, pass `--revalidate` to `cms data setup`.
 
 Drupal sends authenticated tags to `/api/revalidate` and can specify shorter lifetimes. For direct Contentful or Contentstack invalidation, send authenticated webhooks to each frontend’s `/api/cms/invalidate` route. Contentful projects provision webhooks with the CMS CLI. Contentstack projects manage stack webhooks from App Config. See the installed CMS provider’s README for setup.
 

@@ -7,7 +7,9 @@ Each application has its own `.env.example` file. The [setup guide](/docs/operat
 
 ## Local environment files [#where-they-go]
 
-Copy the template for each application you run. For the web app, run this command from the project root.
+For local Payload, let `cms provision --local` create `apps/web/.env` first. Merge any additional Web settings into that file. Values in `.env.local` override it in Next.js and can make Web and the CLI target different databases. See [hosted Payload settings](/docs/operate/deploy-payload) for production.
+
+For other applications, copy the template. For the web app, run this command from the project root.
 
 ```bash
 cp -n apps/web/.env.example apps/web/.env.local
@@ -24,15 +26,15 @@ Git ignores these local environment files. Store generated credentials in a sepa
 
 ## Application settings [#which-application-needs-which-values]
 
-| Service           | `web`           | `api`               | `admin` |
-| ----------------- | --------------- | ------------------- | ------- |
-| CMS               | Yes             |                     |         |
-| Commerce platform | Yes             | Yes                 |         |
-| Customer sign-in  | Yes             | Yes                 |         |
-| Staff sign-in     |                 | Yes                 | Yes     |
-| Stripe            | Custom checkout | Custom checkout API |         |
-| Resend            | Email workflows | Email workflows     |         |
-| Search            | Yes             |                     |         |
+| Service | `web` | `api` | `admin` |
+| --- | --- | --- | --- |
+| CMS | Yes |  |  |
+| Commerce platform | Yes | Yes |  |
+| Customer sign-in | Yes | Yes |  |
+| Staff sign-in |  | Yes | Yes |
+| Stripe | Custom checkout | Custom checkout API |  |
+| Resend | Email workflows or Payload password recovery | Email workflows |  |
+| Search | Yes |  |  |
 
 Only configure the services your project uses. The package README for each integration describes the variables in its template.
 
@@ -40,7 +42,7 @@ Only configure the services your project uses. The package README for each integ
 
 | Variable | Must be the same in |
 | --- | --- |
-| `REVALIDATION_SECRET` | The site and Drupal. Use at least 32 characters. |
+| `REVALIDATION_SECRET` | The site and Drupal or the Payload import CLI. Use at least 32 characters. |
 | `CONTENTFUL_WEBHOOK_SIGNING_SECRET` | The private CLI file and each frontend that receives webhooks from the Contentful space. |
 | Webhook secrets | The sending service and the application receiving the webhook |
 

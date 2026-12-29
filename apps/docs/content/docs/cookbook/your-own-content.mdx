@@ -1,0 +1,95 @@
+---
+title: Import your own content
+description: Customize the starter pages and media for Payload or Contentful and import them through the project CLI.
+---
+
+Payload and Contentful use the same file format and Migrate SDK workflow for the starter and your own content. The project installs one set of files in `packages/cms-payload/starter` or `packages/cms-contentful/starter`. Pass `--directory` to use a different set.
+
+| Goal                                        | Command          |
+| ------------------------------------------- | ---------------- |
+| Install a fresh site, including its content | `cms provision`  |
+| Apply schema changes to an existing site    | `cms migrate`    |
+| Import content into an installed schema     | `cms data setup` |
+
+Provisioning already imports content. Run **one** installation command for the destination. The [Payload Brands add-on](/docs/learn/add-ons#payload-brands) supplies its own tenant data. Drupal and Contentstack install their native starter recipes.
+
+## 1. Copy and edit the starter
+
+Run these commands from the project root. The CLI runs in `apps/cli`, so use an absolute path for a directory at the root.
+
+```bash
+pnpm --filter cli cli cms data model
+pnpm --filter cli cli cms data init --directory "$PWD/content"
+```
+
+`init` copies the installed files and local assets. It cannot export changes made in a live editor. In `entries.json`, find the entry with `"key": "home"` and edit the **title of the hero block** with key `welcome`. Leave the page title and both keys intact. This changes the visible heading while preserving references to the page.
+
+| File | What to edit |
+| --- | --- |
+| `content-model.json` | Default locale, locales, entry types and block types supported by the installed project |
+| `assets.json` | Asset keys, relative file paths or HTTP(S) URLs and localized alt text |
+| `entries.json` | Pages and articles, paths, blocks, relationships and publication choices |
+| `navigation.json` | Site identity, header and footer links |
+| `announcements.json` | Banner text, link and visibility |
+
+Use the same key for each translation and include a record in the default locale. Use `/` for the homepage and omit locale prefixes from paths. A link can use `entryKey` to reference a page or `url` to go elsewhere. Keep local media beside the source files. Only import assets from trusted sources.
+
+- **Payload** shares the path, image and publication date across translations. You can publish translations independently. Supply an ISO timestamp with a time zone for an authored article date. The starter copies default text where a translation is missing. Translate that copy before launch.
+- **Contentful** imports the default locale. Match it to the space’s default. Leave out `publishedAt` because Contentful assigns the publication timestamp.
+
+## 2. Check the files offline
+
+```bash
+pnpm --filter cli cli cms data schema --model "$PWD/content/content-model.json" --output "$PWD/content.schema.json"
+pnpm --filter cli cli cms data validate --directory "$PWD/content"
+pnpm --filter cli cli cms data setup --directory "$PWD/content" --plan
+```
+
+The plan lists the migrations without contacting the CMS. Omit `--directory` to inspect the original starter. Validation checks the files as written. It cannot confirm permissions, destination contents or access to remote assets.
+
+## 3. Install once
+
+For **Payload** with Docker, use the Web origin from `apps/web/.env.example`. For a [hosted installation](/docs/operate/deploy-payload), use the private bootstrap environment and omit the local flags.
+
+```bash
+pnpm --filter cli cli cms provision --local --url https://web.my-site.localhost --directory "$PWD/content"
+```
+
+Use a fresh database and empty media storage. A first content import checks for existing pages, media and site settings. Local imports keep their state under `apps/cli/.migrate` by default.
+
+For **Contentful**, prepare an empty environment and the [private app credentials](/docs/getting-started#set-up-your-cms). Choose a new output file if Web already has settings.
+
+```bash
+pnpm --filter cli cli --env-file "$HOME/.config/contentful/my-site/app.env" \
+  cms provision --directory "$PWD/content" \
+  --state-directory "$HOME/.config/contentful/my-site/state" \
+  --output "$PWD/apps/web/.env.local"
+```
+
+To review Contentful drafts before publishing, install the model with `cms migrate` and use `cms data setup --draft-only` with your app credentials, source and state directories. Run setup again without that flag to publish.
+
+## 4. Apply later edits
+
+Keep the **same private state directory for the same destination**. Migrate SDK uses it to associate source keys with CMS records. If you started with the installed files, copy them with `init` before editing. An import can overwrite editorial changes. Removing a row from the files leaves its CMS record in place.
+
+For a running local Payload site, expire the published cache after importing. Omit `--revalidate` if Web is offline.
+
+```bash
+pnpm --filter cli cli cms data setup --directory "$PWD/content" --revalidate
+```
+
+For Contentful, reuse the app settings and state directory.
+
+```bash
+pnpm --filter cli cli --env-file "$HOME/.config/contentful/my-site/app.env" \
+  cms data setup --directory "$PWD/content" \
+  --state-directory "$HOME/.config/contentful/my-site/state"
+```
+
+Open the homepage in a separate session and check the new hero heading. If installation fails, inspect the reported error before continuing. There may be partially written records or files. Repair them deliberately or start with a fresh destination and fresh state.
+
+## Include products on the homepage
+
+A store adds **Product Collection** between the hero and featured articles. The default collection shows the catalog without a category filter. [Import products separately](/docs/cookbook/your-own-catalog) with the Commerce data add-on.
+
+For a filtered collection, set `categoryKey` to a migrated category’s source key. Pass `--commerce-directory` pointing to the original catalog files and use the state root containing that catalog’s migration records. Supply `--bindings` if the binding file is outside the default `bindings.json` location. See `packages/cms-core/README.md` for the reference rules.

@@ -6,6 +6,7 @@
     "environment-variables",
     "project-cli",
     "deploy",
+    "deploy-payload",
     "create-next-hydra"
   ]
 }

@@ -7,13 +7,14 @@ A provider is the code that connects your site to a service. Every project needs
 
 ## Content management
 
-All three CMS providers support landing pages, articles, navigation and previews.
+All CMS providers support landing pages, articles, navigation and previews.
 
 | CMS | Hosting and setup | Editing |
 | --- | --- | --- |
 | Contentful | Use an empty space on the US endpoints. The starter import and Live Preview use the default locale. | Live Preview |
 | Contentstack | Use an empty hosted stack. | Visual Builder |
 | Drupal | The project includes Drupal. Run it locally with Docker and DDEV and provide hosting for production. | Drupal Canvas and Paragraphs |
+| Payload | Next.js hosts the editor. Use Docker PostgreSQL locally and [managed PostgreSQL and storage](/docs/operate/deploy-payload) in production. | Native editor and Live Preview at `/cms` |
 
 [Getting started](/docs/getting-started) walks through the setup for each CMS, including how to publish your first change.
 
@@ -21,7 +22,7 @@ All three CMS providers support landing pages, articles, navigation and previews
 
 Algolia adds autocomplete to the header and a results page at `/search`. On a store, it also powers product listings, category pages and filters. You can still link to individual products and feature them on CMS pages without search.
 
-All three CMS providers support Algolia.
+All CMS providers support Algolia. The optional [Payload Brands](/docs/learn/add-ons#payload-brands) composition requires a content site without Search.
 
 [Site search](/docs/learn/search) explains indexing. To integrate another service, [create a provider](/docs/cookbook/create-provider).
 

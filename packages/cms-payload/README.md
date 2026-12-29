@@ -4,18 +4,14 @@ An embedded Payload 4.0.0-beta.15 provider for Next.js 16.5.3. Supports CMS-only
 
 ## Local development
 
-From the repository root, with Node 24.22.3 or newer on the 24.x line, pnpm and Docker running:
+Start Docker and use Node 24.22.3 or newer on the 24.x line. From the installed project root, run these commands once for a fresh site.
 
 ```sh
-pnpm --filter create-next-hydra compose cms-payload
-pnpm --filter create-next-hydra compose cms-payload --check
-cd workspaces/cms-payload/apps/cli
-pnpm cli cms provision --local --app-directory ../web --port 5448 --url http://localhost:3018
-cd ../web
-pnpm dev:app --port 3018
+pnpm --filter cli cli cms provision --local
+pnpm --filter web dev:app --port 3018
 ```
 
-The example uses Next directly on the fixed verification port. For Portless development, first obtain the app’s actual URL with `pnpm exec portless get web.cms-payload`, then pass that origin to `cms provision --local --url`. Keep `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` aligned with the chosen origin; Brands route records must include its hostname.
+Open [the homepage](http://localhost:3018) and [the editor](http://localhost:3018/cms). On later starts, restart the existing PostgreSQL container and run only the Web command. For Portless, pass the Web origin from `apps/web/.env.example` to `cms provision --local --url` and use `pnpm --filter web dev`. Keep `PAYLOAD_PUBLIC_URL` and `NEXT_PUBLIC_WEB_URL` aligned with the chosen origin. Brands route records must include its hostname.
 
 Provisioning creates PostgreSQL 17 in an isolated Docker Compose project and named volume, bound to `127.0.0.1:5448`. It generates private application secrets in `apps/web/.env` and bootstrap credentials in `packages/cms-payload/.cache/editorial.env`, both mode 0600. Open `/cms` and use the credentials from that private file. The initial user is an administrator, despite its product-neutral `editor@example.test` address.
 
@@ -35,7 +31,7 @@ Supply the complete settings through the private CLI file or process environment
 
 Local and hosted installations use the same tracked `cms data` importer. Both `cms provision` and `cms data setup` read the JSON files and media in `packages/cms-payload/starter` by default. Use `cms data setup --plan` to inspect them offline. Pass `--directory` to either command to use custom files. The starter provides a hero, a resource center, a listing, three illustrated guides with localized alt text and fixed publication dates, navigation and an announcement. The storefront recipe adds a link to `/products` and a Product Collection between the hero and featured guides. Provision the Commerce catalog separately.
 
-To customize the starter before installing, export the profile and its media, edit the files and check them offline. Run these examples from `apps/cli`.
+To customize the starter before installing, copy the [source files](../cms-core/README.md) and media, edit the files and check them offline. Run these examples from `apps/cli`.
 
 ```sh
 pnpm cli cms data init --directory ./content
@@ -46,7 +42,7 @@ pnpm cli cms provision --local --directory ./content --state-directory .migrate
 
 For a hosted install, replace the last command with `pnpm cli --env-file /absolute/path/to/bootstrap.env cms provision --directory ./content --state-directory .migrate`. The Brands add-on installs its own tenant content and does not accept `--directory`.
 
-After installation, apply profile edits with `pnpm cli cms data setup --directory ./content --state-directory .migrate`. If you installed the starter, export it with `cms data init --directory ./content` before editing. For hosted updates pass the matching runtime settings with `--env-file`. Migration and update commands can also read the local Web environment. Supply `--commerce-directory` and the corresponding Commerce migration state for category references. Use trusted profiles and asset sources only. Local API writes bypass access checks. With Search installed, provisioning and content updates leave records pending until the application ID and Content writer key are configured. Configure the writer and run `cms search reindex`.
+After installation, apply profile edits with `pnpm cli cms data setup --directory ./content --state-directory .migrate`. If you installed the starter, copy the installed files with `cms data init --directory ./content` before editing. For hosted updates pass the matching runtime settings with `--env-file`. Migration and update commands can also read the local Web environment. Supply `--commerce-directory` and the corresponding Commerce migration state for category references. Use trusted profiles and asset sources only. Local API writes bypass access checks. With Search installed, provisioning and content updates leave records pending until the application ID and Content writer key are configured. Configure the writer and run `cms search reindex`.
 
 Provisioning requires a fresh destination. A failed installation can leave partial state. Inspect the reported error and repair the project in place or start with a new database, media storage and migration state. For an initial import the pages, media and site settings collections must be empty. Keep the private state directory, including its destination marker and migration journal. Reruns update changed records by stable key. Removing an item from the profile leaves its destination record intact. Translations share a path, article image and publication date. Each locale may be published or left in draft independently. Use `/` for the homepage.
 
@@ -72,7 +68,7 @@ Provisioning and profile imports skip per-write cache work. For imports into a r
 
 ## Optional Commerce and Search
 
-`cms-payload-commerce` adds the Product Collection editor block and renderer, using the selected Commerce core to resolve category IDs and stream products. An empty category selects the full catalog. `cms-payload-search` adds the shared Resource projection, private Search Entries collection, Algolia Content writer and `cms search` commands. The complete named workspace is `storefront-payload` (Web 3038, API 3039, admin 3040, PostgreSQL 5458); `cms-payload` remains CMS-only.
+`cms-payload-commerce` adds the Product Collection editor block and renderer, using the selected Commerce core to resolve category IDs and stream products. An empty category selects the full catalog. `cms-payload-search` adds the shared Resource projection, private Search Entries collection, Algolia Content writer and `cms search` commands.
 
 The Search plugin in `search/plugin.ts` uses `contentSearchPlugin({ collections: ["pages"] })`. Only Pages has a public search mapping. Media changes refresh referencing pages. Users, settings and internal collections stay out of Search. Both published landing pages and articles are included by default. For articles alone use `contentSearchPlugin({ collections: ["pages"], pageKinds: ["article"] })`. Run `cms search reindex` after changing kinds to remove stale hits.
 
@@ -96,7 +92,7 @@ Provision Search through the existing CLI with an isolated index namespace and t
 # Inside the composed apps/cli. The shared Search command provisions Product,
 # Content and Query Suggestions infrastructure; use your own isolated namespace.
 pnpm cli --env-file /absolute/path/to/private-bootstrap.env search provision \
-  --locale en-US --locale fr-FR --index-prefix editorial-demo \
+  --index-prefix editorial-demo \
   --store local --output /absolute/path/to/private-search-runtime.env
 # Merge the generated runtime settings into Web's private environment, then:
 pnpm cli --env-file ../web/.env cms search reindex
@@ -138,11 +134,19 @@ Leave `S3_PUBLIC_URL` empty to serve private-bucket objects through Payload. The
 
 Article lists, featured articles and article search results use one 16:10 WebP `card` variant. Payload crops around the editor’s focal point up to 2304 × 1440 (three times a 768 px card). Smaller sources keep their available resolution. Next Image handles responsive widths. A focal point edit regenerates the variant under a fresh URL so the optimizer sees a new source. Regenerate variants for existing uploads when changing the preset and reindex Search if installed. Cards fall back to the original when the variant is unavailable.
 
-Storage adapters are registered through the top-level `storage` configuration. Blob random suffixes are disabled as required by v4. Its client upload handler is declared in `admin.dependencies`, keeping native import-map generation complete even when cloud storage is disabled locally. Versions and authorship remain explicitly disabled on service, user, media and brand-routing collections, while Pages and Site Settings retain drafts and authenticated-only version history. Images include localized alt text. Next Image uses the main CMS image URL and its intrinsic dimensions for heroes and article details. Layout-specific `sizes` guide responsive selection. The optimizer can fetch public objects directly from the configured bucket without a Payload file request. Brand-scoped local media still uses the browser request to preserve the tenant host and cookies. Verify browser upload completion, files over Vercel's request limit, replacement and deletion against the deployed editor. Private assets, orphan cleanup and a production email/password-recovery adapter are later operations work.
+Storage adapters are registered through the top-level `storage` configuration. Blob random suffixes are disabled as required by v4. Its client upload handler is declared in `admin.dependencies`, keeping native import-map generation complete even when cloud storage is disabled locally. Versions and authorship remain explicitly disabled on service, user, media and brand-routing collections, while Pages and Site Settings retain drafts and authenticated-only version history. Images include localized alt text. Next Image uses the main CMS image URL and its intrinsic dimensions for heroes and article details. Layout-specific `sizes` guide responsive selection. The optimizer can fetch public objects directly from the configured bucket without a Payload file request. Brand-scoped local media still uses the browser request to preserve the tenant host and cookies. Verify browser upload completion, files over Vercel's request limit, replacement and deletion against the deployed editor.
+
+### Editor access and password recovery
+
+The editor authenticates against Payload’s `users` collection in PostgreSQL. Visitor sign-in and Vercel deployment protection are independent. Use a mailbox you control for the hosted administrator. The local example address has no inbox.
+
+Configure both `RESEND_FROM` (a plain sender address on a verified domain) and `RESEND_TOKEN` (a server-side key starting with `re_`) in Web to enable [Payload’s Resend adapter](https://payloadcms.com/docs/email/overview). Supplying only one prevents startup. With neither set, the development transport logs messages, including reset links. Treat those logs as sensitive.
+
+Visit `/cms/forgot`, request a reset and open the emailed link on the configured Web origin. If deployment protection is enabled, pass that check first. Set a new password and verify a fresh sign-in at `/cms`.
 
 ### Vercel demo checklist
 
-1. Set the Web project Root Directory to `workspaces/cms-payload/apps/web`. Enable outside-root source access and Node 24. Its app-local `vercel.json` composes and installs the workspace, then builds Web through Turbo. Keep preview and initial production access protected during bootstrap.
+1. Set the Web project Root Directory to `apps/web` in a generated project. Enable outside-root source access and Node 24. Keep preview and initial production access protected during bootstrap.
 2. Connect [Neon via Vercel Marketplace](https://vercel.com/marketplace/neon/neon). Web and imports use pooled `DATABASE_URL`. The `cms migrate` command prefers direct `DATABASE_URL_UNPOOLED`. Leave `DATABASE_URI` unset for Marketplace. An explicit `DATABASE_URI` selects a separate connection pair with optional `DATABASE_URI_UNPOOLED`. Provide one complete pair per environment. Check the target branch before migrating.
 3. Set `PAYLOAD_STORAGE=s3`, the bucket, public root URL, region and credentials as described above. Use a dedicated bucket per deployment environment and grant the server read, write and delete access. Configure [Payload direct uploads](https://payloadcms.com/docs/upload/storage-adapters) with bucket CORS for the exact editor origin and the provider's signed upload methods and headers.
 4. Configure the two public origins and secrets above, plus the installed Web integrations. Use private CLI configuration matching the deployment. Run `cms provision` with the private bootstrap environment for a fresh demo. Keep admin bootstrap credentials out of Web. Deploy after bootstrap. Preview branches also need the correct schema before build.
@@ -150,31 +154,10 @@ Storage adapters are registered through the top-level `storage` configuration. B
 
 A local production build can exercise Neon storage and database access. Verify deployment protection, browser uploads and email recovery separately on the hosted site.
 
-## Verification and source ownership
+## Schema and editor changes
 
-After changing canonical source, refresh and check composition before application verification. Provider unit/contract tests run from source; application checks run in the checked named workspace.
+With the application environment loaded, run `pnpm --filter @repo/cms-payload generate` after changing fields or editor components. The package generates native types and the import map. Optional plugins contribute their own editor components.
 
-```sh
-pnpm --filter @repo/cms-payload test
-pnpm --filter @repo/cms-payload typecheck
-pnpm registry:check
-pnpm test:environment
-pnpm --filter create-next-hydra compose cms-payload
-pnpm --filter create-next-hydra compose cms-payload --check
-pnpm --dir workspaces/cms-payload typecheck
-pnpm --dir workspaces/cms-payload --filter web build
-```
+The checked-in schema targets [Payload 4.0.0-beta.15](https://github.com/payloadcms/payload/blob/v4.0.0-beta.15/docs/migration-guide/v4.mdx). Use a fresh database for this baseline. Review changes to locale definitions and optional integrations before creating a migration with `pnpm --filter @repo/cms-payload migrate:create`. Apply reviewed migrations with `pnpm --filter cli cli cms migrate` before the next deployment. Keep Payload packages on matching versions.
 
-Verify native editing, upload drawers, saved preview, live preview, locale-specific publishing and public cache invalidation against that server. One-off HTTP/database verification scripts are maintainer research and are not installed into customer projects. Source contract tests cover Search delivery and maintenance behavior; the composition suite covers independent Search selection and Brands constraints.
-
-Regenerate native types/import map after configuration changes and reconcile outputs into canonical source. `scripts/normalize-import-map.ts` supplies the portable `ImportMap` annotation missing from the native generator. The native `generate:importmap` command builds the shared base map without optional plugins. Each recipe contributes its own components separately, including `searchAdminMap` for Search. Keep provider and Web on the same TypeScript/React peer versions to avoid duplicate native editor contexts.
-
-## Payload v4 beta baseline
-
-This integration pins matching `4.0.0-beta.15` packages, Next.js16.5.3, Node24.22.3+ on the24.x line and React19.3.1. Payload4 remains a prerelease as of December23,2026. The workspace uses main's native TypeScript7.1.2 and Effect4.2.1 toolchain. No Payload-specific JavaScript compiler fallback is installed. See the [versioned upgrade guide](https://github.com/payloadcms/payload/blob/v4.0.0-beta.15/docs/migration-guide/v4.mdx).
-
-The fresh schemas include native array/block physical IDs and public row UUIDs, expanded auth-session metadata, file transform/stored metadata and cloud upload sessions. They were generated with cloud client uploads enabled and the union of the shipped editorial and Commerce locale profiles (including Canadian English/French); local configurations use a subset of that baseline. Native generated SDK locale types reference the installed i18n Locale, rather than freezing the maintainer profile into every customer. PostgreSQL migrations also encode installed locales. After customizing localization, generate/review the corresponding native migration before provisioning or serving that profile.
-
-The v4 schema history is a fresh initial baseline, not an upgrade path for the previous WIP databases. Recreate the local editorial database/volume, then run `cms provision --local` with fresh migration state. Do not apply this initial migration over a database initialized by the earlier v3 implementation. This reset is intentional for the zero-user prototype. CMS commands remain in the existing Effect CLI.
-
-Public Local API reads continue to pass `overrideAccess: false`; trusted provisioning and Search tracking explicitly bypass access. Historical page/settings versions require a current editorial session. The v4 editor defaults publication to the active locale; use its Publish all locales action when appropriate. Publication status is locale-specific, so field fallback alone does not publish another locale. Starter pages explicitly populate and publish each supported locale, using curated translations when available and English starter content otherwise. Public caching still uses Cache Components with request/preview context outside cached functions.
+Publication is locale-specific. Use **Publish all locales** when appropriate. Field fallback alone does not publish another locale. The starter populates installed locales with curated translations where available and default text otherwise.

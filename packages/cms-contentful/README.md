@@ -4,7 +4,7 @@ This provider uses the US Contentful endpoints. The starter importer and Live Pr
 
 ## Starter content
 
-Composition installs the selected JSON files in `packages/cms-contentful/starter`. Both `cms provision` and `cms data setup` read this directory by default. Pass `--directory` to either command to use your own files. Both paths use the same Migrate SDK definitions and tracking. Preview the installed starter offline with `pnpm --filter cli cli cms data setup --plan`.
+Composition installs the selected JSON files in `packages/cms-contentful/starter`. Both `cms provision` and `cms data setup` read this directory by default. Pass `--directory` to either command to use your own files. Both paths use the same Migrate SDK definitions and tracking. See the [shared content format](../cms-core/README.md) for file structure and reference rules. Preview the installed starter offline with `pnpm --filter cli cli cms data setup --plan`.
 
 | Project | Homepage blocks in display order |
 | --- | --- |
@@ -77,7 +77,7 @@ pnpm --filter cli cli cms data validate --directory "$PWD/content"
 pnpm --filter cli cli cms data setup --directory "$PWD/content" --plan
 ```
 
-The starter import is a one-time setup. To retry an interrupted import, use the same profile, target and state directory. Make later editorial changes in Contentful and use `cms migrate` for schema upgrades. An enabled announcement appears only when it has a message, link title and valid link URL. Use HTTP(S) URLs ending in jpg, jpeg, png, gif or webp for images. Local files use the separate Upload API, whose app access still needs live verification.
+Keep the original state directory for imports into this environment. Use `cms data setup` for changes to the source files and `cms migrate` for schema upgrades. An import can overwrite edits made directly in Contentful. Decide which system owns each entry before importing changes. An enabled announcement appears only when it has a message, link title and valid link URL. Use HTTP(S) URLs ending in jpg, jpeg, png, gif or webp for images. Local files use the separate Upload API, whose app access still needs live verification.
 
 ```sh
 pnpm --filter cli cli --env-file "$PRIVATE_DIR/app.env" cms data setup \
