@@ -410,6 +410,11 @@
           "type": "registry:file"
         },
         {
+          "path": "lib/relationships.ts",
+          "target": "~/packages/cms-payload/lib/relationships.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "lib/scope.test.ts",
           "target": "~/packages/cms-payload/lib/scope.test.ts",
           "type": "registry:file"

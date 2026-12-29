@@ -4,12 +4,12 @@ import { HeroSection } from "@repo/design-system/components/cms/blocks/hero-sect
 import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import type { Route } from "next";
-import { z } from "zod";
 
 import { formatArticleDate } from "../../lib/article-date";
 import { articleCardImage, imageProps } from "../../lib/media";
 import { contentPath, localizeLink } from "../../lib/paths";
 import { getArticles } from "../../lib/reads";
+import { relationshipId } from "../../lib/relationships";
 import { getContentScope, scopedLink } from "../../lib/scope";
 import type { ContentScope } from "../../lib/scope";
 import type { Page } from "../../payload-types";
@@ -60,15 +60,14 @@ function articleTeaser(
     title: article.title,
   };
 }
+
 export async function featuredArticles({ block, locale }: BlockProps) {
   if (block.blockType !== "featuredArticles") {
     return null;
   }
-  const ids = block.articles.map((article) => {
-    const populated = z.object({ id: z.number().int() }).safeParse(article);
-    return populated.success
-      ? populated.data.id
-      : z.number().int().parse(article);
+  const ids = (block.articles ?? []).flatMap((article) => {
+    const id = relationshipId.safeParse(article);
+    return id.success ? [id.data] : [];
   });
   const articles = await getArticles(locale, { ids });
   const scope = await getContentScope();

@@ -19,7 +19,7 @@ const upload = z.object({
   filename: z.string(),
   height: z.number().nullish(),
   mimeType: z.string(),
-  url: z.string(),
+  url: z.string().min(1),
   width: z.number().nullish(),
 });
 
@@ -33,7 +33,7 @@ function convertersFor(
       let href = scopedLink(localizeLink(node.fields.url ?? "", locale), scope);
       if (node.fields.linkType === "internal") {
         const document = documentLink.safeParse(node.fields.doc);
-        href = "#";
+        href = "";
         if (document.success) {
           const { relationTo, value } = document.data;
           if (relationTo === "pages" && value.slug) {
@@ -42,6 +42,9 @@ function convertersFor(
             href = scopedMediaUrl(value.url, scope);
           }
         }
+      }
+      if (!href) {
+        return <>{nodesToJSX({ nodes: node.children })}</>;
       }
       return (
         <a

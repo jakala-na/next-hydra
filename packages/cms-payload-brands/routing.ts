@@ -1,10 +1,7 @@
+import { relationshipId } from "@repo/cms-payload/lib/relationships";
 import { z } from "zod";
 
 export const brandId = z.number().int().positive();
-export const relationshipId = z.union([
-  brandId,
-  z.object({ id: brandId }).transform((value) => value.id),
-]);
 export const hostName = z
   .string()
   .regex(

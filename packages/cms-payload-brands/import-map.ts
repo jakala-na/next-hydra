@@ -9,7 +9,11 @@ import {
 } from "@payloadcms/plugin-multi-tenant/rsc";
 import type { ImportMap } from "payload";
 
+import { FeaturedArticlesField } from "./featured-articles-field";
+
 export const brandImportMap: ImportMap = {
+  "../cms-payload-brands/featured-articles-field#FeaturedArticlesField":
+    FeaturedArticlesField,
   "@payloadcms/plugin-multi-tenant/client#AssignTenantFieldTrigger":
     AssignTenantFieldTrigger,
   "@payloadcms/plugin-multi-tenant/client#TenantField": TenantField,

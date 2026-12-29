@@ -1,5 +1,6 @@
 import { keys } from "@repo/cms-payload/keys";
 import { contentPath } from "@repo/cms-payload/lib/paths";
+import { relationshipId } from "@repo/cms-payload/lib/relationships";
 import type { ContentScope } from "@repo/cms-payload/lib/scope";
 import { scopedLink } from "@repo/cms-payload/lib/scope";
 import { locales } from "@repo/i18n/config";
@@ -11,12 +12,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { brandHeader, prefixHeader, canEditBrand } from "./access";
-import {
-  brandId,
-  relationshipId,
-  requestHostname,
-  resolveBrandRoute,
-} from "./routing";
+import { brandId, requestHostname, resolveBrandRoute } from "./routing";
 import { readBrandRoutes } from "./store";
 
 async function getCms() {

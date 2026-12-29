@@ -1901,6 +1901,9 @@ importers:
       '@payloadcms/plugin-multi-tenant':
         specifier: 4.0.0-beta.15
         version: 4.0.0-beta.15(@payloadcms/ui@4.0.0-beta.15)(payload@4.0.0-beta.15)
+      '@payloadcms/ui':
+        specifier: 4.0.0-beta.15
+        version: 4.0.0-beta.15(@types/react@19.2.10)(monaco-editor@0.58.0)(payload@4.0.0-beta.15)(react-dom@19.3.1)(react@19.3.1)(supports-color@10.2.2)(typescript@7.1.2)
       '@repo/cms-payload':
         specifier: workspace:*
         version: link:../cms-payload
@@ -1913,6 +1916,9 @@ importers:
       payload:
         specifier: 4.0.0-beta.15
         version: 4.0.0-beta.15(bufferutil@4.0.9)(graphql@16.12.0)(supports-color@10.2.2)(typescript@7.1.2)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
       zod:
         specifier: ^3.25.28
         version: 3.25.76

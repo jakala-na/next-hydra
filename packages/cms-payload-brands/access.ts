@@ -1,7 +1,8 @@
+import { relationshipId } from "@repo/cms-payload/lib/relationships";
 import type { PayloadRequest, Where } from "payload";
 import { z } from "zod";
 
-import { brandId, relationshipId } from "./routing";
+import { brandId } from "./routing";
 
 export const brandHeader = "x-cms-brand-id";
 export const prefixHeader = "x-cms-brand-prefix";

@@ -7,7 +7,7 @@ import type { ContentScope } from "./scope";
 const populatedMedia = z.object({
   alt: z.string(),
   height: z.number().nullish(),
-  url: z.string(),
+  url: z.string().min(1),
   width: z.number().nullish(),
 });
 type ImageMetadata = z.infer<typeof populatedMedia>;

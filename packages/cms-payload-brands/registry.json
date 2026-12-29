@@ -92,6 +92,11 @@
           "type": "registry:file"
         },
         {
+          "path": "featured-articles-field.tsx",
+          "target": "~/packages/cms-payload-brands/featured-articles-field.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "import-map.ts",
           "target": "~/packages/cms-payload-brands/import-map.ts",
           "type": "registry:file"

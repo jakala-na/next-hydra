@@ -24,6 +24,7 @@
     "./search": "./search.ts",
     "./lib/search-delivery": "./lib/search-delivery.ts",
     "./lib/paths": "./lib/paths.ts",
+    "./lib/relationships": "./lib/relationships.ts",
     "./lib/scope": "./lib/scope.ts",
     "./lib/page-metadata": "./lib/page-metadata.ts",
     "./lib/sitemap": "./lib/sitemap.ts",

@@ -1,34 +1,45 @@
-import path from "node:path";
+import nodePath from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { postgresAdapter } from "@payloadcms/db-postgres";
 import { multiTenantPlugin } from "@payloadcms/plugin-multi-tenant";
 import { keys } from "@repo/cms-payload/keys";
+import { relationshipId } from "@repo/cms-payload/lib/relationships";
 import type {
   CollectionConfig,
   CollectionBeforeValidateHook,
   Plugin,
+  ValidationFieldError,
 } from "payload";
 import { ValidationError } from "payload";
 import { z } from "zod";
 
 import { scopedBrandRead, brandAdministrator, requestBrandId } from "./access";
-import { hostName, pathPrefix, relationshipId } from "./routing";
+import { hostName, pathPrefix } from "./routing";
 import { brandsCollection } from "./store";
 
 // oxlint-disable-next-line unicorn/prefer-import-meta-properties -- Turbopack does not preserve import.meta.dirname.
-const directory = path.dirname(fileURLToPath(import.meta.url));
+const directory = nodePath.dirname(fileURLToPath(import.meta.url));
+
+interface Reference {
+  collection: "media" | "pages";
+  id: number;
+  path: string;
+  label: string;
+  requiredKind?: "article";
+  position?: number;
+}
 
 function richTextReferences(
   // oxlint-disable-next-line anti-slop/no-unknown-parameters -- Lexical JSON is recursively parsed at each node before inspecting document references.
   value: unknown,
-  media: Set<number>,
-  pages: Set<number>
+  field: Pick<Reference, "path" | "label">,
+  refs: Reference[]
 ) {
   const array = z.array(z.unknown()).safeParse(value);
   if (array.success) {
     for (const child of array.data) {
-      richTextReferences(child, media, pages);
+      richTextReferences(child, field, refs);
     }
     return;
   }
@@ -40,11 +51,14 @@ function richTextReferences(
     .object({ relationTo: z.enum(["media", "pages"]), value: relationshipId })
     .safeParse(value);
   if (reference.success) {
-    const target = reference.data.relationTo === "media" ? media : pages;
-    target.add(reference.data.value);
+    refs.push({
+      collection: reference.data.relationTo,
+      id: reference.data.value,
+      ...field,
+    });
   }
   for (const child of Object.values(object.data)) {
-    richTextReferences(child, media, pages);
+    richTextReferences(child, field, refs);
   }
 }
 
@@ -53,18 +67,14 @@ const guardRelationships: CollectionBeforeValidateHook = async ({
   originalDoc,
   req,
 }) => {
-  const document = z
-    .object({ tenant: relationshipId.optional() })
-    .safeParse({ ...originalDoc, ...data });
-  const tenant = relationshipId.safeParse(
-    document.success ? document.data.tenant : undefined
-  );
+  const document = z.record(z.unknown()).parse({ ...originalDoc, ...data });
+  const tenant = relationshipId.safeParse(document.tenant);
   if (!tenant.success) {
     throw new ValidationError({
       errors: [{ message: "A brand is required", path: "tenant" }],
     });
   }
-  const refs = new Set<number>();
+  const refs: Reference[] = [];
   const page = z
     .object({
       blocks: z
@@ -79,63 +89,90 @@ const guardRelationships: CollectionBeforeValidateHook = async ({
       body: z.unknown(),
       image: relationshipId.nullish(),
     })
-    .parse({ ...originalDoc, ...data });
-  const media = new Set(
-    [page.image, ...(page.blocks ?? []).map((block) => block.image)].filter(
-      (id): id is number => Boolean(id)
-    )
-  );
-  richTextReferences(page.body, media, refs);
-  for (const block of page.blocks ?? []) {
-    richTextReferences(block.content, media, refs);
-  }
-  for (const id of media) {
-    // oxlint-disable-next-line no-await-in-loop -- Validate inside the current document transaction.
-    const doc = await req.payload.findByID({
+    .parse(document);
+  if (page.image !== null && page.image !== undefined) {
+    refs.push({
       collection: "media",
-      depth: 0,
-      id,
-      overrideAccess: true,
-      req,
+      id: page.image,
+      label: "Image",
+      path: "image",
     });
-    if (
-      relationshipId.parse(
-        z.object({ tenant: relationshipId }).parse(doc).tenant
-      ) !== tenant.data
-    ) {
-      throw new ValidationError({
-        errors: [
-          { message: "Media must belong to the same brand", path: "image" },
-        ],
+  }
+  richTextReferences(page.body, { path: "body", label: "Body" }, refs);
+  for (const [index, block] of (page.blocks ?? []).entries()) {
+    const path = `blocks.${index}`;
+    const label = `Blocks > Block ${index + 1}`;
+    if (block.image !== null && block.image !== undefined) {
+      refs.push({
+        collection: "media",
+        id: block.image,
+        path: `${path}.image`,
+        label: `${label} > Image`,
+      });
+    }
+    richTextReferences(
+      block.content,
+      { path: `${path}.content`, label: `${label} > Content` },
+      refs
+    );
+    for (const [position, id] of (block.articles ?? []).entries()) {
+      refs.push({
+        collection: "pages",
+        id,
+        path: `${path}.articles`,
+        label: `${label} (Featured Articles) > Articles`,
+        requiredKind: "article",
+        position: position + 1,
       });
     }
   }
-  for (const block of page.blocks ?? []) {
-    for (const id of block.articles ?? []) {
-      refs.add(id);
+
+  const errors = new Map<string, ValidationFieldError>();
+  for (const collection of ["media", "pages"] as const) {
+    const targets = refs.filter((ref) => ref.collection === collection);
+    if (!targets.length) {
+      continue;
+    }
+    // Check ownership independently of publication and the editor's other brands.
+    // oxlint-disable-next-line no-await-in-loop -- Share the current Payload transaction.
+    const { docs } = await req.payload.find({
+      collection,
+      depth: 0,
+      overrideAccess: true,
+      pagination: false,
+      req,
+      select: collection === "pages" ? { kind: true } : { id: true },
+      where: {
+        and: [
+          { tenant: { equals: tenant.data } },
+          { id: { in: targets.map(({ id }) => id) } },
+        ],
+      },
+    });
+    const documents = new Map(docs.map((doc) => [doc.id, doc]));
+    for (const { id, label, path, position, requiredKind } of targets) {
+      const doc = documents.get(id);
+      const valid =
+        doc && (!requiredKind || ("kind" in doc && doc.kind === requiredKind));
+      if (errors.has(path) || valid) {
+        continue;
+      }
+      errors.set(path, {
+        label,
+        message:
+          position === undefined
+            ? "This reference is unavailable for this brand. Remove or replace it."
+            : `Article ${position} is unavailable for this brand. Remove or replace it.`,
+        path,
+      });
     }
   }
-  for (const id of refs) {
-    // oxlint-disable-next-line no-await-in-loop -- Validate inside the current document transaction.
-    const doc = await req.payload.findByID({
+  if (errors.size) {
+    throw new ValidationError({
       collection: "pages",
-      depth: 0,
-      id,
-      overrideAccess: true,
+      errors: [...errors.values()],
       req,
     });
-    if (
-      z.object({ tenant: relationshipId }).parse(doc).tenant !== tenant.data
-    ) {
-      throw new ValidationError({
-        errors: [
-          {
-            message: "Featured articles must belong to the same brand",
-            path: "blocks",
-          },
-        ],
-      });
-    }
   }
   return data;
 };
@@ -215,7 +252,7 @@ export const brandsPlugin: Plugin = (config): ReturnType<Plugin> => {
   const env = keys();
   config.db = postgresAdapter({
     disableCreateDatabase: true,
-    migrationDir: path.join(directory, "migrations"),
+    migrationDir: nodePath.join(directory, "migrations"),
     pool: { connectionString: env.DATABASE_URI, max: 5 },
     push: false,
   });
@@ -234,6 +271,27 @@ export const brandsPlugin: Plugin = (config): ReturnType<Plugin> => {
       ];
     }
     if (collection.slug === "pages") {
+      const blocks = collection.fields.find(
+        (field) => field.type === "blocks" && field.name === "blocks"
+      );
+      if (blocks?.type === "blocks") {
+        const featured = blocks.blocks.find(
+          (block) => block.slug === "featuredArticles"
+        );
+        const articles = featured?.fields.find(
+          (field) => field.type === "relationship" && field.name === "articles"
+        );
+        if (articles?.type === "relationship") {
+          articles.admin = {
+            ...articles.admin,
+            components: {
+              ...articles.admin?.components,
+              Field:
+                "../cms-payload-brands/featured-articles-field#FeaturedArticlesField",
+            },
+          };
+        }
+      }
       collection.hooks = {
         ...collection.hooks,
         beforeValidate: [
