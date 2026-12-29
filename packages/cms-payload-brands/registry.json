@@ -56,7 +56,7 @@
               "target": "packages/cms-payload/extensions.ts",
               "slot": "scopes",
               "module": "../cms-payload-brands/runtime",
-              "export": "brandScope"
+              "export": "brandScopes"
             },
             {
               "target": "packages/cms-payload/extensions.ts",

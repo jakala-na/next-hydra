@@ -14,10 +14,24 @@ export interface ContentScope {
   unoptimizedLocalMedia?: boolean;
 }
 
+export type CanonicalSite = (
+  path: string
+) => Pick<ContentScope, "publicOrigin" | "pathPrefix"> | undefined;
+
+export interface ScopeResolver {
+  current: () => Promise<ContentScope>;
+  canonical: (
+    scope: ContentScope,
+    path: string
+  ) => Promise<ReturnType<CanonicalSite>>;
+  sitemapUrl: () => Promise<string>;
+  sitemap: () => Promise<{ scope: ContentScope; canonical: CanonicalSite }[]>;
+}
+
 export const getContentScope = cache(async (): Promise<ContentScope> => {
   const [resolver] = contentScopes;
   return resolver
-    ? await resolver()
+    ? await resolver.current()
     : { context: {}, key: "site", pathPrefix: "", where: {} };
 });
 

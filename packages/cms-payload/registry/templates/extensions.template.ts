@@ -1,6 +1,6 @@
 import type { Plugin } from "payload";
 import type { NextRequest, NextResponse } from "next/server";
-import type { ContentScope } from "./lib/scope";
+import type { ScopeResolver } from "./lib/scope";
 import type { CmsSearchCommandFactory, TenantImports } from "./cli/operations";
 /*{% echo imports %}*/
 
@@ -13,9 +13,7 @@ export const cmsSearchCommands: CmsSearchCommandFactory[] = [
   /*{% echo slots.searchCommands %}*/
 ];
 export const configPlugins: Plugin[] = [/*{% echo slots.plugins %}*/];
-export const contentScopes: (() => Promise<ContentScope>)[] = [
-  /*{% echo slots.scopes %}*/
-];
+export const contentScopes: ScopeResolver[] = [/*{% echo slots.scopes %}*/];
 export const requestProxies: ((
   request: NextRequest
 ) => Promise<NextResponse | undefined>)[] = [/*{% echo slots.proxies %}*/];

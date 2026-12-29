@@ -4,6 +4,7 @@ import { pageAlternates } from "@repo/seo/alternates";
 import { draftRobots } from "@repo/seo/robots";
 import type { Metadata } from "next";
 
+import { contentScopes } from "../extensions";
 import { keys } from "../keys";
 import { imageProps } from "./media";
 import { pagePath } from "./paths";
@@ -22,8 +23,10 @@ export async function getPageMetadata({
     return {};
   }
   const scope = await getContentScope();
-  const path = scopedLink(pagePath(page.slug), scope);
-  const requested = { locale, origin: scope.publicOrigin, path };
+  const pathname = pagePath(page.slug);
+  const site = (await contentScopes[0]?.canonical(scope, pathname)) ?? scope;
+  const path = scopedLink(pathname, site);
+  const requested = { locale, origin: site.publicOrigin, path };
   const image = imageProps(page.image, scope);
   return {
     metadataBase: new URL(scope.publicOrigin ?? keys().PAYLOAD_PUBLIC_URL),
@@ -34,7 +37,7 @@ export async function getPageMetadata({
       translations: await Promise.all(
         routing.locales.map(async (translation) =>
           (await getPage(page.slug, translation))
-            ? { locale: translation, origin: scope.publicOrigin, path }
+            ? { locale: translation, origin: site.publicOrigin, path }
             : null
         )
       ).then((pages) => pages.filter((entry) => entry !== null)),

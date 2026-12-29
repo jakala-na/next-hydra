@@ -1,9 +1,10 @@
 /* oxlint-disable no-await-in-loop -- Each response determines the next cursor. */
-import { defaultLocale, locales } from "@repo/i18n/config";
+import { locales } from "@repo/i18n/config";
 import type { SitemapPage } from "@repo/seo/sitemap";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { getCms } from "../client";
+import { contentScopes } from "../extensions";
 import { contentTag, pagePath } from "./paths";
 import { getContentScope, scopedLink } from "./scope";
 import type { ContentScope } from "./scope";
@@ -23,7 +24,7 @@ async function publishedPages(scope: ContentScope): Promise<SitemapPage[]> {
         context: scope.context,
         depth: 0,
         draft: false,
-        fallbackLocale: defaultLocale,
+        fallbackLocale: false,
         limit: 100,
         locale,
         overrideAccess: false,
@@ -32,14 +33,13 @@ async function publishedPages(scope: ContentScope): Promise<SitemapPage[]> {
         where: { and: [scope.where, { id: { greater_than: lastId } }] },
       });
       for (const page of result.docs) {
+        lastId = page.id;
         pages.push({
           id: `${scope.key}:${page.id}`,
           lastModified: page.updatedAt,
           locale,
-          origin: scope.publicOrigin,
-          path: scopedLink(pagePath(page.slug), scope),
+          path: pagePath(page.slug),
         });
-        lastId = page.id;
       }
       more = result.hasNextPage;
     }
@@ -48,8 +48,27 @@ async function publishedPages(scope: ContentScope): Promise<SitemapPage[]> {
 }
 
 export async function getSitemapPages(): Promise<SitemapPage[]> {
-  const scope = await getContentScope();
-  return scope.pathPrefix.startsWith("/_brand-preview/")
-    ? []
-    : await publishedPages(scope);
+  const [resolver] = contentScopes;
+  if (!resolver) {
+    return await publishedPages(await getContentScope());
+  }
+  const scopes = await resolver.sitemap();
+  const results = await Promise.all(
+    scopes.map(async ({ scope, canonical }) => {
+      const pages = await publishedPages(scope);
+      return pages.flatMap((page) => {
+        const site = canonical(page.path);
+        return site
+          ? [
+              {
+                ...page,
+                origin: site.publicOrigin,
+                path: scopedLink(page.path, site),
+              },
+            ]
+          : [];
+      });
+    })
+  );
+  return results.flat();
 }

@@ -5,6 +5,8 @@ import {
   requestHostname,
   resolveBrandRoute,
   routeRecord,
+  canonicalMount,
+  sitemapBrands,
 } from "./routing";
 
 const routes = [
@@ -12,7 +14,7 @@ const routes = [
   { brand: 2, host: "example.test", pathPrefix: "/boreal" },
   { brand: 1, host: "atlas.example.test", pathPrefix: "" },
   { brand: 2, host: "boreal.test", pathPrefix: "" },
-];
+] as const;
 describe("Brand routes", () => {
   it("resolves directories, subdomains and domains without matching a partial directory", () => {
     expect(
@@ -103,5 +105,36 @@ describe("Public preview destinations", () => {
     expect(
       publicMount(nested, "example.test", 1, "/services-guide", null)
     ).toEqual(routes[0]);
+  });
+});
+
+describe("Public discovery", () => {
+  it("lists only the brands mounted on the requested host or directory", () => {
+    expect(sitemapBrands(routes, "example.test", "")).toEqual([1, 2]);
+    expect(sitemapBrands(routes, "example.test", "/boreal")).toEqual([2]);
+    expect(sitemapBrands(routes, "unknown.test", "")).toEqual([]);
+    expect(sitemapBrands(routes, "atlas.example.test", "")).toEqual([1]);
+  });
+
+  it("prefers the dedicated root regardless of route order", () => {
+    expect(canonicalMount(routes, 1)("/guide")).toEqual(routes[2]);
+    expect(canonicalMount([routes[2], routes[0]], 1)("/guide")).toEqual(
+      routes[2]
+    );
+  });
+
+  it("falls back to a reachable alias when a different brand owns a nested path", () => {
+    const root = { brand: 1, host: "example.test", pathPrefix: "" };
+    const directory = { brand: 2, host: root.host, pathPrefix: "/resources" };
+    const alias = { ...root, pathPrefix: "/atlas" };
+    const mixed = [root, alias, directory];
+    expect(sitemapBrands(mixed, root.host, "")).toEqual([1, 2]);
+    const atlas = canonicalMount(mixed, root.brand);
+    expect(atlas("/resources")).toEqual(alias);
+    expect(atlas("/resources/guide")).toEqual(alias);
+    expect(atlas("/resources-guide")).toEqual(root);
+    expect(
+      canonicalMount([root, directory], root.brand)("/resources")
+    ).toBeUndefined();
   });
 });

@@ -3,7 +3,7 @@ import { contentPath, pagePath } from "@repo/cms-payload/lib/paths";
 import { relationshipId } from "@repo/cms-payload/lib/relationships";
 import type { ContentScope } from "@repo/cms-payload/lib/scope";
 import { scopedLink } from "@repo/cms-payload/lib/scope";
-import { locales } from "@repo/i18n/config";
+import { defaultLocale, locales } from "@repo/i18n/config";
 import { i18nProxy } from "@repo/i18n/proxy";
 import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
@@ -14,10 +14,13 @@ import { z } from "zod";
 import { brandHeader, prefixHeader, canEditBrand } from "./access";
 import {
   brandId,
+  canonicalMount,
+  sitemapBrands,
   publicMount,
   requestHostname,
   resolveBrandRoute,
 } from "./routing";
+import type { BrandRoute } from "./routing";
 import { readBrandRoutes } from "./store";
 
 async function getCms() {
@@ -27,32 +30,86 @@ async function getCms() {
   return await client.getCms();
 }
 
-export async function brandScope(): Promise<ContentScope> {
+function siteOrigin(host: string) {
+  const origin = new URL(keys().PAYLOAD_PUBLIC_URL);
+  origin.hostname = host;
+  return origin.origin;
+}
+
+function canonicalSite(routes: BrandRoute[], brand: number) {
+  const resolve = canonicalMount(routes, brand);
+  return (path: string) => {
+    const route = resolve(path);
+    return (
+      route && {
+        publicOrigin: siteOrigin(route.host),
+        pathPrefix: route.pathPrefix,
+      }
+    );
+  };
+}
+
+function scopeFor(
+  id: number,
+  pathPrefix = "",
+  publicOrigin?: string
+): ContentScope {
+  return {
+    context: { brandScopeId: id },
+    key: `brand:${id}`,
+    pathPrefix,
+    publicOrigin,
+    // Local media needs the original routing host and editorial cookie.
+    unoptimizedLocalMedia: true,
+    where: { tenant: { equals: id } },
+  };
+}
+
+async function brandScope(): Promise<ContentScope> {
   const incoming = await headers();
   const id = z.coerce
     .number()
     .pipe(brandId)
     .safeParse(incoming.get(brandHeader));
-  if (!id.success) {
+  const host = requestHostname(incoming.get("host") ?? "");
+  if (!id.success || !host) {
     notFound();
   }
-  const host = incoming.get("host") ?? "";
-  if (!requestHostname(host)) {
-    notFound();
-  }
-  const origin = new URL(keys().PAYLOAD_PUBLIC_URL);
-  origin.host = host;
-  return {
-    context: { brandScopeId: id.data },
-    key: `brand:${id.data}`,
-    pathPrefix: incoming.get(prefixHeader) ?? "",
-    publicOrigin: origin.origin,
-    // Next's internal image optimizer omits request headers. Local tenant media
-    // needs the original host and, for preview, the editorial cookie.
-    unoptimizedLocalMedia: true,
-    where: { tenant: { equals: id.data } },
-  };
+  return scopeFor(id.data, incoming.get(prefixHeader) ?? "", siteOrigin(host));
 }
+
+async function discoveryRequest() {
+  const incoming = await headers();
+  const host = requestHostname(incoming.get("host") ?? "");
+  const prefix = incoming.get(prefixHeader) ?? "";
+  if (!host || prefix.startsWith("/_brand-preview/")) {
+    notFound();
+  }
+  return { host, prefix };
+}
+
+export const brandScopes = {
+  current: brandScope,
+  async canonical(scope: ContentScope, path: string) {
+    const routes = await readBrandRoutes(await getCms());
+    return canonicalSite(
+      routes,
+      brandId.parse(scope.context.brandScopeId)
+    )(path);
+  },
+  async sitemap() {
+    const { host, prefix } = await discoveryRequest();
+    const routes = await readBrandRoutes(await getCms());
+    return sitemapBrands(routes, host, prefix).map((brand) => ({
+      scope: scopeFor(brand),
+      canonical: canonicalSite(routes, brand),
+    }));
+  },
+  async sitemapUrl() {
+    const { host, prefix } = await discoveryRequest();
+    return new URL(`${prefix}/sitemap.xml`, siteOrigin(host)).href;
+  },
+};
 
 function protectedRoute(path: string) {
   return (
@@ -112,12 +169,20 @@ export async function brandProxy(request: NextRequest) {
     if (!host) {
       return NextResponse.json({ error: "Unknown brand" }, { status: 404 });
     }
+    const routes = await readBrandRoutes(cms, host);
+    // The host-wide sitemap includes every mounted brand. Host discovery
+    // must not depend on the browser language or pick a tenant arbitrarily.
+    if (
+      routes.length &&
+      (originalPath === "/robots.txt" || originalPath === "/sitemap.xml")
+    ) {
+      request.nextUrl.pathname = `/${defaultLocale}${originalPath}`;
+      return NextResponse.rewrite(request.nextUrl, {
+        request: { headers: request.headers },
+      });
+    }
     // Accept locale-first navigation from the shared region selector as well.
-    const route = resolveBrandRoute(
-      await readBrandRoutes(cms, host),
-      host,
-      unlocalized
-    );
+    const route = resolveBrandRoute(routes, host, unlocalized);
     if (!route) {
       // The central editor API remains available to authenticated editors;
       // anonymous collection access fails closed without a resolved brand.
@@ -134,6 +199,12 @@ export async function brandProxy(request: NextRequest) {
   request.headers.set(brandHeader, String(id));
   request.headers.set(prefixHeader, prefix);
   request.nextUrl.pathname = path;
+  if (path === "/sitemap.xml" || path === "/robots.txt") {
+    request.nextUrl.pathname = `/${defaultLocale}${path}`;
+    return NextResponse.rewrite(request.nextUrl, {
+      request: { headers: request.headers },
+    });
+  }
   if (protectedRoute(path)) {
     return NextResponse.rewrite(request.nextUrl, {
       request: { headers: request.headers },
@@ -147,6 +218,13 @@ export async function brandProxy(request: NextRequest) {
       pathPrefix: prefix,
     });
     localized.headers.set("location", destination.toString());
+  } else if (prefix && locale && path === `/${locale}`) {
+    // With an empty optional catch-all, Vercel can retain the original
+    // directory as the page slug. Give the internal rewrite an explicit
+    // homepage segment while keeping the public URL and locale cookie.
+    request.nextUrl.pathname = `/${locale}/home`;
+    localized.headers.delete("x-middleware-next");
+    localized.headers.set("x-middleware-rewrite", request.nextUrl.toString());
   } else if (!localized.headers.has("x-middleware-rewrite")) {
     // Already-localized URLs still need a rewrite: the browser's URL retains
     // its brand prefix even when next-intl would normally pass it through.

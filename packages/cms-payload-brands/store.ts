@@ -12,14 +12,14 @@ const routesCollection = "brand-routes" as CollectionSlug;
 const brandsCollection = "brands" as CollectionSlug;
 export { routesCollection, brandsCollection };
 
-export async function readBrandRoutes(cms: Payload, host: string) {
+export async function readBrandRoutes(cms: Payload, host?: string) {
   // Routing metadata is server-owned. This bypass is never used for content.
   const result = await cms.find({
     collection: routesCollection,
     depth: 0,
     overrideAccess: true,
     pagination: false,
-    where: { host: { equals: host } },
+    where: host ? { host: { equals: host } } : {},
   });
   return result.docs.map((doc) => routeRecord.parse(doc));
 }

@@ -77,3 +77,51 @@ export function publicMount(
     return match?.pathPrefix === route.pathPrefix;
   });
 }
+
+// A root mount is the dedicated brand site. Resolve ties deterministically
+// so inserting routes in a different order cannot change canonical links.
+export function canonicalMount(routes: readonly BrandRoute[], brand: number) {
+  const candidates = routes.filter((route) => route.brand === brand);
+  // oxlint-disable-next-line unicorn/no-array-sort -- Only the new array is mutated. The runtime target is ES2022.
+  candidates.sort(
+    (a, b) =>
+      a.pathPrefix.length - b.pathPrefix.length ||
+      a.host.localeCompare(b.host) ||
+      a.pathPrefix.localeCompare(b.pathPrefix)
+  );
+  // A nested brand can own the path on the preferred host. Precompute
+  // shadowed prefixes once per brand, then reuse them for every translation.
+  const mounts = candidates.map((route) => ({
+    route,
+    excluded: routes
+      .filter(
+        (other) =>
+          other.host === route.host &&
+          other.pathPrefix.startsWith(`${route.pathPrefix}/`)
+      )
+      .map((other) => other.pathPrefix.slice(route.pathPrefix.length)),
+  }));
+  return (path: string) =>
+    mounts.find(
+      ({ excluded }) =>
+        !excluded.some(
+          (prefix) => path === prefix || path.startsWith(`${prefix}/`)
+        )
+    )?.route;
+}
+
+export function sitemapBrands(
+  routes: readonly BrandRoute[],
+  host: string,
+  prefix: string
+) {
+  const brands = new Set(
+    routes
+      .filter(
+        (route) =>
+          route.host === host && (!prefix || prefix === route.pathPrefix)
+      )
+      .map((route) => route.brand)
+  );
+  return [...brands];
+}

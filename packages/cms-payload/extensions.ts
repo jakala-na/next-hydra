@@ -3,7 +3,7 @@ import type { Plugin } from "payload";
 
 import type { CmsSearchCommandFactory, TenantImports } from "./cli/operations";
 import { createCmsSearchCommand } from "./cli/search";
-import type { ContentScope } from "./lib/scope";
+import type { ScopeResolver } from "./lib/scope";
 import { searchPlugin } from "./search/plugin";
 import { drainContentSearch } from "./search/tracker";
 
@@ -16,7 +16,7 @@ export const cmsSearchCommands: CmsSearchCommandFactory[] = [
   createCmsSearchCommand,
 ];
 export const configPlugins: Plugin[] = [searchPlugin];
-export const contentScopes: (() => Promise<ContentScope>)[] = [];
+export const contentScopes: ScopeResolver[] = [];
 export const requestProxies: ((
   request: NextRequest
 ) => Promise<NextResponse | undefined>)[] = [];
