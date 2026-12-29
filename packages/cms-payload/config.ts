@@ -137,7 +137,16 @@ const Pages: CollectionConfig = {
       type: "richText",
     },
     { name: "image", relationTo: "media", type: "upload" },
-    { name: "publishedAt", type: "date" },
+    {
+      name: "publishedAt",
+      type: "date",
+      admin: {
+        components: {
+          Field: "./components/publication-date#PublicationDateField",
+          Cell: "./components/publication-date#PublicationDateCell",
+        },
+      },
+    },
     {
       fields: [
         { localized: true, name: "title", type: "text" },

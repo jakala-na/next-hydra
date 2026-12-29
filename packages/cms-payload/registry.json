@@ -335,6 +335,11 @@
           "type": "registry:file"
         },
         {
+          "path": "components/publication-date.tsx",
+          "target": "~/packages/cms-payload/components/publication-date.tsx",
+          "type": "registry:file"
+        },
+        {
           "path": "components/rich-text.tsx",
           "target": "~/packages/cms-payload/components/rich-text.tsx",
           "type": "registry:file"

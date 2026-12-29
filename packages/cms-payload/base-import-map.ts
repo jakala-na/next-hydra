@@ -39,6 +39,9 @@ import { ActivityWidget as ActivityWidget_ab83ff7e88da8d3530831f296ec4756a } fro
 import { UploadDropzoneWidget as UploadDropzoneWidget_ab83ff7e88da8d3530831f296ec4756a } from "@payloadcms/ui/rsc";
 import type { ImportMap } from "payload";
 
+import { PublicationDateCell as PublicationDateCell_ec3399c77ba531341218e03f78b6d07c } from "./components/publication-date";
+import { PublicationDateField as PublicationDateField_ec3399c77ba531341218e03f78b6d07c } from "./components/publication-date";
+
 /** @type import('payload').ImportMap */
 export const importMap: ImportMap = {
   "@payloadcms/ui#LLMInstructionsMenuItem":
@@ -89,14 +92,16 @@ export const importMap: ImportMap = {
     BoldFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#ItalicFeatureClient":
     ItalicFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
+  "./components/publication-date#PublicationDateCell":
+    PublicationDateCell_ec3399c77ba531341218e03f78b6d07c,
+  "./components/publication-date#PublicationDateField":
+    PublicationDateField_ec3399c77ba531341218e03f78b6d07c,
   "@payloadcms/ui#LLMInstructionsDescription":
     LLMInstructionsDescription_3817bf644402e67bfe6577f60ef982de,
   "@payloadcms/richtext-lexical/client#FixedToolbarFeatureClient":
     FixedToolbarFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/ui/rsc#LLMInstructionsCell":
     LLMInstructionsCell_ab83ff7e88da8d3530831f296ec4756a,
-  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler":
-    VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
   "@payloadcms/ui/rsc#WelcomeWidget":
     WelcomeWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui/rsc#CollectionCards":
@@ -115,4 +120,6 @@ export const importMap: ImportMap = {
     UploadDropzoneWidget_ab83ff7e88da8d3530831f296ec4756a,
   "@payloadcms/ui#UploadDropzoneCollectionsField":
     UploadDropzoneCollectionsField_3817bf644402e67bfe6577f60ef982de,
+  "@payloadcms/storage-vercel-blob/client#VercelBlobClientUploadHandler":
+    VercelBlobClientUploadHandler_16c82c5e25f430251a3e3ba57219ff4e,
 };
