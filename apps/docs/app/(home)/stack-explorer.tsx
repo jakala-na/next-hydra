@@ -12,6 +12,7 @@ import {
   Layers,
   Link2,
   Minus,
+  PanelsTopLeft,
   Puzzle,
   Terminal,
 } from "lucide-react";
@@ -51,6 +52,7 @@ const providers = {
   contentstack: { Icon: Contentstack, label: "Contentstack" },
   drupal: { Icon: Drupal, label: "Drupal" },
   none: { Icon: Minus, label: "None" },
+  payload: { Icon: PanelsTopLeft, label: "Payload" },
   shopify: { Icon: Shopify, label: "Shopify Plus" },
   workos: { Icon: WorkOS, label: "WorkOS" },
 };
