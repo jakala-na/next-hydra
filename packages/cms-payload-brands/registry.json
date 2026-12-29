@@ -102,6 +102,11 @@
           "type": "registry:file"
         },
         {
+          "path": "imports.ts",
+          "target": "~/packages/cms-payload-brands/imports.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "migrations/20261224_014242_v4_brands_initial.json",
           "target": "~/packages/cms-payload-brands/migrations/20261224_014242_v4_brands_initial.json",
           "type": "registry:file"
@@ -154,11 +159,6 @@
         {
           "path": "runtime.ts",
           "target": "~/packages/cms-payload-brands/runtime.ts",
-          "type": "registry:file"
-        },
-        {
-          "path": "imports.ts",
-          "target": "~/packages/cms-payload-brands/imports.ts",
           "type": "registry:file"
         },
         {
