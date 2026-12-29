@@ -2,7 +2,7 @@
 
 An opt-in proof of composition using Payload's official multi-tenant plugin, PostgreSQL and the embedded editor. Ordinary Payload installations keep their original schema, routes and dependencies. Brand is an editorial content boundary, independent of any commerce organization.
 
-Choose the Payload provider and opt into brand isolation during workspace composition. The recipe supplies a configuration plugin, request scope, routing proxy, preview path, editor import map and seed operation through the base provider's extension slots. It is not a separate CMS provider or a runtime environment toggle.
+Choose the Payload provider and opt into brand isolation during workspace composition. The recipe supplies a configuration plugin, request scope, routing proxy, preview path, editor import map and tenant import binding through the base provider's extension slots. It is not a separate CMS provider or a runtime environment toggle.
 
 From the composed application root:
 
@@ -12,7 +12,18 @@ pnpm --dir apps/web build
 pnpm --dir apps/web start --port 3058
 ```
 
-Provisioning creates a separate Docker PostgreSQL database and private environment files, runs the selected schema migration, and seeds Atlas and Boreal. Credentials remain in the base provider's private `.cache/editorial.env` file. The seed assumes a fresh database and empty media storage, and creates all starter records directly. Recreate both before provisioning again.
+Provisioning creates a separate Docker PostgreSQL database and private environment files, runs the selected schema migration, and imports Atlas and Boreal through the shared Payload importer. Credentials remain in the base provider's private `.cache/editorial.env` file. Use a fresh database, empty media storage and new import state. If installation fails, repair the destination explicitly or recreate it.
+
+The add-on creates brands and routes. The shared importer scopes source keys, media, settings and migration state to each brand. Provisioning accepts `--directory` for custom files, using the same input for both sites. Only the bundled starter supplies brand-specific navigation, announcements and hero content. To customize one site, copy the common starter, edit those fields and reuse the original state directory.
+
+```sh
+pnpm --dir apps/cli cli cms data init --directory "$PWD/content"
+pnpm --dir apps/cli cli cms data validate --directory "$PWD/content"
+pnpm --dir apps/cli cli cms data setup --brand atlas --directory "$PWD/content" --plan
+pnpm --dir apps/cli cli cms data setup --brand atlas --directory "$PWD/content" --revalidate
+```
+
+Omit `--revalidate` when Web is offline. Use the same private environment file and `--state-directory` for hosted updates.
 
 ## Routing and content
 
@@ -46,10 +57,10 @@ Use S3 or Vercel Blob with hosted PostgreSQL for Vercel, as with the base provid
 
 ## Verification and packaging
 
-Select `payload-brands` in `addOns` (canonical ID `next-hydra/add-on/payload-brands`). This public add-on installs `cms-payload-brands-runtime`, whose provider constraints, package contributions and slot bindings supply the implementation. The baseline CMS owns the extension slots; the add-on owns all tenant/routing code, native plugin dependency, scoped preview and seed override. Customers who omit it receive none of those files or bindings.
+Select `payload-brands` in `addOns` (canonical ID `next-hydra/add-on/payload-brands`). This public add-on installs `cms-payload-brands-runtime`, whose provider constraints, package contributions and slot bindings supply the implementation. The baseline CMS owns the extension slots; the add-on owns all tenant/routing code, native plugin dependency, scoped preview and tenant import binding. Customers who omit it receive none of those files or bindings.
 
 Run source routing tests with `pnpm --filter @repo/cms-payload-brands test`. The composition suite covers opt-in installation and rejects unsupported providers. Compose and freshness-check the named workspace before application testing. Verify native tenant selection, editor membership, cross-brand relationships, drafts/versions, forged headers, domain/subdomain/directory routing and scoped links against a fresh PostgreSQL instance. One-off live probes remain maintainer research and are not distributed as package scripts.
 
-Brand navigation includes the scoped home URL and authored brand/footer content. Metadata and sitemap records use the resolved registered origin and path prefix; private preview routes are excluded from sitemaps. Request-derived scope stays outside persisted caches.
+Brand navigation includes the scoped home URL and authored brand/footer content. Each registered host serves robots and a sitemap covering its mounted brands. Directory sitemaps cover only that mount. Canonicals, alternate language links and sitemaps skip mounts where a nested route owns the page path. They prefer a dedicated root, then the shortest prefix, breaking ties by hostname and prefix. Preview routes and unpublished translations are excluded. Request-derived scope stays outside persisted caches.
 
 For an existing customer, add an explicit ownership migration before enabling the add-on. Introduce separate scoped Search and Commerce recipes only after those isolation contracts are designed and verified.

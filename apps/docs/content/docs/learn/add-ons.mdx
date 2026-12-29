@@ -92,7 +92,7 @@ pnpm --filter cli cli cms provision --local
 pnpm --filter web dev:app --port 3018
 ```
 
-Use a fresh database and media directory. This installation provides its own tenant content and omits `cms data`. Compare `http://localhost:3018/atlas/resources` and `http://localhost:3018/boreal/resources`. Both use the same page path with separate settings, media and content.
+Use a fresh database and media directory. Provisioning creates Atlas and Boreal and runs the [content importer](/docs/cookbook/your-own-content) once per brand. Use `cms data setup --brand atlas` to update only Atlas. Compare `http://localhost:3018/atlas/resources` and `http://localhost:3018/boreal/resources`. Both use the same page path with separate settings, media and content.
 
 The starter also demonstrates a subdomain (`atlas.localhost`) and a separate domain (`boreal.example.test`). To try the latter locally without editing DNS, run `curl --resolve boreal.example.test:3018:127.0.0.1 http://boreal.example.test:3018/`. Authenticated preview stays on the editor origin so the session cookie remains available.
 

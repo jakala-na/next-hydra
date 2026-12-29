@@ -40,7 +40,7 @@ pnpm cli cms data setup --directory ./content --plan
 pnpm cli cms provision --local --directory ./content --state-directory .migrate
 ```
 
-For a hosted install, replace the last command with `pnpm cli --env-file /absolute/path/to/bootstrap.env cms provision --directory ./content --state-directory .migrate`. The Brands add-on installs its own tenant content and does not accept `--directory`.
+For a hosted install, replace the last command with `pnpm cli --env-file /absolute/path/to/bootstrap.env cms provision --directory ./content --state-directory .migrate`. With Brands, provisioning imports the files into each starter brand. Add `--brand <slug>` to every `cms data setup` command to target one brand.
 
 After installation, apply profile edits with `pnpm cli cms data setup --directory ./content --state-directory .migrate`. If you installed the starter, copy the installed files with `cms data init --directory ./content` before editing. For hosted updates pass the matching runtime settings with `--env-file`. Migration and update commands can also read the local Web environment. Supply `--commerce-directory` and the corresponding Commerce migration state for category references. Use trusted profiles and asset sources only. Local API writes bypass access checks. With Search installed, provisioning and content updates leave records pending until the application ID and Content writer key are configured. Configure the writer and run `cms search reindex`.
 

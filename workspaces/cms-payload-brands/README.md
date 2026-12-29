@@ -14,8 +14,8 @@ pnpm --dir workspaces/cms-payload-brands/apps/web build
 pnpm --dir workspaces/cms-payload-brands/apps/web start --port 3058
 ```
 
-This add-on includes its own migrations and tenant content. Use a fresh database and empty media storage. The shared `cms data` commands are unavailable in this composition.
+Use a fresh database, empty media storage and a new state directory. This workspace includes English and Canadian French. The shared importer runs once per brand. Use `cms provision --directory <path>` for custom files on both sites or `cms data setup --brand atlas --directory <path>` for a targeted update.
 
 Provisioning creates Atlas and Boreal with the same content slugs, distinct settings, media, and editorial content. Atlas is mounted at `/atlas`; Boreal at `/boreal`. Additional routes demonstrate `atlas.localhost` as a subdomain and `boreal.example.test` as a domain. Use `curl --resolve boreal.example.test:3058:127.0.0.1 http://boreal.example.test:3058/` to verify domain routing without changing DNS.
 
-Payload editor credentials are generated in the private `packages/cms-payload/.cache/editorial.env` file. Preview remains on the editor origin through authenticated `/_brand-preview/<id>/...` mounts, including brands whose public domain differs from the editor. No production domains are registered or exposed by this POC.
+Payload editor credentials are generated in the private `packages/cms-payload/.cache/editorial.env` file. Preview remains on the editor origin through authenticated `/_brand-preview/<id>/...` mounts, including brands whose public domain differs from the editor. For Vercel, use `workspaces/cms-payload-brands/apps/web` as the project root. Register each additional domain on the project and in Payload under Brand Routes. Keep the shared editor origin for preview and signed uploads.

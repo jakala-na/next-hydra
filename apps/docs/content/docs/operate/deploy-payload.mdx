@@ -22,6 +22,12 @@ Connect [Neon through Vercel Marketplace](https://vercel.com/marketplace/neon/ne
 
 Generate each secret separately with `openssl rand -hex 32`. Store the originals securely. Leave `DATABASE_URI` unset when using Marketplace settings. It selects a different connection pair. Supply both PostgreSQL URLs together in the private CLI file.
 
+### Hosting more than one brand
+
+With [Payload Brands](/docs/learn/add-ons#payload-brands), use the shared editor origin for both URL settings and the bucket’s allowed upload origin. Provisioning mounts `/atlas` and `/boreal` there. The bare root needs a separate route if you want to serve a homepage there. Add `--brand atlas` or `--brand boreal` to the `cms data setup` commands below, including the offline plan. Run `cms provision` once for both.
+
+For each additional hostname, add a domain to the same Vercel project and register its exact hostname under **Brand Routes** in Payload. Leave the prefix empty to serve that brand at the root. Keep previews on the editor origin. Verify `/robots.txt` and `/sitemap.xml` on each host, then compare the canonical and language links for a directory page and its dedicated domain. Among routes that serve the page, the shortest mount prefix wins, with ties resolved by hostname and then prefix.
+
 ## 2. Prepare website media
 
 Create an empty [public-read bucket](https://neon.com/docs/storage/buckets) for this deployment. Give the server credentials read, write and delete access. Add the same storage settings to Web and the private CLI file.
