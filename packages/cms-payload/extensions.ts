@@ -1,7 +1,7 @@
 import type { NextRequest, NextResponse } from "next/server";
 import type { Plugin } from "payload";
 
-import type { CmsSearchCommandFactory } from "./cli/operations";
+import type { CmsSearchCommandFactory, TenantImports } from "./cli/operations";
 import { createCmsSearchCommand } from "./cli/search";
 import type { ContentScope } from "./lib/scope";
 import { searchPlugin } from "./search/plugin";
@@ -11,7 +11,7 @@ export const contentDeliveries: ((ids?: readonly number[]) => Promise<{
   drained: number;
   remaining: boolean;
 }>)[] = [drainContentSearch];
-export const cmsOperationScripts: Readonly<Record<string, string>> = {};
+export const contentTenants: TenantImports[] = [];
 export const cmsSearchCommands: CmsSearchCommandFactory[] = [
   createCmsSearchCommand,
 ];

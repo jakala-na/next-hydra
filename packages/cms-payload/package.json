@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./cli/operations": "./cli/operations.ts",
     "./cli": "./cli/index.ts",
     "./config": "./config.ts",
     "./client": "./client.ts",

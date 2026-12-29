@@ -306,5 +306,313 @@
         ]
       }
     ]
+  },
+  {
+    "type": "page",
+    "locale": "fr-CA",
+    "published": true,
+    "key": "home",
+    "path": "/",
+    "title": "Accueil",
+    "blocks": [
+      {
+        "title": "Prêts pour vos prochains travaux",
+        "tagline": "Équipement et expertise",
+        "body": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "Découvrez de l’équipement, des guides pratiques et du soutien pour votre prochain projet."
+              }
+            ]
+          }
+        ],
+        "key": "welcome",
+        "type": "hero",
+        "imageKey": "hero",
+        "links": [
+          {
+            "label": "Lire les guides",
+            "entryKey": "resources"
+          }
+        ]
+      },
+      {
+        "key": "guides",
+        "type": "featured-articles",
+        "articleKeys": ["excavator", "maintenance-guide", "ground-pressure"],
+        "title": "Guides sur les équipements",
+        "body": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "Des conseils pratiques pour choisir, utiliser et entretenir des équipements lourds."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "page",
+    "locale": "fr-CA",
+    "published": true,
+    "key": "resources",
+    "path": "/resources",
+    "title": "Ressources sur l’équipement",
+    "blocks": [
+      {
+        "key": "guides",
+        "type": "featured-articles",
+        "articleKeys": ["excavator", "maintenance-guide", "ground-pressure"],
+        "title": "Guides récents sur l’équipement",
+        "body": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "Des conseils pratiques pour travailler avec de l’équipement lourd."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "page",
+    "locale": "fr-CA",
+    "published": true,
+    "key": "articles",
+    "path": "/articles",
+    "title": "Ressources sur l’équipement",
+    "blocks": [
+      {
+        "key": "latest",
+        "type": "latest-articles",
+        "limit": 6,
+        "title": "Guides récents sur l’équipement",
+        "body": [
+          {
+            "type": "paragraph",
+            "children": [
+              {
+                "text": "Les plus récents conseils de nos spécialistes en équipement."
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "article",
+    "key": "excavator",
+    "locale": "fr-CA",
+    "path": "/resources/choosing-the-right-excavator",
+    "published": true,
+    "publishedAt": "2026-09-28T00:00:00.000Z",
+    "imageKey": "excavator",
+    "summary": "Adaptez le poids, la portée et les dimensions de la machine aux contraintes du chantier.",
+    "title": "Choisir la bonne pelle pour le chantier",
+    "body": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Le choix d’une pelle commence par les besoins du chantier : profondeur de fouille, portée de levage, nature du sol et accès au site."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Commencer par le travail à réaliser"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Déterminez la charge maximale, la portée de travail et le passage le plus étroit pour choisir la catégorie de machine adaptée."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Tenir compte des accessoires"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Le débit hydraulique, le poids des accessoires et la géométrie de l’attache influencent la capacité réelle. Vérifiez la configuration complète."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Préparer le transport"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Les autorisations et les remorques disponibles comptent aussi. La meilleure machine est celle qui peut rejoindre le site et travailler en sécurité."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "article",
+    "key": "maintenance-guide",
+    "locale": "fr-CA",
+    "path": "/resources/preventive-maintenance-checklist",
+    "published": true,
+    "publishedAt": "2026-09-28T00:00:00.000Z",
+    "imageKey": "maintenance-guide",
+    "summary": "Intégrez les inspections quotidiennes et les intervalles d’entretien à une routine qui réduit les arrêts évitables.",
+    "title": "Une liste de vérification pratique pour l’entretien préventif",
+    "body": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "L’entretien préventif est efficace lorsque chaque inspection a un responsable, une fréquence et une marche à suivre en cas de problème."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Avant chaque quart de travail"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Vérifiez les niveaux de liquide, les boyaux, le train de roulement, les phares de travail, les alarmes et les fixations visibles. Notez les fuites et l’usure anormale avant de mettre la machine en service."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Consignez les conditions d’utilisation"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "La poussière, la chaleur, le froid et le fonctionnement prolongé au ralenti peuvent raccourcir les intervalles d’entretien. Appuyez-vous sur la télématique et les notes des opérateurs pour adapter le calendrier aux conditions réelles."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Donnez suite aux inspections"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Une liste de vérification n’est utile que si les problèmes relevés donnent lieu à des bons de travail. Examinez les défauts récurrents chaque mois et corrigez leur cause, qu’elle relève de l’utilisation ou de l’entretien."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "type": "article",
+    "key": "ground-pressure",
+    "locale": "fr-CA",
+    "path": "/resources/operating-weight-and-ground-pressure",
+    "published": true,
+    "publishedAt": "2026-09-28T00:00:00.000Z",
+    "imageKey": "ground-pressure",
+    "summary": "Évaluez le poids en ordre de marche et la pression au sol ensemble pour vérifier la stabilité, l’accès et l’effet sur les surfaces.",
+    "title": "Comprendre le poids en ordre de marche et la pression au sol",
+    "body": [
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Le poids de la machine ne dit pas tout. La pression au sol indique comment ce poids se répartit sur la surface de travail."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Utilisez le poids en ordre de marche"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Comptez le poids de l’opérateur, du carburant, du godet standard, de l’attache rapide et des protections ou contrepoids installés. Le poids de transport ne correspond pas aux conditions de travail sur le chantier."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Regardez au-delà du chiffre annoncé"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "La largeur des chenilles, la forme des patins et la longueur du train de roulement influencent la portance et la stabilité. Comparez les machines dans la configuration qui sera réellement livrée."
+          }
+        ]
+      },
+      {
+        "type": "heading",
+        "children": [
+          {
+            "text": "Vérifiez la capacité du chantier"
+          }
+        ]
+      },
+      {
+        "type": "paragraph",
+        "children": [
+          {
+            "text": "Les sols meubles, les réseaux enfouis, les dalles suspendues et les surfaces finies peuvent imposer des limites bien inférieures à la capacité de la machine. Confirmez la charge admissible avec l’ingénieur responsable du chantier."
+          }
+        ]
+      }
+    ]
   }
 ]

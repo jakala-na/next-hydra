@@ -159,7 +159,7 @@
               "target": "packages/cms-payload/extensions.ts",
               "slots": {
                 "deliveries": "members",
-                "scripts": "members",
+                "tenants": "members",
                 "plugins": "members",
                 "scopes": "members",
                 "proxies": "members",

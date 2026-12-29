@@ -3,28 +3,32 @@
     "key": "excavator",
     "source": "media/article-excavator-selection.jpg",
     "alt": {
-      "en-US": "Two compact excavators working at an urban construction site"
+      "en-US": "Two compact excavators working at an urban construction site",
+      "fr-CA": "Deux pelles compactes à l’œuvre sur un chantier urbain"
     }
   },
   {
     "key": "maintenance-guide",
     "source": "media/article-preventive-maintenance.jpg",
     "alt": {
-      "en-US": "Technician inspecting industrial equipment with a checklist"
+      "en-US": "Technician inspecting industrial equipment with a checklist",
+      "fr-CA": "Technicien qui inspecte de l’équipement industriel à l’aide d’une liste de vérification"
     }
   },
   {
     "key": "ground-pressure",
     "source": "media/article-ground-pressure.jpg",
     "alt": {
-      "en-US": "Large tracked industrial excavator displayed outdoors"
+      "en-US": "Large tracked industrial excavator displayed outdoors",
+      "fr-CA": "Grande pelle industrielle sur chenilles exposée à l’extérieur"
     }
   },
   {
     "key": "hero",
     "source": "media/equipment-hero.webp",
     "alt": {
-      "en-US": "Heavy industrial excavator on a construction site"
+      "en-US": "Heavy industrial excavator on a construction site",
+      "fr-CA": "Pelle industrielle lourde sur un chantier"
     }
   }
 ]

@@ -10,7 +10,7 @@ import {
   DestinationError,
   Tracking,
 } from "migrate-sdk";
-import type { Payload } from "payload";
+import type { Payload, Where } from "payload";
 import { createPayloadRequest } from "payload";
 import { resolveURLUploadInput } from "payload/internal";
 
@@ -45,15 +45,19 @@ const localeFor = (code: string) =>
 export function payloadDestination(
   cms: Payload,
   directory: string,
-  database: string
+  database: string,
+  tenant?: number
 ): ContentDestination<Tracking> {
   const url = new URL(database);
+  const ownership = tenant === undefined ? {} : { tenant };
+  const filter: Where =
+    tenant === undefined ? {} : { tenant: { equals: tenant } };
   const target = `payload-${createHash("sha256")
     .update(
       JSON.stringify([url.host, url.pathname, url.searchParams.get("schema")])
     )
     .digest("hex")
-    .slice(0, 24)}`;
+    .slice(0, 24)}${tenant === undefined ? "" : `-tenant-${tenant}`}`;
   return {
     target,
     inlinePublication: "publish",
@@ -61,7 +65,9 @@ export function payloadDestination(
     write: (task, profile, previous, dependencies) =>
       Effect.gen(function* () {
         const { key } = task;
-        const sourceKey = `${profile.model.key}:${task.sourceKey}`;
+        const sourceKey = [tenant, profile.model.key, task.sourceKey]
+          .filter((part) => part !== undefined)
+          .join(":");
         // Offline imports expire the storefront once via --revalidate.
         const access = {
           context: offlineWriteContext(),
@@ -80,7 +86,7 @@ export function payloadDestination(
             const existing = await cms.find({
               ...access,
               collection: "media",
-              where: { sourceKey: { equals: sourceKey } },
+              where: { ...filter, sourceKey: { equals: sourceKey } },
               limit: 1,
             });
             const id = existing.docs[0]?.id;
@@ -106,7 +112,7 @@ export function payloadDestination(
               ...upload,
               collection: "media" as const,
               locale,
-              data: { sourceKey, alt },
+              data: { ...ownership, sourceKey, alt },
             };
             return id === undefined
               ? await cms.create(options)
@@ -148,6 +154,7 @@ export function payloadDestination(
               locale,
               draft: true,
               where: {
+                ...filter,
                 or: [
                   { sourceKey: { equals: sourceKey } },
                   { slug: { equals: data.slug } },
@@ -172,7 +179,7 @@ export function payloadDestination(
               ...access,
               collection: "pages" as const,
               locale,
-              data: { ...data, sourceKey },
+              data: { ...data, ...ownership, sourceKey },
             };
             return existing
               ? await cms.update({ ...options, id: existing.id })
@@ -189,7 +196,7 @@ export function payloadDestination(
             ...access,
             collection: "site-settings",
             locale,
-            where: { name: { equals: "site" } },
+            where: { ...filter, name: { equals: "site" } },
             limit: 1,
           });
           const [existing] = docs;
@@ -213,6 +220,7 @@ export function payloadDestination(
             (item) => item.locale === locale
           );
           const data = {
+            ...ownership,
             name: "site",
             brandName: navigation?.brandName ?? existing?.brandName ?? "Home",
             _status: "published" as const,

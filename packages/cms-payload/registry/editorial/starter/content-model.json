@@ -3,6 +3,6 @@
   "defaultLocale": "en-US",
   "entryTypes": ["page", "article"],
   "key": "site",
-  "locales": ["en-US"],
+  "locales": ["en-US", "fr-CA"],
   "schemaVersion": 1
 }

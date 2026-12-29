@@ -72,9 +72,9 @@
             },
             {
               "target": "packages/cms-payload/extensions.ts",
-              "slot": "scripts",
-              "module": "../cms-payload-brands/runtime",
-              "export": "brandScripts"
+              "slot": "tenants",
+              "module": "../cms-payload-brands/imports",
+              "export": "brandImports"
             },
             {
               "target": "packages/cms-payload/import-map.ts",
@@ -157,8 +157,8 @@
           "type": "registry:file"
         },
         {
-          "path": "scripts/seed.ts",
-          "target": "~/packages/cms-payload-brands/scripts/seed.ts",
+          "path": "imports.ts",
+          "target": "~/packages/cms-payload-brands/imports.ts",
           "type": "registry:file"
         },
         {

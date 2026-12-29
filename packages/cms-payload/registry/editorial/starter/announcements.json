@@ -8,5 +8,15 @@
       "entryKey": "resources",
       "label": "Explore resources"
     }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "fr-CA",
+    "message": "Des conseils sur l’équipement pour votre prochain projet",
+    "link": {
+      "entryKey": "resources",
+      "label": "Explorer les ressources"
+    }
   }
 ]

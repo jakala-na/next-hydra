@@ -28,9 +28,8 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { z } from "zod";
 
 import {
-  contentScopes,
+  contentTenants,
   contentDeliveries,
-  cmsOperationScripts,
   cmsSearchCommands,
 } from "../extensions";
 import { databaseConnection } from "../keys";
@@ -352,25 +351,11 @@ export const createCmsCommand = <E, R>(
     stateDirectory: string,
     target: string,
     modelKey: string,
+    tenant: number | undefined,
     admin?: { email: string; password: string }
   ) {
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
-    if (admin) {
-      const users = yield* Effect.tryPromise({
-        try: async () =>
-          await cms.count({
-            collection: "users",
-            overrideAccess: true,
-          }),
-        catch: (cause) => new CliError.UserError({ cause }),
-      });
-      if (users.totalDocs) {
-        return yield* userError(
-          "Payload already has users. Use cms migrate or cms data setup for an existing installation."
-        );
-      }
-    }
     const marker = path.resolve(stateDirectory, `${target}.json`);
     if (yield* fs.exists(marker)) {
       if (admin) {
@@ -388,7 +373,11 @@ export const createCmsCommand = <E, R>(
       for (const collection of ["pages", "media", "site-settings"] as const) {
         const { totalDocs } = yield* Effect.tryPromise({
           try: async () =>
-            await cms.count({ collection, overrideAccess: true }),
+            await cms.count({
+              collection,
+              overrideAccess: true,
+              where: tenant === undefined ? {} : { tenant: { equals: tenant } },
+            }),
           catch: (cause) => new CliError.UserError({ cause }),
         });
         if (totalDocs > 0) {
@@ -477,10 +466,21 @@ export const createCmsCommand = <E, R>(
         })
     );
   });
-  const dataFlags = {
-    ...contentSetupFlags,
-    directory: contentDirectoryFlag(starterDirectory),
+  const [tenants] = contentTenants;
+  const sourceFlags = {
     appDirectory: appDirectoryFlag,
+    stateDirectory: contentSetupFlags.stateDirectory,
+    directory: contentDirectoryFlag(starterDirectory),
+    ...(tenants
+      ? {}
+      : {
+          commerceDirectory: contentSetupFlags.commerceDirectory,
+          bindingsFile: contentSetupFlags.bindingsFile,
+        }),
+  };
+  const dataFlags = {
+    ...sourceFlags,
+    plan: contentSetupFlags.plan,
     revalidate: Flag.Boolean("revalidate").pipe(
       Flag.withDefault(false),
       Flag.withDescription(
@@ -489,11 +489,11 @@ export const createCmsCommand = <E, R>(
     ),
   };
   const provisionFlags = {
+    ...sourceFlags,
     yes: Flag.Boolean("yes").pipe(
       Flag.withDefault(false),
       Flag.withDescription("Skip confirmation of the hosted database target")
     ),
-    appDirectory: appDirectoryFlag,
     local: Flag.Boolean("local").pipe(
       Flag.withDefault(false),
       Flag.withDescription(
@@ -508,23 +508,15 @@ export const createCmsCommand = <E, R>(
       Flag.optional,
       Flag.withDescription("Local Web origin (default http://localhost:3018)")
     ),
-    directory: Flag.String("directory").pipe(
-      Flag.optional,
-      Flag.withDescription(
-        "Import custom cms data source files instead of the starter"
-      )
-    ),
-    stateDirectory: contentSetupFlags.stateDirectory,
-    commerceDirectory: contentSetupFlags.commerceDirectory,
-    bindingsFile: contentSetupFlags.bindingsFile,
   };
   type Install = Command.Command.Config.Infer<typeof provisionFlags>;
   type Setup = Command.Command.Config.Infer<typeof dataFlags>;
-  const importContent = (options: Setup, install?: Install) =>
+  const importContent = (options: Setup, install?: Install, brand?: string) =>
     Effect.scoped(
       Effect.gen(function* () {
         const model = payloadModel();
-        const profile = yield* Effect.try({
+        const path = yield* Path.Path;
+        const source = yield* Effect.try({
           try: () => {
             const input = loadContentProfile(
               options.directory,
@@ -536,54 +528,123 @@ export const createCmsCommand = <E, R>(
           },
           catch: (cause) => new CliError.UserError({ cause }),
         });
-        let finish: Effect.Effect<void, CliError.UserError> = Effect.void;
-        yield* setupContent(
-          { ...options, profile, inlinePublication: "publish" },
-          model,
-          (directory) =>
-            Effect.gen(function* () {
-              const path = yield* Path.Path;
-              const {
-                env,
-                target,
-                admin,
-              }: {
-                admin?: { email: string; password: string };
-                env: Record<string, string>;
-                target: ReturnType<typeof revalidationTarget>;
-              } = install
-                ? yield* bootstrap(install)
-                : yield* applicationEnvironment(
+        // The offline plan never opens a connection. Installation shares one
+        // database migration and one Payload instance across all destinations.
+        const connect = yield* Effect.cached(
+          Effect.gen(function* () {
+            const { env, target, admin } = install
+              ? yield* bootstrap(install)
+              : {
+                  ...(yield* applicationEnvironment(
                     path.resolve(process.cwd(), options.appDirectory, ".env"),
                     false,
                     options.revalidate
-                  );
-              if (!env.DATABASE_URI) {
+                  )),
+                  admin: undefined,
+                };
+            if (!env.DATABASE_URI) {
+              return yield* userError(
+                "Supply DATABASE_URI or DATABASE_URL to import content."
+              );
+            }
+            const cms = yield* openCms(env);
+            if (admin) {
+              const users = yield* Effect.tryPromise({
+                try: async () =>
+                  await cms.count({
+                    collection: "users",
+                    overrideAccess: true,
+                  }),
+                catch: (cause) => new CliError.UserError({ cause }),
+              });
+              if (users.totalDocs) {
                 return yield* userError(
-                  "Supply DATABASE_URI or DATABASE_URL to import content."
+                  "Payload already has users. Use cms migrate or cms data setup for an existing installation."
                 );
               }
-              const cms = yield* openCms(env);
-              const { payloadDestination } = yield* Effect.promise(
-                async () => await import("./destination")
+            }
+            return {
+              cms,
+              database: env.DATABASE_URI,
+              admin,
+              target,
+            };
+          })
+        );
+        const sites = tenants && install ? tenants.starters : [brand];
+        let finish: Effect.Effect<void, CliError.UserError> = Effect.void;
+        yield* Effect.forEach(
+          sites,
+          (slug, index) =>
+            Effect.gen(function* () {
+              if (tenants && !slug) {
+                return yield* userError(
+                  "Choose a registered destination with --brand <slug>."
+                );
+              }
+              if (slug) {
+                yield* Console.log(`Payload brand: ${slug}`);
+              }
+              const profile =
+                tenants &&
+                slug &&
+                path.resolve(options.directory) ===
+                  path.resolve(starterDirectory)
+                  ? tenants.starter(source, slug)
+                  : source;
+              yield* setupContent(
+                {
+                  ...options,
+                  commerceDirectory: options.commerceDirectory ?? Option.none(),
+                  bindingsFile: options.bindingsFile ?? Option.none(),
+                  profile,
+                  inlinePublication: "publish",
+                },
+                model,
+                (directory) =>
+                  Effect.gen(function* () {
+                    const { cms, database, admin, target } = yield* connect;
+                    const tenant =
+                      tenants && slug
+                        ? yield* Effect.tryPromise({
+                            try: async () =>
+                              await tenants.resolve(
+                                cms,
+                                slug,
+                                Boolean(install)
+                              ),
+                            catch: (cause) => new CliError.UserError({ cause }),
+                          })
+                        : undefined;
+                    if (tenant === null) {
+                      return yield* userError(
+                        `Unknown brand "${slug}". Use a registered brand slug with --brand.`
+                      );
+                    }
+                    const { payloadDestination } = yield* Effect.promise(
+                      async () => await import("./destination")
+                    );
+                    const destination = payloadDestination(
+                      cms,
+                      directory,
+                      database,
+                      tenant
+                    );
+                    yield* claimDestination(
+                      cms,
+                      options.stateDirectory,
+                      destination.target,
+                      profile.model.key,
+                      tenant,
+                      index === 0 ? admin : undefined
+                    );
+                    finish = deliverImport(target, contentDeliveries);
+                    return destination;
+                  }),
+                configProvider
               );
-              const destination = payloadDestination(
-                cms,
-                directory,
-                env.DATABASE_URI
-              );
-              yield* claimDestination(
-                cms,
-                options.stateDirectory,
-                destination.target,
-                profile.model.key,
-                admin
-              );
-              // An earlier write can commit even if a later import step fails.
-              finish = deliverImport(target, contentDeliveries);
-              return destination;
             }),
-          configProvider
+          { discard: true }
         ).pipe(Effect.onExit(() => finish));
       })
     );
@@ -592,34 +653,10 @@ export const createCmsCommand = <E, R>(
     provisionFlags,
     (options) =>
       Effect.gen(function* () {
-        const script = cmsOperationScripts.seed;
-        if (script) {
-          if (Option.isSome(options.directory)) {
-            return yield* userError(
-              "This composition installs its own tenant content. Omit --directory."
-            );
-          }
-          const { env } = yield* bootstrap(options);
-          yield* run(
-            process.execPath,
-            ["--import", "tsx", script],
-            providerDirectory,
-            env
-          );
-        } else {
-          yield* importContent(
-            {
-              ...options,
-              directory: Option.getOrElse(
-                options.directory,
-                () => starterDirectory
-              ),
-              revalidate: false,
-              plan: false,
-            },
-            options
-          );
-        }
+        yield* importContent(
+          { ...options, revalidate: false, plan: false },
+          options
+        );
         yield* Console.log(
           options.local
             ? "Payload is provisioned. Sign in at /cms with packages/cms-payload/.cache/editorial.env (mode 0600)."
@@ -637,8 +674,19 @@ export const createCmsCommand = <E, R>(
       "Install a fresh configured Payload site, or use --local to start Docker"
     )
   );
-  const setup = Command.make("setup", dataFlags, (options) =>
-    importContent(options)
+  const setup = (
+    tenants
+      ? Command.make(
+          "setup",
+          {
+            ...dataFlags,
+            brand: Flag.String("brand").pipe(
+              Flag.withDescription("Destination brand slug")
+            ),
+          },
+          (options) => importContent(options, undefined, options.brand)
+        )
+      : Command.make("setup", dataFlags, (options) => importContent(options))
   ).pipe(
     Command.withDescription("Import a validated content profile into Payload")
   );
@@ -676,7 +724,7 @@ export const createCmsCommand = <E, R>(
     Command.withDescription("Payload editorial administration"),
     Command.withSubcommands([
       provisionCommand,
-      ...(contentScopes.length ? [] : [dataCommand]),
+      dataCommand,
       Command.make(
         "migrate",
         { appDirectory: appDirectoryFlag },

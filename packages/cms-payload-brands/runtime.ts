@@ -240,5 +240,3 @@ async function exitPreview(request: Request, enabled: boolean) {
 }
 
 export const brandPreviewPaths = { enter: enterPreview, exit: exitPreview };
-
-export const brandScripts = { seed: "../cms-payload-brands/scripts/seed.ts" };
