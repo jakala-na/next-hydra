@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { requestHostname, resolveBrandRoute, routeRecord } from "./routing";
+import {
+  publicMount,
+  requestHostname,
+  resolveBrandRoute,
+  routeRecord,
+} from "./routing";
 
 const routes = [
   { brand: 1, host: "example.test", pathPrefix: "/atlas" },
@@ -65,5 +70,38 @@ describe("Brand routes", () => {
         pathPrefix: "/api",
       }).success
     ).toBeFalsy();
+  });
+});
+
+describe("Public preview destinations", () => {
+  it("finds the brand on the current host and honors a requested mount", () => {
+    expect(publicMount(routes, "example.test", 1, "/guide", null)).toEqual(
+      routes[0]
+    );
+    expect(publicMount(routes, "atlas.example.test", 1, "/", "")).toEqual(
+      routes[2]
+    );
+    expect(publicMount(routes, "boreal.test", 2, "/guide", null)).toEqual(
+      routes[3]
+    );
+    expect(
+      publicMount(routes, "example.test", 1, "/guide", "/boreal")
+    ).toBeUndefined();
+    expect(
+      publicMount(routes, "boreal.test", 1, "/guide", null)
+    ).toBeUndefined();
+  });
+
+  it("avoids a nested route that would deliver another brand's page", () => {
+    const nested = [
+      ...routes,
+      { brand: 2, host: "example.test", pathPrefix: "/atlas/services" },
+    ];
+    expect(
+      publicMount(nested, "example.test", 1, "/services/guide", null)
+    ).toBeUndefined();
+    expect(
+      publicMount(nested, "example.test", 1, "/services-guide", null)
+    ).toEqual(routes[0]);
   });
 });

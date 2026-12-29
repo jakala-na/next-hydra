@@ -1,18 +1,23 @@
 import { keys } from "@repo/cms-payload/keys";
-import { contentPath } from "@repo/cms-payload/lib/paths";
+import { contentPath, pagePath } from "@repo/cms-payload/lib/paths";
 import { relationshipId } from "@repo/cms-payload/lib/relationships";
 import type { ContentScope } from "@repo/cms-payload/lib/scope";
 import { scopedLink } from "@repo/cms-payload/lib/scope";
 import { locales } from "@repo/i18n/config";
 import { i18nProxy } from "@repo/i18n/proxy";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { brandHeader, prefixHeader, canEditBrand } from "./access";
-import { brandId, requestHostname, resolveBrandRoute } from "./routing";
+import {
+  brandId,
+  publicMount,
+  requestHostname,
+  resolveBrandRoute,
+} from "./routing";
 import { readBrandRoutes } from "./store";
 
 async function getCms() {
@@ -151,22 +156,89 @@ export async function brandProxy(request: NextRequest) {
   return localized;
 }
 
-export async function brandPreviewPath(
+const previewCookie = "cms-brand-preview";
+const previewContext = z.tuple([
+  z.coerce.number().int().positive().safe(),
+  z.coerce.number().int().positive().safe(),
+  z.enum(locales),
+]);
+
+async function enterPreview(
   page: { id: number; slug: string },
   locale: string
 ) {
-  const cms = await getCms();
-  const document = await cms.findByID({
-    collection: "pages",
-    depth: 0,
-    id: page.id,
-    overrideAccess: true,
+  // The draft route already loaded the document with the editor's access.
+  const { tenant } = z.object({ tenant: relationshipId }).parse(page);
+  const path = scopedLink(contentPath(page.slug, locale), {
+    pathPrefix: `/_brand-preview/${tenant}`,
   });
-  const parsed = z.object({ tenant: relationshipId }).parse(document);
-  const id = parsed.tenant;
-  return scopedLink(contentPath(page.slug, locale), {
-    pathPrefix: `/_brand-preview/${id}`,
+  const store = await cookies();
+  store.set(previewCookie, `${tenant}:${page.id}:${locale}`, {
+    httpOnly: true,
+    path: "/",
+    sameSite: "lax",
+    secure: new URL(keys().PAYLOAD_PUBLIC_URL).protocol === "https:",
   });
+  return path;
 }
+
+async function exitPreview(request: Request, enabled: boolean) {
+  const store = await cookies();
+  const value = store.get(previewCookie)?.value;
+  store.delete(previewCookie);
+  const editor = new URL("/cms", keys().PAYLOAD_PUBLIC_URL).href;
+  const host = requestHostname(request.headers.get("host") ?? "");
+  if (!enabled || !value || !host) {
+    return editor;
+  }
+  const context = previewContext.safeParse(value.split(":"));
+  if (!context.success) {
+    return editor;
+  }
+  const [brand, id, locale] = context.data;
+  const scope = request.headers.get(brandHeader);
+  if (scope !== null && scope !== String(brand)) {
+    return editor;
+  }
+
+  // The cookie is only a lookup hint. Resolve the current public slug with
+  // anonymous access so draft-only pages and other brands cannot be exposed.
+  const cms = await getCms();
+  const {
+    docs: [page],
+  } = await cms.find({
+    collection: "pages",
+    context: { brandScopeId: brand },
+    depth: 0,
+    draft: false,
+    fallbackLocale: false,
+    limit: 1,
+    locale,
+    overrideAccess: false,
+    select: { slug: true },
+    user: null,
+    where: { and: [{ id: { equals: id } }, { tenant: { equals: brand } }] },
+  });
+  if (!page) {
+    return editor;
+  }
+  const prefix = request.headers.get(prefixHeader);
+  const route = publicMount(
+    await readBrandRoutes(cms, host),
+    host,
+    brand,
+    pagePath(page.slug),
+    prefix === `/_brand-preview/${brand}` ? null : prefix
+  );
+  if (!route) {
+    return editor;
+  }
+  // Another tab may have changed the language since preview started.
+  // The public default-locale URL has no prefix to override that preference.
+  store.set("NEXT_LOCALE", locale, { path: "/", sameSite: "lax" });
+  return scopedLink(contentPath(page.slug, locale), route);
+}
+
+export const brandPreviewPaths = { enter: enterPreview, exit: exitPreview };
 
 export const brandScripts = { seed: "../cms-payload-brands/scripts/seed.ts" };

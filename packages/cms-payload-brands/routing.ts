@@ -55,3 +55,25 @@ export function requestHostname(host: string): string | null {
     return null;
   }
 }
+
+// A more specific mount can shadow part of another brand's URL space.
+export function publicMount(
+  routes: readonly BrandRoute[],
+  host: string,
+  brand: number,
+  pathname: string,
+  prefix: string | null
+) {
+  return routes.find((route) => {
+    if (
+      route.brand !== brand ||
+      route.host !== host ||
+      (prefix !== null && prefix !== route.pathPrefix)
+    ) {
+      return false;
+    }
+    const path = route.pathPrefix + (pathname === "/" ? "" : pathname);
+    const match = resolveBrandRoute(routes, host, path || "/");
+    return match?.pathPrefix === route.pathPrefix;
+  });
+}

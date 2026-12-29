@@ -68,7 +68,7 @@
               "target": "packages/cms-payload/extensions.ts",
               "slot": "previewPaths",
               "module": "../cms-payload-brands/runtime",
-              "export": "brandPreviewPath"
+              "export": "brandPreviewPaths"
             },
             {
               "target": "packages/cms-payload/extensions.ts",

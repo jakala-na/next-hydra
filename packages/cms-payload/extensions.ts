@@ -20,7 +20,10 @@ export const contentScopes: (() => Promise<ContentScope>)[] = [];
 export const requestProxies: ((
   request: NextRequest
 ) => Promise<NextResponse | undefined>)[] = [];
-export const previewPaths: ((
-  page: { id: number; slug: string },
-  locale: string
-) => Promise<string>)[] = [];
+export const previewPaths: {
+  enter: (
+    page: { id: number; slug: string },
+    locale: string
+  ) => Promise<string>;
+  exit: (request: Request, enabled: boolean) => Promise<string>;
+}[] = [];

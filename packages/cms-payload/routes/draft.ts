@@ -40,7 +40,7 @@ export async function GET(request: Request) {
   const cookieStore = await cookies();
   cookieStore.set("NEXT_LOCALE", locale, { path: "/", sameSite: "lax" });
   const path = previewPaths[0]
-    ? await previewPaths[0](page, locale)
+    ? await previewPaths[0].enter(page, locale)
     : contentPath(page.slug, locale);
   return Response.redirect(new URL(path, request.url), 307);
 }
