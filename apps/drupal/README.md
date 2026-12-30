@@ -187,7 +187,7 @@ bash scripts/prepare-search.sh
 
 Commit the resulting `composer.json` and `composer.lock` so the deployment installs the same dependencies.
 
-Push a Drupal-affecting change to `main`. The `Deploy Drupal to Acquia` GitHub Action uses Turbo's affected selection, builds the Acquia artifact, pushes it to the configured environment, and runs database updates and a cache rebuild on an installed site.
+Push a Drupal-affecting change to `main`. The `Deploy Drupal to Acquia` GitHub Action uses Turbo's affected selection, builds the Acquia artifact, pushes it to the configured environment, and waits for the deployed dependencies and update hooks to match. Database updates and a cache rebuild run automatically. A failed SSH connection or Drush command fails the deployment.
 
 To force a deployment, open **Actions → Deploy Drupal to Acquia → Run workflow** in GitHub.
 
@@ -211,9 +211,10 @@ acli push:artifact myapp.dev \
 
 ### 4. Install a fresh Acquia environment
 
-Deploy the Drupal artifact before running the bootstrap script. Then run:
+For the first deployment to an empty environment, skip database updates explicitly. Run both commands from the workspace root.
 
 ```bash
+ACQUIA_ENVIRONMENT_ALIAS=myapp.prod pnpm --filter @repo/drupal deploy:acquia --artifact-only
 bash apps/drupal/scripts/bootstrap_acquia.sh myapp.prod
 ```
 
