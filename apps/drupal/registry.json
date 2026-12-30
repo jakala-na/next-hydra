@@ -68,6 +68,11 @@
           "type": "registry:file"
         },
         {
+          "path": "docroot/modules/custom/cms_pages/cms_pages.post_update.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/cms_pages.post_update.php",
+          "type": "registry:file"
+        },
+        {
           "path": "docroot/modules/custom/cms_pages/src/ArticleCardImageList.php",
           "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/ArticleCardImageList.php",
           "type": "registry:file"

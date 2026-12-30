@@ -5,13 +5,16 @@ dependencies:
   config:
     - field.field.node.article.field_image
     - field.field.node.article.field_summary
-    - image.style.article_card
     - media.type.image
     - node.type.article
   module:
-    - cms_pages
     - media
     - node
+  enforced:
+    config:
+      - image.style.article_card
+    module:
+      - cms_pages
 machineName: article-card
 name: "Article Card"
 type: external
