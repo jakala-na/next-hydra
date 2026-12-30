@@ -2,10 +2,14 @@
   "web": {
     "header": {
       "account": "Kundenbereich",
-      "signUp": "Anmelden",
+      "signUp": "Registrieren",
       "signIn": "Anmelden",
       "signOut": "Abmelden",
-      "user": "Benutzer"
+      "user": "Benutzer",
+      "impersonation": "Kundenzugriff",
+      "actingAs": "{staff} verwendet das Kundenkonto {customer}.",
+      "endImpersonation": "Kundenzugriff beenden",
+      "staff": "Mitarbeiter"
     }
   }
 }

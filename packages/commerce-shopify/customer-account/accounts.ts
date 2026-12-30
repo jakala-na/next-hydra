@@ -5,19 +5,16 @@ import { NextRequestApi } from "@repo/actions/next-request";
 import type { NextCookieStore } from "@repo/actions/next-request";
 import { AuthSessionAdapter } from "@repo/auth-contract/session";
 import {
-  CommerceLocale,
-  resolveStore,
-  StoreKey,
-  storeConfiguration,
-} from "@repo/commerce-core/store";
+  storeFromHeaders,
+  storefrontOriginFromHeaders,
+  tenantStoresEnabled,
+} from "@repo/commerce-core/store/request";
 import { routing } from "@repo/i18n/routing";
 import { VersionedKeyValueStore } from "@repo/versioned-store";
 import { createShopifyRequestContext } from "@shopify/hydrogen";
 import { createCustomerSession } from "@shopify/hydrogen/customer-account";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 
-import { CartCookieJson } from "../cart/schema";
-import { CART_COOKIE_NAME } from "../cart/session";
 import { storefrontContext } from "../store";
 import { versionedKeyValueStoreLayer } from "../versioned-store";
 import { readCustomerProfile } from "./client";
@@ -87,27 +84,6 @@ const authenticationPath = (
   return `/account/${path}?${query}`;
 };
 
-const contextFor = (locale: CommerceLocale, cookies: NextCookieStore) => {
-  const encoded = cookies.get(CART_COOKIE_NAME)?.value;
-  const cart = encoded
-    ? Option.getOrUndefined(Schema.decodeOption(CartCookieJson)(encoded))
-    : undefined;
-  return storefrontContext(
-    resolveStore(
-      {
-        locale,
-        selectedStoreKey:
-          cart?.locale === locale
-            ? Option.getOrUndefined(
-                Schema.decodeOption(StoreKey)(cart.storeKey)
-              )
-            : undefined,
-      },
-      storeConfiguration
-    )
-  );
-};
-
 export class ShopifyCustomerAccounts extends Context.Service<
   ShopifyCustomerAccounts,
   {
@@ -174,7 +150,24 @@ export class ShopifyCustomerAccounts extends Context.Service<
         const identityRecords = yield* VersionedKeyValueStore;
         const auth = yield* AuthSessionAdapter;
         const next = yield* NextRequestApi;
-        const origin = environment.SHOPIFY_STOREFRONT_ORIGIN;
+        // The application Layer is shared. Resolve the registered host inside each request.
+        const storefront = Effect.gen(function* () {
+          const headers = tenantStoresEnabled
+            ? yield* next.getHeaders()
+            : undefined;
+          const origin =
+            (headers && storefrontOriginFromHeaders(headers)) ??
+            environment.SHOPIFY_STOREFRONT_ORIGIN;
+          if (
+            !origin.startsWith("https://") ||
+            URL.parse(origin)?.origin !== origin
+          ) {
+            return yield* new ShopifyCustomerSessionFailure({
+              reason: "unavailable",
+            });
+          }
+          return { headers, origin };
+        });
         const sdk = createCustomerSession({
           customerAccountApiClientId:
             environment.SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID,
@@ -187,9 +180,13 @@ export class ShopifyCustomerAccounts extends Context.Service<
         ) =>
           createShopifyRequestContext({
             i18n,
-            request: request ?? { headers: new Headers(), url: origin },
+            request: request ?? {
+              headers: new Headers(),
+              url: environment.SHOPIFY_STOREFRONT_ORIGIN,
+            },
           });
         const transientSession = (
+          origin: string,
           cookies: NextCookieStore,
           purpose: "logout" | "recovery"
         ) =>
@@ -220,6 +217,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
               reason: "unauthenticated",
             });
           }
+          const { headers, origin } = yield* storefront;
           const scope = createHash("sha256")
             .update(
               JSON.stringify([
@@ -231,17 +229,15 @@ export class ShopifyCustomerAccounts extends Context.Service<
             )
             .digest("hex");
           const cookies = yield* next.getCookies();
-          const i18n = contextFor(
-            CommerceLocale.make(yield* next.getLocale()),
-            cookies
-          );
+          const locale = yield* next.getLocale();
+          const i18n = storefrontContext(storeFromHeaders(locale, headers));
           const storage = openCustomerSession({
             cookies,
             origin,
             scope,
             secret: environment.SHOPIFY_CUSTOMER_SESSION_SECRET,
           });
-          return { cookies, i18n, scope, storage, user: session.user };
+          return { cookies, i18n, origin, scope, storage, user: session.user };
         });
         const read = Effect.gen(function* () {
           const loaded = yield* load;
@@ -284,7 +280,10 @@ export class ShopifyCustomerAccounts extends Context.Service<
             accessToken,
             fetchApi,
             i18n,
-            request: request ?? { headers: new Headers(), url: origin },
+            request: request ?? {
+              headers: new Headers(),
+              url: environment.SHOPIFY_STOREFRONT_ORIGIN,
+            },
             shopId: environment.SHOPIFY_SHOP_ID,
           });
         const requireSession = load.pipe(
@@ -329,7 +328,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
                 await sdk.getOrRefreshAccessToken(
                   loaded.storage.manager,
                   requestContext(loaded.i18n, request),
-                  { origin }
+                  { origin: loaded.origin }
                 )
             );
             if (!token) {
@@ -400,7 +399,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
               identity ? "refresh" : "login",
               returnTo,
               purpose,
-              origin
+              loaded.origin
             );
           });
         return ShopifyCustomerAccounts.of({
@@ -418,6 +417,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
           }),
           handle: (request) =>
             Effect.gen(function* () {
+              const { headers, origin } = yield* storefront;
               const url = new URL(request.url);
               const returnTo = safeReturnTo(
                 url.searchParams.get("return_to"),
@@ -446,8 +446,12 @@ export class ShopifyCustomerAccounts extends Context.Service<
                   : new URL("/", logoutRequestOrigin(request) ?? origin).href;
                 yield* Effect.sync(() => {
                   clearShopifyCookies(cookies, request);
-                  transientSession(cookies, "recovery").clear();
-                  const continuation = transientSession(cookies, "logout");
+                  transientSession(origin, cookies, "recovery").clear();
+                  const continuation = transientSession(
+                    origin,
+                    cookies,
+                    "logout"
+                  );
                   continuation.manager.setSessionItem(
                     "destination",
                     destination
@@ -465,7 +469,11 @@ export class ShopifyCustomerAccounts extends Context.Service<
                   logoutRequestOrigin(request) ?? origin
                 ).href;
                 const cookies = yield* next.getCookies();
-                const continuation = transientSession(cookies, "logout");
+                const continuation = transientSession(
+                  origin,
+                  cookies,
+                  "logout"
+                );
                 const destination =
                   continuation.manager.getSessionItem("destination");
                 // Consume before leaving the origin. An expired or replayed continuation goes home.
@@ -494,7 +502,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
               if (url.pathname === LOGOUT_COMPLETION_PATH) {
                 const loaded = yield* load;
                 const cookies = yield* next.getCookies();
-                const recovery = transientSession(cookies, "recovery");
+                const recovery = transientSession(origin, cookies, "recovery");
                 const pending = Schema.decodeUnknownOption(
                   Schema.Struct({
                     purpose: AuthenticationPurpose,
@@ -540,6 +548,7 @@ export class ShopifyCustomerAccounts extends Context.Service<
               );
               if (url.pathname === "/account/login") {
                 const pendingRecovery = transientSession(
+                  origin,
                   loaded.cookies,
                   "recovery"
                 );
@@ -563,9 +572,8 @@ export class ShopifyCustomerAccounts extends Context.Service<
                       returnTo === `/${value}` ||
                       returnTo.startsWith(`/${value}/`)
                   ) ?? (yield* next.getLocale());
-                const i18n = contextFor(
-                  CommerceLocale.make(locale),
-                  loaded.cookies
+                const i18n = storefrontContext(
+                  storeFromHeaders(locale, headers)
                 );
                 const destination = yield* attempt(
                   async () =>
@@ -628,7 +636,11 @@ export class ShopifyCustomerAccounts extends Context.Service<
                   });
                 }
                 const customer = yield* profile(token, loaded.i18n, request);
-                const recovery = transientSession(loaded.cookies, "recovery");
+                const recovery = transientSession(
+                  origin,
+                  loaded.cookies,
+                  "recovery"
+                );
                 const knownRecovery = Schema.decodeUnknownOption(
                   Schema.Struct({ scope: Schema.String, stage: Schema.String })
                 )(recovery.manager.getSessionItem("recovery"));

@@ -2,6 +2,7 @@ import "server-only";
 import { NextCommerce } from "@repo/commerce-checkout/bindings";
 import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import type { OrderId, OrderSnapshot } from "@repo/commerce-core/domain/order";
+import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Option } from "effect";
 import { notFound } from "next/navigation";
@@ -46,6 +47,7 @@ export async function CheckoutOrderConfirmationPage({
     notFound();
   }
 
+  const t = await getTranslations({ locale, namespace: "web.checkout" });
   const { order, paymentStatus } = confirmation.value;
   return (
     <main className="container mx-auto max-w-3xl p-6">
@@ -53,10 +55,10 @@ export async function CheckoutOrderConfirmationPage({
         className="grid gap-3 rounded-md border border-border p-6"
         data-order-confirmation={order.id}
       >
-        <h1 className="font-semibold text-2xl">Order confirmed</h1>
-        <p>Order {order.number}</p>
+        <h1 className="font-semibold text-2xl">{t("order.confirmed")}</h1>
+        <p>{t("order.number", { number: order.number })}</p>
         <p data-order-payment-method>
-          {paymentMethodLabel(order.paymentMethod)}
+          {paymentMethodLabel(order.paymentMethod, t)}
         </p>
         <p
           data-commerce-money="order-total"
@@ -66,7 +68,7 @@ export async function CheckoutOrderConfirmationPage({
           {formatMoney(order, locale)}
         </p>
         {paymentStatus === "pending" ? (
-          <output>Payment finalization is pending.</output>
+          <output>{t("order.pending")}</output>
         ) : null}
       </section>
     </main>

@@ -4,7 +4,7 @@ import {
   PURCHASING_CONTEXT_COOKIE_NAME,
   PURCHASING_CONTEXT_COOKIE_OPTIONS,
 } from "@repo/commerce-core/commerce-context/purchasing-context-cookie";
-import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
+import { currentStore } from "@repo/commerce-core/store/request";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
 
@@ -21,7 +21,7 @@ const registerCustomerProgram = makeCustomerRegistrationProgram({
 export const registerCustomer = Effect.fn("CustomerAccount.registerRequest")(
   function* (input: CustomerRegistrationInput, locale: Locale) {
     const identity = yield* customerIdentity;
-    const store = resolveStore({ locale: CommerceLocale.make(locale) });
+    const store = yield* currentStore(locale);
     yield* registerCustomerProgram(identity, input, store);
     const request = yield* NextRequestApi;
     const cookies = yield* request.getCookies();

@@ -176,6 +176,7 @@ const fixture = () => {
       CartPolicies.layerEmpty,
       Layer.succeed(NextRequestApi, {
         connect: () => Effect.void,
+        getHeaders: () => Effect.succeed(new Headers()),
         getCookies: () =>
           Effect.succeed({
             delete: (name: string) => {

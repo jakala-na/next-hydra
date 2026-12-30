@@ -1,5 +1,6 @@
 import "server-only";
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
+import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import { searchRuntime } from "@repo/search/runtime";
 import { unstable_rethrow } from "next/navigation";
@@ -92,7 +93,8 @@ async function CombinedSearchResults({
   );
 }
 
-export function SearchPage({ locale, searchParams }: SearchPageProps) {
+export async function SearchPage({ locale, searchParams }: SearchPageProps) {
+  const t = await getTranslations({ locale, namespace: "web.search" });
   return (
     <ArchitectureBoundary
       composition="app"
@@ -103,13 +105,17 @@ export function SearchPage({ locale, searchParams }: SearchPageProps) {
       <div className="container py-10 lg:py-14">
         <div className="mb-10 max-w-3xl">
           <p className="mb-2 font-medium text-muted-foreground text-sm uppercase tracking-wide">
-            Search
+            {t("search")}
           </p>
           <h1 className="font-semibold text-4xl tracking-tight">
-            {searchCollections.map(({ label }) => label).join(" and ")}
+            {t(
+              searchCollections.length > 1
+                ? "combined"
+                : searchCollections[0].label
+            )}
           </h1>
           <p className="mt-3 text-base text-muted-foreground">
-            Find what you are looking for in one place.
+            {t("description")}
           </p>
         </div>
         <Suspense fallback={<CombinedSearchSkeleton />}>

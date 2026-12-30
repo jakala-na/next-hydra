@@ -1,5 +1,4 @@
 "use client";
-
 import {
   Accordion,
   AccordionContent,
@@ -15,6 +14,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@repo/design-system/components/ui/sheet";
+import { useTranslations } from "@repo/i18n";
 import { Menu } from "lucide-react";
 import { DynamicIcon } from "lucide-react/dynamic";
 import type { ComponentProps } from "react";
@@ -38,12 +38,13 @@ type MobileMenuProps = {
 
 export function MobileMenu({ navigationItems, Search }: MobileMenuProps) {
   const hasSearch = Boolean(Search);
+  const t = useTranslations("web.site");
   return (
     <Sheet>
       <SheetTrigger asChild>
         <Button variant="ghost" size="icon" className="lg:hidden">
           <Menu className="h-5 w-5" />
-          <span className="sr-only">Toggle menu</span>
+          <span className="sr-only">{t("toggle")}</span>
         </Button>
       </SheetTrigger>
       <SheetContent
@@ -51,7 +52,7 @@ export function MobileMenu({ navigationItems, Search }: MobileMenuProps) {
         className="w-[300px] overflow-y-auto sm:w-[400px]"
       >
         <SheetHeader className="px-4 sm:px-6">
-          <SheetTitle>Menu</SheetTitle>
+          <SheetTitle>{t("menu")}</SheetTitle>
         </SheetHeader>
         <div className="mt-8 flex flex-col gap-4 px-4 pb-6 sm:px-6">
           {hasSearch ? <div className="border-b pb-4">{Search}</div> : null}
@@ -86,7 +87,7 @@ export function MobileMenu({ navigationItems, Search }: MobileMenuProps) {
                               className="group flex gap-3 rounded-md border-transparent border-l-2 p-3 font-medium text-sm transition-colors hover:border-primary hover:bg-neutral-100"
                             >
                               <span className="text-primary">
-                                View all {item.title}
+                                {t("viewAll", { name: item.title })}
                               </span>
                             </MobileMenuLink>
                           ) : null}

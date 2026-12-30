@@ -1,5 +1,6 @@
 import { Button } from "@repo/design-system/components/ui/button";
 import { cn } from "@repo/design-system/lib/utils";
+import { useTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import type { Route } from "next";
 import Link from "next/link";
@@ -47,7 +48,8 @@ function CollectionResults({
   const { status } = useInstantSearch({ catchError: true });
   const { items } = useHits<SearchHit>();
   const { nbHits } = useStats();
-  const { label } = collection;
+  const t = useTranslations("web.search");
+  const label = t(collection.label);
   const cards: Readonly<
     Record<string, (typeof searchCards)[keyof typeof searchCards]>
   > = searchCards;
@@ -61,10 +63,8 @@ function CollectionResults({
         className="rounded-lg border border-destructive/40 bg-destructive/5 p-6"
         role="alert"
       >
-        <h2 className="font-semibold">Search is unavailable</h2>
-        <p className="mt-1 text-muted-foreground text-sm">
-          Please try again shortly.
-        </p>
+        <h2 className="font-semibold">{t("unavailable")}</h2>
+        <p className="mt-1 text-muted-foreground text-sm">{t("retry")}</p>
       </div>
     );
   }
@@ -79,8 +79,7 @@ function CollectionResults({
             {label}
           </h2>
           <p className="mt-1 text-muted-foreground text-sm">
-            {nbHits.toLocaleString(locale)}{" "}
-            {nbHits === 1 ? "result" : "results"}
+            {t("results", { count: nbHits })}
           </p>
         </div>
         {preview && nbHits > items.length ? (
@@ -88,7 +87,7 @@ function CollectionResults({
             <Link
               href={searchRoute(combinedSearchTabHref(query, collection.id))}
             >
-              Show more {label}
+              {t(collection.showMoreLabel)}
             </Link>
           </Button>
         ) : null}
@@ -97,8 +96,8 @@ function CollectionResults({
         <div className="rounded-lg border border-dashed p-8 text-center">
           <p className="font-semibold">
             {status === "loading" || status === "stalled"
-              ? `Loading ${label}…`
-              : `No ${label} found`}
+              ? t("loading")
+              : t("empty")}
           </p>
         </div>
       ) : (
@@ -119,12 +118,15 @@ function CollectionResults({
           ))}
         </div>
       )}
-      {preview ? null : <SearchPagination label={collection.paginationLabel} />}
+      {preview ? null : (
+        <SearchPagination label={t(collection.paginationLabel)} />
+      )}
     </section>
   );
 }
 
 export function CombinedSearchView({ locale, tab }: CombinedSearchViewProps) {
+  const t = useTranslations("web.search");
   const { query, refine } = useSearchBox();
   const rootIndex = combinedSearchRootIndex(tab);
   const preview = tab === "all" && searchCollections.length > 1;
@@ -136,13 +138,9 @@ export function CombinedSearchView({ locale, tab }: CombinedSearchViewProps) {
     <>
       <Configure {...combinedSearchConfigure(rootIndex, tab)} />
       <div className="space-y-6">
-        <SearchQuery label="Search" query={query} refine={refine} />
+        <SearchQuery label={t("search")} query={query} refine={refine} />
         {searchCollections.length > 1 ? (
-          <div
-            aria-label="Search result types"
-            className="border-b"
-            role="tablist"
-          >
+          <div aria-label={t("types")} className="border-b" role="tablist">
             <div className="flex gap-6">
               {COMBINED_SEARCH_TABS.map((candidate) => (
                 <Link
@@ -157,10 +155,10 @@ export function CombinedSearchView({ locale, tab }: CombinedSearchViewProps) {
                   key={candidate}
                   role="tab"
                 >
-                  {candidate === "all"
-                    ? "All"
-                    : searchCollections.find(({ id }) => id === candidate)
-                        ?.label}
+                  {t(
+                    searchCollections.find(({ id }) => id === candidate)
+                      ?.label ?? "all"
+                  )}
                 </Link>
               ))}
             </div>

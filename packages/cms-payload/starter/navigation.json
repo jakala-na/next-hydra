@@ -166,5 +166,341 @@
         ]
       }
     ]
+  },
+  {
+    "key": "main",
+    "locale": "fr-FR",
+    "brandName": "Équipement et expertise",
+    "footerDescription": "Des conseils pratiques pour vos travaux.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Ressources"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Articles"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Accueil"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Ressources"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Consultez tous les guides dans le centre de ressources.",
+            "label": "Tous les guides sur l’équipement"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Choisir la bonne pelle pour le chantier",
+            "description": "Choisissez une pelle en fonction des contraintes réelles du chantier."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Une liste de contrôle pratique pour l’entretien préventif",
+            "description": "Établissez une routine d’entretien qui prévient les arrêts."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Comprendre le poids en ordre de marche et la pression au sol",
+            "description": "Évaluez correctement la stabilité et l’effet sur les surfaces."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "main",
+    "locale": "es-ES",
+    "brandName": "Maquinaria y experiencia",
+    "footerDescription": "Consejos prácticos para tus obras.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Recursos"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Artículos"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Inicio"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Recursos"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Consulta todas las guías del centro de recursos.",
+            "label": "Todas las guías"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Cómo elegir la excavadora adecuada para cada obra",
+            "description": "Ten en cuenta las condiciones de la obra."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Lista de control para el mantenimiento preventivo",
+            "description": "Reduce las paradas imprevistas."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Peso operativo y presión sobre el suelo",
+            "description": "Evalúa la estabilidad y el impacto en la superficie."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "main",
+    "locale": "de-DE",
+    "brandName": "Maschinen und Fachwissen",
+    "footerDescription": "Praktische Tipps für Ihre Baustelle.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Ratgeber"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Artikel"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Startseite"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Ratgeber"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Stöbern Sie in unserer Sammlung von Leitfäden.",
+            "label": "Alle Leitfäden"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Den passenden Bagger für die Baustelle wählen",
+            "description": "Berücksichtigen Sie die Bedingungen vor Ort."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Checkliste für die vorbeugende Wartung",
+            "description": "Beugen Sie Ausfallzeiten vor."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Einsatzgewicht und Bodendruck verstehen",
+            "description": "Bewerten Sie Standsicherheit und Bodenbelastung."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "main",
+    "locale": "it-IT",
+    "brandName": "Macchine e competenze",
+    "footerDescription": "Consigli pratici per il lavoro in cantiere.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Risorse"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Articoli"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Home"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Risorse"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Sfoglia le guide del centro risorse.",
+            "label": "Tutte le guide"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Come scegliere l’escavatore adatto al cantiere",
+            "description": "Valuta i vincoli del cantiere."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Lista di controllo per la manutenzione preventiva",
+            "description": "Riduci i fermi imprevisti."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Peso operativo e pressione al suolo",
+            "description": "Valuta la stabilità e gli effetti sulla superficie."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "main",
+    "locale": "pt-PT",
+    "brandName": "Máquinas e experiência",
+    "footerDescription": "Conselhos práticos para a sua obra.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Recursos"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Artigos"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Início"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Recursos"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Consulte todos os guias do centro de recursos.",
+            "label": "Todos os guias"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "Como escolher a escavadora certa para a obra",
+            "description": "Avalie as condições do local."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Lista de verificação para manutenção preventiva",
+            "description": "Evite paragens imprevistas."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Peso operacional e pressão sobre o solo",
+            "description": "Avalie a estabilidade e o impacto na superfície."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "key": "main",
+    "locale": "nl-NL",
+    "brandName": "Machines en vakkennis",
+    "footerDescription": "Praktisch advies voor op de bouwplaats.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Kennisbank"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "articles",
+          "label": "Artikelen"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Home"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "resources",
+          "label": "Kennisbank"
+        },
+        "children": [
+          {
+            "entryKey": "resources",
+            "description": "Bekijk alle gidsen in de kennisbank.",
+            "label": "Alle machinegidsen"
+          },
+          {
+            "entryKey": "excavator",
+            "label": "De juiste graafmachine voor de klus kiezen",
+            "description": "Houd rekening met de bouwplaats."
+          },
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Checklist voor preventief onderhoud",
+            "description": "Voorkom onverwachte stilstand."
+          },
+          {
+            "entryKey": "ground-pressure",
+            "label": "Bedrijfsgewicht en bodemdruk uitgelegd",
+            "description": "Beoordeel de stabiliteit en de gevolgen voor de ondergrond."
+          }
+        ]
+      }
+    ]
   }
 ]

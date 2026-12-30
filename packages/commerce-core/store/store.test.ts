@@ -5,6 +5,7 @@ import {
   CommerceLocale,
   resolveStore,
   storeConfiguration,
+  storesForTenant,
   StoreKey,
   validateStoreConfiguration,
 } from "./index";
@@ -30,7 +31,7 @@ const selectableStores = [
     locale: CommerceLocale.make("en-GB"),
     storeKey: StoreKey.make("europe-store"),
   },
-] satisfies StoreConfiguration;
+] as const satisfies StoreConfiguration;
 
 describe(resolveStore, () => {
   it("resolves the locale's configured default Store", () => {
@@ -100,5 +101,53 @@ describe(validateStoreConfiguration, () => {
         selectableStores.map((store) => ({ ...store, isDefault: false }))
       );
     }).toThrow("Exactly one default Store");
+  });
+});
+
+describe("tenant Store selection", () => {
+  const stores = [
+    { ...selectableStores[0], tenants: ["atlas", "boreal"] },
+    { ...selectableStores[1], tenants: ["summit"] },
+    { ...selectableStores[2], tenants: ["atlas"] },
+  ] as const;
+  it("allows shared Stores and independent selling contexts within a locale", () => {
+    const atlas = resolveStore({ locale: enUs, tenant: "atlas" }, stores);
+    expect(resolveStore({ locale: enUs, tenant: "boreal" }, stores)).toEqual(
+      atlas
+    );
+    expect(
+      resolveStore({ locale: enUs, tenant: "summit" }, stores).storeKey
+    ).toBe(stores[1].storeKey);
+    expect(
+      resolveStore({ locale: stores[2].locale, tenant: "atlas" }, stores)
+        .storeKey
+    ).toBe(stores[2].storeKey);
+  });
+  it("offers only mapped locales, including a tenant's non-default Store", () => {
+    expect(storesForTenant("summit", stores)).toEqual([
+      { ...stores[1], isDefault: true },
+    ]);
+    expect(storesForTenant("atlas", stores)).toEqual([stores[0], stores[2]]);
+    expect(storesForTenant("unmapped", stores)).toEqual([]);
+  });
+  it("rejects missing, ambiguous and conflicting mappings", () => {
+    expect(() =>
+      resolveStore({ locale: enUs, tenant: "absent" }, stores)
+    ).toThrow("Expected one matching Store");
+    expect(() =>
+      resolveStore({ locale: stores[2].locale, tenant: "boreal" }, stores)
+    ).toThrow("Expected one matching Store");
+    expect(() =>
+      resolveStore(
+        { locale: enUs, tenant: "atlas", selectedStoreKey: stores[1].storeKey },
+        stores
+      )
+    ).toThrow("Expected one matching Store");
+    expect(() =>
+      resolveStore({ locale: enUs, tenant: "atlas" }, [
+        stores[0],
+        { ...stores[1], tenants: ["atlas"] },
+      ])
+    ).toThrow("Expected one matching Store");
   });
 });

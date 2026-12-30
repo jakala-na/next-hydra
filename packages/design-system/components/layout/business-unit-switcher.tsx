@@ -14,6 +14,7 @@ import { Building2, Check, ChevronDown } from "lucide-react";
 export type BusinessUnitSwitcherItem = {
   readonly id: string;
   readonly label: string;
+  readonly operatingAs?: string;
   readonly roles?: readonly string[];
 };
 
@@ -25,7 +26,8 @@ export type BusinessUnitSwitcherProps = {
   };
   readonly currentBusinessUnitId?: string;
   readonly items: readonly BusinessUnitSwitcherItem[];
-  readonly label?: string;
+  readonly label: string;
+  readonly switcherLabel: string;
   readonly onSwitchBusinessUnit?: (
     businessUnitId: string
   ) => void | Promise<void>;
@@ -34,7 +36,8 @@ export type BusinessUnitSwitcherProps = {
 export function BusinessUnitSwitcher({
   currentBusinessUnitId,
   items,
-  label = "Switch Business Unit",
+  label,
+  switcherLabel,
   onSwitchBusinessUnit,
   alternativeContext,
 }: BusinessUnitSwitcherProps) {
@@ -53,29 +56,24 @@ export function BusinessUnitSwitcher({
   ) {
     return (
       <fieldset
-        aria-label={
-          alternativeContext === undefined
-            ? "Company switcher"
-            : "Purchasing context"
-        }
+        aria-label={switcherLabel}
         className="flex h-8 max-w-[200px] items-center gap-2 rounded-md border bg-background px-2.5 font-medium text-sm shadow-xs"
-        title={`Operating as ${currentBusinessUnit.label}`}
+        title={currentBusinessUnit.operatingAs}
       >
         <Building2 className="h-4 w-4 shrink-0" />
-        <span className="sr-only">Operating as </span>
-        <span className="truncate">{currentBusinessUnit.label}</span>
+        <span className="sr-only">{currentBusinessUnit.operatingAs}</span>
+        <span
+          aria-hidden={Boolean(currentBusinessUnit.operatingAs)}
+          className="truncate"
+        >
+          {currentBusinessUnit.label}
+        </span>
       </fieldset>
     );
   }
 
   return (
-    <fieldset
-      aria-label={
-        alternativeContext === undefined
-          ? "Company switcher"
-          : "Purchasing context"
-      }
-    >
+    <fieldset aria-label={switcherLabel}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button

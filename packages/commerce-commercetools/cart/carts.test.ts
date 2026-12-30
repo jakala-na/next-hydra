@@ -1336,7 +1336,7 @@ describe("personal Cart authority", () => {
           clients.callsFor("GetActiveCartsForCustomer")[0]?.variables
         ).toMatchObject({
           where:
-            'cartState="Active" and store(key="us-store") and customerId="personal-customer" and businessUnit is not defined',
+            'cartState="Active" and store(key="us-store") and totalPrice(currencyCode="USD") and customerId="personal-customer" and businessUnit is not defined',
         });
       }).pipe(Effect.provide(clients.layer));
     }

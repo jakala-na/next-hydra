@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "@repo/i18n";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -104,13 +106,19 @@ describe("Contentful rich text", () => {
       [{ assets: ["diagram"], entries: ["banner"] }],
     ]);
     const html = renderToStaticMarkup(
-      <PageRenderer
+      <NextIntlClientProvider
         locale="en-US"
-        page={page}
-        references={references}
-        localize={(path) => path}
-        inspect={inspectorFor("en-US")}
-      />
+        messages={getMessageCatalog("en-US")}
+        timeZone="UTC"
+      >
+        <PageRenderer
+          locale="en-US"
+          page={page}
+          references={references}
+          localize={(path) => path}
+          inspect={inspectorFor("en-US")}
+        />
+      </NextIntlClientProvider>
     );
     expect(html.match(/Nested hero/gu)).toHaveLength(2);
     expect(html).toMatch(

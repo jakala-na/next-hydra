@@ -12,20 +12,21 @@ export const productCollection: SearchCollection = {
   autocomplete: (hit, links) => {
     const product = decodeProductSearchHit(hit);
     return {
-      description: product.categories[0]?.label ?? "Product",
+      description: product.categories[0]?.label ?? "",
       href: links.product(product.productCard.slug),
       image: product.productCard.featuredImage,
       title: product.productCard.title,
     };
   },
-  autocompleteLabel: "Products",
+  autocompleteLabel: "products",
   autocompleteOrder: 1,
   facets: PRODUCT_DISCOVERY.facets,
   fallbackSymbol: "◇",
   id: "products",
   indexName: "products",
-  label: "Products",
+  label: "products",
+  showMoreLabel: "showProducts",
   layout: "grid",
-  paginationLabel: "Product results pagination",
+  paginationLabel: "productsPagination",
   resultType: "product",
 };

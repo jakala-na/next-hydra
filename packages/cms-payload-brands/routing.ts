@@ -21,8 +21,8 @@ export const routeRecord = z.object({
 });
 export type BrandRoute = z.infer<typeof routeRecord>;
 
-export function resolveBrandRoute(
-  routes: readonly BrandRoute[],
+export function resolveBrandRoute<Route extends BrandRoute>(
+  routes: readonly Route[],
   host: string,
   pathname: string
 ) {

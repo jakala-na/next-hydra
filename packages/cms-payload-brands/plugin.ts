@@ -222,6 +222,10 @@ const BrandRoutes: CollectionConfig = {
     },
     {
       name: "pathPrefix",
+      admin: {
+        description:
+          "For Commerce, use a dedicated domain or subdomain and leave this empty. Directory prefixes are supported for CMS-only sites.",
+      },
       type: "text",
       defaultValue: "",
       validate: (value: string | null | undefined) =>

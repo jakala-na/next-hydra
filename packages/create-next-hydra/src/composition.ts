@@ -572,7 +572,13 @@ export class Composition extends Context.Service<
                     ? new TextEncoder().encode(
                         yield* formatSource(
                           target,
-                          initialLocalization(hasCommerce)
+                          initialLocalization(
+                            hasCommerce,
+                            selectedItems.flatMap(
+                              (item) =>
+                                definitions.get(item.name)?.starterTenants ?? []
+                            )
+                          )
                         )
                       )
                     : file.content,

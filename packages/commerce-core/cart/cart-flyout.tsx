@@ -6,7 +6,8 @@ import {
 } from "@repo/design-system/components/commerce/blocks/cart-flyout";
 import { Button } from "@repo/design-system/components/ui/button";
 import { withListKeys } from "@repo/design-system/lib/with-list-keys";
-import { useFormatter, useTranslations } from "@repo/i18n";
+import { useFormatter, useLocale, useTranslations } from "@repo/i18n";
+import { defaultLocale } from "@repo/i18n/config";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -21,11 +22,13 @@ const CHECKOUT_ROUTE = "/checkout" as Route;
 const CART_ROUTE = "/cart" as Route;
 
 export interface CartFlyoutLinks {
+  readonly pathPrefix?: string;
   readonly checkoutHref?: Route | null;
   readonly productsHref?: Route | null;
 }
 
 function CartView({
+  pathPrefix,
   checkoutHref = CHECKOUT_ROUTE,
   productsHref = null,
   flyout,
@@ -50,6 +53,12 @@ function CartView({
     discountCodes,
     changeDiscountCode,
   } = useCart(initialCart);
+  const locale = useLocale();
+  const href = (route: Route) =>
+    // SAFETY: The proxy resolves this validated directory to the installed cart or checkout route.
+    pathPrefix
+      ? (`${locale === defaultLocale ? "" : `/${locale}`}${pathPrefix}${route}` as Route)
+      : route;
   const format = useFormatter();
   const t = useTranslations("web.cart");
   const formatPrice = (price: number) =>
@@ -148,7 +157,9 @@ function CartView({
       emptyAction={
         productsHref && (
           <Button onClick={closeCart} asChild>
-            <Link href={productsHref}>{t("empty.actions.browseProducts")}</Link>
+            <Link href={href(productsHref)}>
+              {t("empty.actions.browseProducts")}
+            </Link>
           </Button>
         )
       }
@@ -156,14 +167,14 @@ function CartView({
         <>
           {checkoutHref && (
             <Button className="h-12 w-full" size="lg" asChild>
-              <Link href={checkoutHref} onClick={closeCart}>
+              <Link href={href(checkoutHref)} onClick={closeCart}>
                 {t("actions.checkout")}
               </Link>
             </Button>
           )}
           {flyout && (
             <Button variant="outline" className="w-full" asChild>
-              <Link href={CART_ROUTE} onClick={closeCart}>
+              <Link href={href(CART_ROUTE)} onClick={closeCart}>
                 {t("actions.viewCart")}
               </Link>
             </Button>

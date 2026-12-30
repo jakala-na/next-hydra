@@ -1,0 +1,33 @@
+{
+  "web": {
+    "search": {
+      "search": "Search",
+      "combined": "Products and Resources",
+      "description": "Find what you are looking for in one place.",
+      "all": "All",
+      "products": "Products",
+      "resources": "Resources",
+      "content": "Content",
+      "types": "Search result types",
+      "results": "{count, plural, one {# result} other {# results}}",
+      "showProducts": "Show more Products",
+      "showResources": "Show more Resources",
+      "loading": "Loading search results…",
+      "empty": "No results found",
+      "unavailable": "Search is unavailable",
+      "retry": "Please try again shortly.",
+      "clear": "Clear search",
+      "heading": "Search results",
+      "allResults": "Search all results",
+      "query": "Search for \"{query}\"",
+      "cancel": "Cancel",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Go to page {page}",
+      "morePages": "More pages",
+      "productsPagination": "Product results pagination",
+      "resourcesPagination": "Resource results pagination",
+      "readGuide": "Read guide"
+    }
+  }
+}

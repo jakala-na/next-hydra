@@ -16,6 +16,9 @@ export const nextRequestApiLayer = Layer.succeed(NextRequestApi, {
   getCookies: Effect.fn("NextRequestApi.getCookies")(() =>
     Effect.promise(cookies)
   ),
+  getHeaders: Effect.fn("NextRequestApi.getHeaders")(() =>
+    Effect.promise(headers)
+  ),
   getLocale: Effect.fn("NextRequestApi.getLocale")(() =>
     Effect.promise(async () => localeFromHeaders(await headers()))
   ),

@@ -20,11 +20,11 @@ import {
 import type { OrderHttpPrograms } from "@repo/commerce-core/http/order-api";
 import { productHttpPrograms } from "@repo/commerce-core/http/product-api";
 import {
-  ANONYMOUS_CART_COOKIE_NAME,
   encodeAnonymousCartCookie,
   getAnonymousCartIdFromCookieValue,
   makeAnonymousCartCookie,
 } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
 import type {
   CommerceBaseApplication,
@@ -149,12 +149,12 @@ const requestInput = (
               value === null
                 ? HttpServerResponse.expireCookieUnsafe(
                     response,
-                    ANONYMOUS_CART_COOKIE_NAME,
+                    cartCookieName(store),
                     { path: "/" }
                   )
                 : HttpServerResponse.setCookieUnsafe(
                     response,
-                    ANONYMOUS_CART_COOKIE_NAME,
+                    cartCookieName(store),
                     value,
                     {
                       httpOnly: true,
@@ -169,7 +169,7 @@ const requestInput = (
       )
     );
     const anonymousCartId = getAnonymousCartIdFromCookieValue(
-      incoming.cookies[ANONYMOUS_CART_COOKIE_NAME],
+      incoming.cookies[cartCookieName(store)],
       store
     );
     return {

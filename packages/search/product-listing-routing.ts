@@ -5,14 +5,14 @@ import { PRODUCT_DISCOVERY } from "./product-discovery";
 import type { ProductFacetRoute } from "./product-discovery";
 
 export const PRODUCT_SORTS = [
-  { label: "Relevance", route: undefined, value: "products" },
+  { label: "relevance", route: undefined, value: "products" },
   {
-    label: "Price: Low to High",
+    label: "priceAsc",
     route: "price-asc",
     value: "products@price-asc",
   },
   {
-    label: "Price: High to Low",
+    label: "priceDesc",
     route: "price-desc",
     value: "products@price-desc",
   },

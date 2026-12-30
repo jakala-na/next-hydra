@@ -1,6 +1,6 @@
 import "server-only";
-import { NextCommerce } from "@repo/commerce-core/bindings";
 import { ProductDiscovery } from "@repo/commerce-core/product";
+import { CatalogRuntime } from "@repo/commerce-core/product/catalog-runtime";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import type { Locale } from "@repo/i18n";
 import { Effect } from "effect";
@@ -10,7 +10,8 @@ import type { SearchAudience } from "./contract";
 export const resolveProductSearchAudience = async (
   locale: Locale
 ): Promise<SearchAudience> =>
-  await NextCommerce.runPromise(
+  await CatalogRuntime.run(
+    locale,
     Effect.gen(function* () {
       const { store } = yield* CommerceContext;
       const productDiscovery = yield* ProductDiscovery;
@@ -24,5 +25,5 @@ export const resolveProductSearchAudience = async (
           storeKey: store.storeKey,
         },
       };
-    }).pipe(NextCommerce.provide(locale))
+    })
   );

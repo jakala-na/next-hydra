@@ -1,6 +1,7 @@
 {
   "web": {
     "product": {
+      "savePercentage": "Économisez {discount}",
       "addToCart": "Ajouter au panier",
       "quoteRequest": "Demander un devis",
       "priceStartsAt": "Prix à partir de {price}",
@@ -160,6 +161,22 @@
       "home": "Accueil",
       "products": "Produits",
       "categoryFallback": "Catégorie"
+    },
+    "currentRegion": "Région actuelle",
+    "accessibility": {
+      "cart": "Ouvrir le panier",
+      "decrease": "Réduire la quantité",
+      "increase": "Augmenter la quantité",
+      "zoomOut": "Zoom arrière",
+      "zoomIn": "Zoom avant",
+      "close": "Fermer",
+      "image": "Image",
+      "products": "Chargement des produits",
+      "details": "Chargement des détails personnalisés du produit",
+      "pricing": "Chargement des prix personnalisés",
+      "orders": "Chargement des commandes",
+      "order": "Chargement de la commande",
+      "saved": "Chargement des produits enregistrés"
     }
   }
 }

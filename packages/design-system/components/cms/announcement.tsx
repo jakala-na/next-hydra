@@ -1,3 +1,4 @@
+import { useTranslations } from "@repo/i18n";
 import { ArrowUpRight, Megaphone } from "lucide-react";
 
 import { Alert, AlertDescription } from "../ui/alert";
@@ -13,9 +14,10 @@ export function Announcement({
   linkLabel,
   linkUrl,
 }: AnnouncementProps) {
+  const t = useTranslations("web.site");
   return (
     <Alert
-      aria-label="Announcement"
+      aria-label={t("announcement")}
       className="flex items-center justify-center gap-3 rounded-none border-x-0 border-t-0 bg-primary px-4 py-2.5 text-primary-foreground"
       role="note"
     >

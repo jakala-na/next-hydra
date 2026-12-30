@@ -66,7 +66,14 @@ function FilterSection({
 function FacetList({ attribute, locale, heading }: FacetListProps) {
   const t = useTranslations("web.search.productListing");
   const { results } = useInstantSearch();
-  const labels = searchFacetLabels(results.userData)[attribute];
+  const product = useTranslations("web.product");
+  const labels: Record<string, string> | undefined =
+    attribute === "availability"
+      ? {
+          "in-stock": product("inStock"),
+          "out-of-stock": product("outOfStock"),
+        }
+      : searchFacetLabels(results.userData)[attribute];
   const { canToggleShowMore, isShowingMore, items, refine, toggleShowMore } =
     useRefinementList({
       attribute,
@@ -234,7 +241,7 @@ function ProductFilters({ locale, categoryKey }: ProductListingViewProps) {
   ]);
 
   return (
-    <aside aria-label="Product filters" className="w-full shrink-0 lg:w-60">
+    <aside aria-label={t("filterLabel")} className="w-full shrink-0 lg:w-60">
       <div className="flex min-h-10 items-center justify-between gap-4 border-b pb-3">
         <h2 className="hidden font-semibold text-sm lg:block">
           {t("filters")}
@@ -298,25 +305,30 @@ function ProductFilters({ locale, categoryKey }: ProductListingViewProps) {
 }
 
 function ProductQuery() {
+  const t = useTranslations("web.search.productListing");
   const { query, refine } = useSearchBox();
 
   return (
     <div className="flex-1">
-      <SearchQuery label="Search products" query={query} refine={refine} />
+      <SearchQuery label={t("search")} query={query} refine={refine} />
     </div>
   );
 }
 
 function ProductSort() {
+  const t = useTranslations("web.search.productListing");
   const { currentRefinement, options, refine } = useSortBy({
-    items: PRODUCT_LISTING_SORT_ITEMS,
+    items: PRODUCT_LISTING_SORT_ITEMS.map(({ label, value }) => ({
+      label: t(label),
+      value,
+    })),
   });
 
   return (
     <label className="flex shrink-0 items-center gap-2 text-sm">
-      <span>Sort by</span>
+      <span>{t("sort")}</span>
       <select
-        aria-label="Sort products"
+        aria-label={t("sortProducts")}
         className="h-10 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         onChange={(event) => {
           refine(event.currentTarget.value);
@@ -334,6 +346,8 @@ function ProductSort() {
 }
 
 function ProductResults({ locale }: { readonly locale: Locale }) {
+  const t = useTranslations("web.search.productListing");
+  const search = useTranslations("web.search");
   const { status } = useInstantSearch({ catchError: true });
   const { items } = useHits<ProductSearchHit>();
   const { nbHits } = useStats();
@@ -341,10 +355,8 @@ function ProductResults({ locale }: { readonly locale: Locale }) {
   if (status === "error") {
     return (
       <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-6">
-        <h2 className="font-semibold">Product search is unavailable</h2>
-        <p className="mt-1 text-muted-foreground text-sm">
-          Please try again shortly.
-        </p>
+        <h2 className="font-semibold">{t("unavailable")}</h2>
+        <p className="mt-1 text-muted-foreground text-sm">{search("retry")}</p>
       </div>
     );
   }
@@ -354,12 +366,10 @@ function ProductResults({ locale }: { readonly locale: Locale }) {
       <div className="rounded-lg border border-dashed p-10 text-center">
         <h2 className="font-semibold text-lg">
           {status === "loading" || status === "stalled"
-            ? "Loading products…"
-            : "No products found"}
+            ? t("loading")
+            : t("empty")}
         </h2>
-        <p className="mt-2 text-muted-foreground text-sm">
-          Try changing or clearing a filter.
-        </p>
+        <p className="mt-2 text-muted-foreground text-sm">{t("change")}</p>
       </div>
     );
   }
@@ -367,7 +377,7 @@ function ProductResults({ locale }: { readonly locale: Locale }) {
   return (
     <>
       <p aria-live="polite" className="mb-5 text-muted-foreground text-sm">
-        {nbHits.toLocaleString(locale)} {nbHits === 1 ? "product" : "products"}
+        {t("count", { count: nbHits })}
       </p>
       <div className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
         {items.map((hit) => (
@@ -376,7 +386,7 @@ function ProductResults({ locale }: { readonly locale: Locale }) {
           </div>
         ))}
       </div>
-      <SearchPagination label="Product listing pagination" />
+      <SearchPagination label={t("pagination")} />
     </>
   );
 }

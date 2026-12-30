@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import type { ComponentProps } from "react";
 
 import { selectCompany } from "./actions";
+import { companySwitcherLabels } from "./business-unit-switcher";
 import { companyNavigationProgram } from "./programs";
 
 const companyNavigation = async (locale: Locale) =>
@@ -19,14 +20,13 @@ export async function CompanySwitcher() {
   if (data?._tag !== "Company") {
     return null;
   }
+  const { t, items } = await companySwitcherLabels(locale, data.memberships);
   return (
     <BusinessUnitSwitcher
       currentBusinessUnitId={data.selected}
-      items={data.memberships.map((membership) => ({
-        id: membership.businessUnitId,
-        label: membership.businessUnitLabel,
-      }))}
-      label="Purchasing company"
+      items={items}
+      label={t("company")}
+      switcherLabel={t("switcher")}
       onSwitchBusinessUnit={selectCompany}
     />
   );

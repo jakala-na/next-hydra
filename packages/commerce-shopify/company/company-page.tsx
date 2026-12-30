@@ -1,6 +1,6 @@
 import { AuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
-import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
+import { currentStore } from "@repo/commerce-core/store/request";
 import { NextCommerce } from "@repo/commerce-shopify/customer-account/bindings";
 import { Link } from "@repo/i18n/navigation";
 import type { Locale } from "@repo/i18n/types";
@@ -40,7 +40,7 @@ export async function CompanyPage({
         memberships:
           yield* buyers.listBusinessUnitMembershipsForCustomerInStore(
             customerId,
-            resolveStore({ locale: CommerceLocale.make(locale) })
+            yield* currentStore(locale)
           ),
       };
     })

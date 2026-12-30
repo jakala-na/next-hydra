@@ -106,6 +106,15 @@
       },
       "navigation": {
         "members": "Leden en uitnodigingen"
+      },
+      "companySwitcher": {
+        "switcher": "Bedrijfskeuze",
+        "context": "Inkoopcontext",
+        "switchUnit": "Van bedrijfsonderdeel wisselen",
+        "personal": "Privéaankopen",
+        "company": "Inkopend bedrijf",
+        "actingAs": "Inkopen voor {name}",
+        "loading": "Bedrijfstoegang laden"
       }
     }
   }

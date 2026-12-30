@@ -1,3 +1,4 @@
+import { useTranslations } from "@repo/i18n";
 import type { Route } from "next";
 import Link from "next/link";
 
@@ -24,6 +25,7 @@ export function SiteFooter({
   items,
 }: SiteFooterProps) {
   const hasIdentity = Boolean(brandName) || Boolean(description);
+  const t = useTranslations("web.site");
   if (!hasIdentity && items.length === 0) {
     return null;
   }
@@ -44,7 +46,7 @@ export function SiteFooter({
           </div>
         )}
         {items.length > 0 && (
-          <nav aria-label="Footer">
+          <nav aria-label={t("footer")}>
             <ul className="flex flex-wrap gap-x-8 gap-y-4 text-sm">
               {items.map(({ title, href, children }) => (
                 <li key={`${title}:${href ?? ""}`} className="space-y-2">

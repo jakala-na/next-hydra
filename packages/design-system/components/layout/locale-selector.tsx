@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale } from "@repo/i18n";
+import { useLocale, useTranslations } from "@repo/i18n";
 import { locales } from "@repo/i18n/config";
 import { usePathname, useRouter } from "@repo/i18n/navigation";
 
@@ -9,13 +9,14 @@ import { RegionSelector } from "./region-selector";
 /** Language navigation for sites without Commerce. */
 export const LocaleSelector = () => {
   const locale = useLocale();
+  const t = useTranslations("web.site");
   const pathname = usePathname();
   const router = useRouter();
   const names = new Intl.DisplayNames([locale], { type: "language" });
 
   return (
     <RegionSelector
-      label="Current language"
+      label={t("language")}
       options={locales.map((value) => ({
         id: value,
         label: names.of(value) ?? value,

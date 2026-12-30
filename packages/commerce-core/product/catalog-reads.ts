@@ -5,6 +5,8 @@ import { Effect, Option, Schema } from "effect";
 import { cacheLife, cacheTag } from "next/cache";
 
 import { CommerceLocale, resolveStore } from "../store";
+import type { StoreKey } from "../store";
+import { requestStore } from "../store/request";
 import { catalogTags } from "./cache-tags";
 import { CategorySlug, ProductSlug } from "./identity";
 import { ListProductCardsInput, ProductDiscovery } from "./product-discovery";
@@ -18,12 +20,16 @@ const cacheProductRead = () => {
   }
 };
 
-export async function getPublicProduct(locale: Locale, slug: string) {
+async function readProduct(
+  locale: Locale,
+  selectedStoreKey: StoreKey,
+  slug: string
+) {
   "use cache: remote";
   cacheTag(catalogTags.products);
   const productSlug = Schema.decodeSync(ProductSlug)(slug);
   const result = await PublicCatalog.run(
-    resolveStore({ locale: CommerceLocale.make(locale) }),
+    resolveStore({ locale: CommerceLocale.make(locale), selectedStoreKey }),
     Effect.gen(function* () {
       const discovery = yield* ProductDiscovery;
       return yield* discovery.findBySlug(productSlug);
@@ -39,8 +45,9 @@ export async function getPublicProduct(locale: Locale, slug: string) {
   return result.value;
 }
 
-export async function getPublicProductCards(
+async function readProductCards(
   locale: Locale,
+  selectedStoreKey: StoreKey,
   input: typeof ListProductCardsInput.Encoded
 ) {
   "use cache: remote";
@@ -48,7 +55,7 @@ export async function getPublicProductCards(
   cacheTag(catalogTags.products, catalogTags.productLists);
   const listInput = Schema.decodeSync(ListProductCardsInput)(input);
   const products = await PublicCatalog.run(
-    resolveStore({ locale: CommerceLocale.make(locale) }),
+    resolveStore({ locale: CommerceLocale.make(locale), selectedStoreKey }),
     Effect.gen(function* () {
       const discovery = yield* ProductDiscovery;
       return yield* discovery.listCards(listInput);
@@ -60,12 +67,15 @@ export async function getPublicProductCards(
   return products;
 }
 
-export async function getPublicProductPages(locale: Locale) {
+export async function readProductPages(
+  locale: Locale,
+  selectedStoreKey: StoreKey
+) {
   "use cache: remote";
   cacheProductRead();
   cacheTag(catalogTags.products, catalogTags.productLists);
   return await PublicCatalog.run(
-    resolveStore({ locale: CommerceLocale.make(locale) }),
+    resolveStore({ locale: CommerceLocale.make(locale), selectedStoreKey }),
     Effect.gen(function* () {
       const discovery = yield* ProductDiscovery;
       return yield* discovery.listPages();
@@ -73,13 +83,17 @@ export async function getPublicProductPages(locale: Locale) {
   );
 }
 
-export async function getPublicCategory(locale: Locale, slug: string) {
+async function readCategory(
+  locale: Locale,
+  selectedStoreKey: StoreKey,
+  slug: string
+) {
   "use cache: remote";
   cacheLife("max");
   cacheTag(catalogTags.categories);
   const categorySlug = Schema.decodeSync(CategorySlug)(slug);
   return await PublicCatalog.run(
-    resolveStore({ locale: CommerceLocale.make(locale) }),
+    resolveStore({ locale: CommerceLocale.make(locale), selectedStoreKey }),
     Effect.gen(function* () {
       const discovery = yield* ProductDiscovery;
       const category = yield* discovery.findCategoryBySlug(categorySlug);
@@ -88,15 +102,41 @@ export async function getPublicCategory(locale: Locale, slug: string) {
   );
 }
 
-export async function getPublicCategories(locale: Locale) {
+export async function readCategories(
+  locale: Locale,
+  selectedStoreKey: StoreKey
+) {
   "use cache: remote";
   cacheLife("max");
   cacheTag(catalogTags.categories);
   return await PublicCatalog.run(
-    resolveStore({ locale: CommerceLocale.make(locale) }),
+    resolveStore({ locale: CommerceLocale.make(locale), selectedStoreKey }),
     Effect.gen(function* () {
       const discovery = yield* ProductDiscovery;
       return yield* discovery.listCategories();
     })
   );
+}
+
+export async function getPublicProduct(locale: Locale, slug: string) {
+  const store = await requestStore(locale);
+  return await readProduct(locale, store.storeKey, slug);
+}
+
+export async function getPublicProductCards(
+  locale: Locale,
+  input: typeof ListProductCardsInput.Encoded
+) {
+  const store = await requestStore(locale);
+  return await readProductCards(locale, store.storeKey, input);
+}
+
+export async function getPublicCategory(locale: Locale, slug: string) {
+  const store = await requestStore(locale);
+  return await readCategory(locale, store.storeKey, slug);
+}
+
+export async function getPublicCategories(locale: Locale) {
+  const store = await requestStore(locale);
+  return await readCategories(locale, store.storeKey);
 }

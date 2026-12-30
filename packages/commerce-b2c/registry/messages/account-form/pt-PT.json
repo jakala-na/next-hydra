@@ -1,18 +1,18 @@
 {
   "web": {
     "customerAccount": {
-      "saved": "Saved successfully.",
-      "saving": "Saving...",
+      "saved": "Dados guardados.",
+      "saving": "A guardar…",
       "errors": {
-        "invalidInput": "Please review your details and complete all required fields.",
-        "unauthenticated": "Sign in before saving your details.",
-        "emailRequired": "Add an email address to your sign-in account before continuing.",
-        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
-        "unavailable": "We could not save your details right now. Please try again.",
+        "invalidInput": "Verifique os seus dados e preencha todos os campos obrigatórios.",
+        "unauthenticated": "Inicie sessão antes de guardar os seus dados.",
+        "emailRequired": "Adicione um endereço de e-mail à sua conta antes de continuar.",
+        "emailConflict": "Este e-mail já está associado a uma conta. Inicie sessão com essa conta ou contacte o apoio ao cliente.",
+        "unavailable": "Não foi possível guardar os seus dados. Tente novamente.",
         "addressNotFound": "Esta morada já não está disponível. Atualiza a tua conta.",
         "defaultAddressRemoval": "Define outra morada como predefinida antes de remover esta. Adiciona uma nova morada, se necessário.",
         "addressOutcomeUnknown": "Não foi possível confirmar a alteração. Atualiza a tua conta antes de tentar novamente.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "contextUnavailable": "A sua conta pessoal não está disponível. Conclua a configuração e tente novamente.",
         "addressRejected": "A morada não foi aceite. Verifique o país, a região, o código postal e a rua."
       }
     }

@@ -1,12 +1,12 @@
 {
   "web": {
     "customerAccount": {
-      "title": "My account",
-      "description": "Manage your personal details and saved addresses.",
-      "label": "Personal account",
-      "profileTitle": "Personal details",
-      "saveProfile": "Save details",
-      "addressesTitle": "Saved addresses",
+      "title": "Mon compte",
+      "description": "Gérez vos informations personnelles et vos adresses enregistrées.",
+      "label": "Compte personnel",
+      "profileTitle": "Informations personnelles",
+      "saveProfile": "Enregistrer les informations",
+      "addressesTitle": "Adresses enregistrées",
       "editAddress": "Modifier",
       "editAddressTitle": "Modifier l’adresse",
       "removeAddress": "Supprimer",
@@ -17,17 +17,17 @@
       "defaultShippingAddress": "Livraison par défaut",
       "defaultBillingAddress": "Facturation par défaut",
       "setDefaultAddress": "Définir par défaut",
-      "noAddresses": "You have no saved addresses yet.",
-      "addAddress": "Add an address",
-      "saveAddress": "Save address",
-      "overview": "Overview",
-      "overviewDescription": "Your account, saved products and orders.",
-      "signedInAccount": "Signed-in account",
-      "customerDetails": "Customer details and addresses",
-      "manageDetails": "Manage details",
-      "orders": "Orders",
-      "ordersDescription": "View your purchases and delivery information.",
-      "viewOrders": "View orders"
+      "noAddresses": "Vous n’avez pas encore enregistré d’adresse.",
+      "addAddress": "Ajouter une adresse",
+      "saveAddress": "Enregistrer l’adresse",
+      "overview": "Vue d’ensemble",
+      "overviewDescription": "Votre compte, vos produits enregistrés et vos commandes.",
+      "signedInAccount": "Compte connecté",
+      "customerDetails": "Coordonnées et adresses",
+      "manageDetails": "Gérer mes informations",
+      "orders": "Commandes",
+      "ordersDescription": "Consultez vos achats et les informations de livraison.",
+      "viewOrders": "Voir les commandes"
     },
     "customerArea": {
       "navigation": {

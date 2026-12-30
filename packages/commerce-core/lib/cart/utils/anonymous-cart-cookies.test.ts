@@ -1,4 +1,12 @@
+import {
+  CommerceBusinessUnitId,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/commerce-account";
 import { CurrencyCode } from "@repo/commerce-core/domain/money";
+import {
+  cartCookieName,
+  cartCookiePattern,
+} from "@repo/commerce-core/lib/current-cart/cookie";
 import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
 import { describe, expect, test } from "vitest";
 
@@ -79,5 +87,59 @@ describe("anonymous cart cookies", () => {
     expect(getAnonymousCartIdFromCookieValue("not-json", store)).toBeNull();
     expect(getAnonymousCartIdFromCookieValue("", store)).toBeNull();
     expect(getAnonymousCartIdFromCookieValue(undefined, store)).toBeNull();
+  });
+
+  test("keeps company carts separate by customer and business unit", () => {
+    const buyer = {
+      customerId: CommerceCustomerId.make("customer-123"),
+      businessUnitId: CommerceBusinessUnitId.make("location-23"),
+    };
+    const name = cartCookieName(store, buyer);
+    expect(name).toBe(cartCookieName(store, { ...buyer }));
+    expect(name).not.toContain(buyer.customerId);
+    expect(name).not.toContain(buyer.businessUnitId);
+    const names = [
+      name,
+      cartCookieName(store),
+      cartCookieName(store, {
+        ...buyer,
+        customerId: CommerceCustomerId.make("other"),
+      }),
+      cartCookieName(store, {
+        ...buyer,
+        businessUnitId: CommerceBusinessUnitId.make("other"),
+      }),
+    ];
+    expect(new Set(names).size).toBe(names.length);
+    for (const value of names) {
+      expect(value).toMatch(cartCookiePattern);
+    }
+  });
+
+  test("cart names distinguish Stores, currencies and locale-bound contexts", () => {
+    const name = cartCookieName(store);
+    expect(
+      cartCookieName({
+        locale: store.locale,
+        storeKey: store.storeKey,
+        currency: CurrencyCode.make("CAD"),
+      })
+    ).not.toBe(name);
+    expect(
+      cartCookieName({
+        locale: store.locale,
+        currency: store.currency,
+        storeKey: StoreKey.make("us:atlas"),
+      })
+    ).not.toMatch(/[(): ]/u);
+    const second = {
+      currency: store.currency,
+      storeKey: store.storeKey,
+      locale: CommerceLocale.make("fr-CA"),
+    };
+    const locales = [store, second];
+    expect(cartCookieName(store, undefined, locales)).not.toBe(
+      cartCookieName(second, undefined, locales)
+    );
   });
 });

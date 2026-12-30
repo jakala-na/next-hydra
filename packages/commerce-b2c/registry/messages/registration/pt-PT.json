@@ -1,12 +1,12 @@
 {
   "web": {
     "customerAccount": {
-      "registrationTitle": "Create your personal account",
-      "registrationDescription": "Your account is ready to shop as soon as you save your details. Company approval is not required.",
-      "register": "Create account",
-      "signIn": "Sign in or create an account",
-      "signInDescription": "Use your email to sign in or create an account, then complete your personal details.",
-      "emailRequired": "Add an email address to your sign-in account before continuing."
+      "registrationTitle": "Crie a sua conta pessoal",
+      "registrationDescription": "Pode fazer compras assim que guardar os seus dados. Não é necessária a aprovação da sua empresa.",
+      "register": "Criar conta",
+      "signIn": "Iniciar sessão ou criar uma conta",
+      "signInDescription": "Use o seu e-mail para iniciar sessão ou criar uma conta e depois preencha os seus dados pessoais.",
+      "emailRequired": "Adicione um endereço de e-mail à sua conta antes de continuar."
     }
   }
 }

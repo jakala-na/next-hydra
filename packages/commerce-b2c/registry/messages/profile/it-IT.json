@@ -1,12 +1,12 @@
 {
   "web": {
     "customerAccount": {
-      "title": "My account",
-      "description": "Manage your personal details and saved addresses.",
-      "label": "Personal account",
-      "profileTitle": "Personal details",
-      "saveProfile": "Save details",
-      "addressesTitle": "Saved addresses",
+      "title": "Il mio account",
+      "description": "Gestisci i tuoi dati personali e gli indirizzi salvati.",
+      "label": "Account personale",
+      "profileTitle": "Dati personali",
+      "saveProfile": "Salva dati",
+      "addressesTitle": "Indirizzi salvati",
       "editAddress": "Modifica",
       "editAddressTitle": "Modifica indirizzo",
       "removeAddress": "Rimuovi",
@@ -17,17 +17,17 @@
       "defaultShippingAddress": "Spedizione predefinita",
       "defaultBillingAddress": "Fatturazione predefinita",
       "setDefaultAddress": "Imposta come predefinito",
-      "noAddresses": "You have no saved addresses yet.",
-      "addAddress": "Add an address",
-      "saveAddress": "Save address",
-      "overview": "Overview",
-      "overviewDescription": "Your account, saved products and orders.",
-      "signedInAccount": "Signed-in account",
-      "customerDetails": "Customer details and addresses",
-      "manageDetails": "Manage details",
-      "orders": "Orders",
-      "ordersDescription": "View your purchases and delivery information.",
-      "viewOrders": "View orders"
+      "noAddresses": "Non hai ancora salvato alcun indirizzo.",
+      "addAddress": "Aggiungi un indirizzo",
+      "saveAddress": "Salva indirizzo",
+      "overview": "Panoramica",
+      "overviewDescription": "Il tuo account, i prodotti salvati e gli ordini.",
+      "signedInAccount": "Account connesso",
+      "customerDetails": "Dati del cliente e indirizzi",
+      "manageDetails": "Gestisci dati",
+      "orders": "Ordini",
+      "ordersDescription": "Consulta i tuoi acquisti e le informazioni sulla consegna.",
+      "viewOrders": "Vedi ordini"
     },
     "customerArea": {
       "navigation": {

@@ -1,11 +1,9 @@
 import { NextRequestApi } from "@repo/actions/next-request";
-import { StoreKey } from "@repo/commerce-core/store";
 import { NextCommerce } from "@repo/commerce-shopify/customer-account/bindings";
 import { routing } from "@repo/i18n/routing";
-import { Effect, Option, Result, Schema } from "effect";
+import { Effect, Result } from "effect";
 
-import { CartCookieJson } from "../cart/schema";
-import { ShopifyCartSession, CART_COOKIE_NAME } from "../cart/session";
+import { ShopifyCartSession } from "../cart/session";
 import { ShopifyCustomerAccounts } from "./accounts";
 import { authenticatedCartStorageLayer } from "./cart";
 import { LOGOUT_COMPLETION_PATH, LOGOUT_CONTINUATION_PATH } from "./logout";
@@ -45,31 +43,15 @@ export const GET = async (request: Request): Promise<Response> => {
       const outcome = yield* accounts.handle(request);
       if (outcome.synchronizeCart) {
         const next = yield* NextRequestApi;
-        const cookies = yield* next.getCookies();
-        const encoded = cookies.get(CART_COOKIE_NAME)?.value;
-        const cart = encoded
-          ? Option.getOrUndefined(Schema.decodeOption(CartCookieJson)(encoded))
-          : undefined;
-        // OAuth callbacks have no locale segment. Preserve the guest cart's Market during attachment.
-        const cartLocale =
-          routing.locales.find((locale) => locale === cart?.locale) ??
-          routing.locales.find(
-            (locale) =>
-              outcome.destination.startsWith(`/${locale}/`) ||
-              outcome.destination === `/${locale}`
-          );
-        const locale = cartLocale ?? (yield* next.getLocale());
+        // The verified return path selects the market, independent of other carts in this browser.
+        const [, segment] = outcome.destination.split(/[/?]/u);
+        const locale =
+          routing.locales.find((value) => value === segment) ??
+          (yield* next.getLocale());
         const synchronized = yield* ShopifyCartSession.pipe(
           Effect.flatMap((session) => session.synchronizeBuyer()),
           Effect.provide(authenticatedCartStorageLayer),
-          NextCommerce.provide(locale, {
-            selectedStoreKey:
-              cartLocale && cart
-                ? Option.getOrUndefined(
-                    Schema.decodeOption(StoreKey)(cart.storeKey)
-                  )
-                : undefined,
-          }),
+          NextCommerce.provide(locale),
           Effect.as(true),
           Effect.catchTag("CartProviderFailure", (error) =>
             error.reason === "unavailable"

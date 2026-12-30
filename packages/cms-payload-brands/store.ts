@@ -1,4 +1,5 @@
 import type { CollectionSlug, Payload } from "payload";
+import { z } from "zod";
 
 import { routeRecord } from "./routing";
 
@@ -16,10 +17,15 @@ export async function readBrandRoutes(cms: Payload, host?: string) {
   // Routing metadata is server-owned. This bypass is never used for content.
   const result = await cms.find({
     collection: routesCollection,
-    depth: 0,
+    depth: 1,
     overrideAccess: true,
     pagination: false,
     where: host ? { host: { equals: host } } : {},
   });
-  return result.docs.map((doc) => routeRecord.parse(doc));
+  return result.docs.map((doc) => ({
+    ...routeRecord.parse(doc),
+    tenant: z
+      .object({ brand: z.object({ slug: z.string().min(1) }) })
+      .parse(doc).brand.slug,
+  }));
 }

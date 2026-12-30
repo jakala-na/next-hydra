@@ -1,10 +1,17 @@
 import { expect, Given, Then, When } from "@repo/e2e-testing";
 import type { DataTable, Page } from "@repo/e2e-testing";
+import { localization } from "@repo/site-config/localization";
 
 interface CombinedSearchScenario {
   readonly productQuery?: string;
   readonly resourceQuery?: string;
 }
+
+// The header also exposes a searchbox, with autocomplete suggestions.
+const resultsSearchbox = (page: Page, name: string) =>
+  page
+    .getByRole("searchbox", { exact: true, name })
+    .and(page.locator(":not([aria-autocomplete])"));
 
 const scenarios = new WeakMap<Page, CombinedSearchScenario>();
 const visibleRows = new WeakMap<Page, readonly string[]>();
@@ -51,13 +58,59 @@ Given("a visitor searches for {string}", async ({ page }, query: string) => {
       `The live Search catalog must include Product and Resource results for ${query}`
     );
   }
-  await page.goto(`/fr-FR/search?q=${encodeURIComponent(query)}`);
+  await page.goto(`/search?q=${encodeURIComponent(query)}`);
   await expect(
     page.getByRole("heading", { level: 1, name: "Products and Resources" })
   ).toBeVisible();
+  await expect(resultsSearchbox(page, "Search")).toHaveValue(query);
+});
+
+const french = localization.locales.find(
+  (locale) => locale.startsWith("fr-") && locale !== localization.defaultLocale
+);
+When("the visitor browses Resources in French", async ({ page, $testInfo }) => {
+  $testInfo.skip(!french, "The storefront has no secondary French locale.");
+  await page.goto(`/${french}/search?tab=resources`);
+  // This scenario covers the translated card and URL. The combined scenarios
+  // above exercise the live provider and catalog separately.
+  const guide = {
+    objectID: "maintenance",
+    contentCard: {
+      id: "maintenance",
+      title: "Guide d’entretien",
+      summary: "Préparer votre prochaine inspection.",
+      path: "/resources/entretien",
+    },
+  };
+  await page.route(`**/api/search/${french}`, async (route) => {
+    await route.fulfill({
+      json: {
+        results: [
+          {
+            index: "content",
+            hits: [guide],
+            hitsPerPage: 6,
+            nbHits: 1,
+            nbPages: 1,
+            page: 0,
+            processingTimeMS: 1,
+            query: "entretien",
+          },
+        ],
+      },
+    });
+  });
+  await resultsSearchbox(page, "Rechercher").fill("entretien");
+});
+Then("the resource links and their labels use French", async ({ page }) => {
   await expect(
-    page.getByRole("searchbox", { exact: true, name: "Search" })
-  ).toHaveValue(query);
+    page.getByRole("heading", { level: 1, name: "Produits et ressources" })
+  ).toBeVisible();
+  const link = page
+    .getByRole("link", { name: "Lire le guide", exact: true })
+    .first();
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", `/${french}/resources/entretien`);
 });
 
 Then(
@@ -97,7 +150,7 @@ Then(
         // oxlint-disable-next-line no-await-in-loop -- Resource navigation is verified in the same localized result group.
         await expect(
           section.getByRole("link", { name: "Read guide" }).first()
-        ).toHaveAttribute("href", /^\/fr-FR\/resources\//u);
+        ).toHaveAttribute("href", /^\/resources\//u);
       }
     }
   }

@@ -34,6 +34,25 @@ describe("composed Search collections", () => {
     expect(display("Autumn edition")).toBe("Autumn edition");
   });
 
+  it.each(routing.locales.filter((locale) => locale !== routing.defaultLocale))(
+    "keeps resource results in the visitor’s %s locale",
+    (locale) => {
+      const card = toSearchResourceCardPresentation(
+        {
+          contentCard: {
+            id: "guide",
+            path: "/resources/guide",
+            summary: "",
+            title: "Guide",
+          },
+          objectID: "guide",
+        },
+        locale
+      );
+      expect(card.href).toBe(`/${locale}/resources/guide`);
+    }
+  );
+
   it.each(["/", "/guides/été"])(
     "passes the decoded CMS path %s to the supplied link builder",
     (path) => {

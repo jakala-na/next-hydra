@@ -223,6 +223,7 @@
           ]
         },
         "composition": {
+          "messageDirectory": "packages/search/registry/messages/common",
           "templates": [
             {
               "source": "packages/search/registry/templates/collections.template.ts",

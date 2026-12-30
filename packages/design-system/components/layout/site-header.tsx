@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "@repo/i18n";
 import { Bolt } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
@@ -52,11 +53,12 @@ export function SiteHeader({
   CartSlot,
   AccountSlot,
 }: SiteHeaderProps) {
+  const t = useTranslations("web.site");
   return (
     <header className="sticky top-0 z-50 w-full border-b bg-background">
       <div className="bg-accent text-accent-foreground">
         <nav
-          aria-label="Utility navigation"
+          aria-label={t("utility")}
           className="container flex min-h-11 items-center justify-between gap-3 py-1 text-xs sm:text-sm"
         >
           {RegionSelectorSlot}
@@ -70,7 +72,7 @@ export function SiteHeader({
       <div className="container flex h-16 items-center justify-between gap-4 py-2">
         <div className="flex h-full items-center gap-6">
           <Link
-            aria-label={brandName ? undefined : "Home"}
+            aria-label={brandName ? undefined : t("home")}
             href={homeHref}
             className="flex items-center space-x-2"
           >

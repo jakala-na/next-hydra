@@ -1,6 +1,6 @@
 import type { NextCookieStore } from "@repo/actions/next-request";
+import { cartCookiePattern } from "@repo/commerce-core/lib/current-cart/cookie";
 
-import { CART_COOKIE_NAME } from "../cart/session";
 import { CUSTOMER_COOKIE_NAME } from "./session-cookie";
 
 export const LOGOUT_CONTINUATION_PATH = "/account/logout/continue";
@@ -12,7 +12,6 @@ export const clearShopifyCookies = (
   request: Request
 ) => {
   const names = new Set([
-    CART_COOKIE_NAME,
     ...Array.from(
       { length: 4 },
       (_, index) => `${CUSTOMER_COOKIE_NAME}.${index}`
@@ -20,7 +19,7 @@ export const clearShopifyCookies = (
     ...(request.headers.get("cookie") ?? "")
       .split(";")
       .map((part) => part.split("=", 1)[0]?.trim() ?? "")
-      .filter((name) => /^shopify-cart(?:\.[a-f0-9]{20})?$/u.test(name)),
+      .filter((name) => cartCookiePattern.test(name)),
   ]);
   for (const name of names) {
     cookies.delete(name);

@@ -77,10 +77,10 @@ import {
 } from "@repo/commerce-core/domain/order";
 import type { ProviderFailureReason } from "@repo/commerce-core/domain/provider-failure";
 import {
-  ANONYMOUS_CART_COOKIE_NAME,
   encodeAnonymousCartCookie,
   makeAnonymousCartCookie,
 } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { ProductDiscovery } from "@repo/commerce-core/product";
 import type { CommerceContextLayer } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -225,7 +225,7 @@ const anonymousCartCookieHeader = ({
     }),
   });
 
-  return `${ANONYMOUS_CART_COOKIE_NAME}=${encodeAnonymousCartCookie(cookie)}`;
+  return `${cartCookieName(cookie)}=${encodeAnonymousCartCookie(cookie)}`;
 };
 
 const request = (headers?: Record<string, string>) =>
@@ -2808,7 +2808,7 @@ describe("Checkout REST API", () => {
 
       expect(response.status).toBe(HTTP_NOT_FOUND);
       expect(response.headers.get("set-cookie")).toContain(
-        `${ANONYMOUS_CART_COOKIE_NAME}=;`
+        `${anonymousCartCookieHeader().split("=")[0]}=;`
       );
     } finally {
       await dispose();

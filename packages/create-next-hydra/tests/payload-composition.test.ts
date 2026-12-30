@@ -4,8 +4,10 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { loadRegistry } from "shadcn/registry";
 
+import { starterLocalization } from "../src/localization.ts";
 import type { Selection } from "../src/model.ts";
 import { selectRegistryItems } from "../src/selection.ts";
+import { readTemplateDefinitions } from "../src/templates.ts";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 const select = (selection: Selection) =>
@@ -39,20 +41,45 @@ describe("Payload capability ownership", () => {
       },
     },
   ] as const)(
-    "rejects unsupported brand provider combinations: $providers",
+    "checks branded storefront compatibility for $providers",
     ({ providers, slot, recipes }) =>
       Effect.gen(function* () {
-        // Each selection works independently. Only the combination is invalid.
         yield* select({ providers, recipes, addOns: [] });
         yield* select({
           providers: { cms: providers.cms },
           addOns: ["payload-brands"],
         });
-        const failure = yield* select({
+        const combined = select({
           addOns: ["payload-brands"],
           providers,
           recipes,
-        }).pipe(Effect.flip);
+        });
+        if (slot === "commerce") {
+          const selection = yield* combined;
+          const definitions = yield* readTemplateDefinitions(
+            selection.selectedItems
+          );
+          const tenants = [...definitions.values()].flatMap(
+            (def) => def.starterTenants ?? []
+          );
+          const { locales, storefronts } = starterLocalization(
+            selection.hasCommerce,
+            tenants
+          );
+          expect(new Set(tenants).size).toBeGreaterThan(1);
+          for (const tenant of tenants) {
+            for (const locale of locales) {
+              expect(
+                storefronts.filter(
+                  (row) =>
+                    row.locale === locale && row.tenants?.includes(tenant)
+                )
+              ).toHaveLength(1);
+            }
+          }
+          return;
+        }
+        const failure = yield* combined.pipe(Effect.flip);
         expect(failure).toMatchObject({
           code: "PROVIDER_FORBIDDEN",
           details: { slot },

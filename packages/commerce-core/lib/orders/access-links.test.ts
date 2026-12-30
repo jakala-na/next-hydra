@@ -5,7 +5,7 @@ import { TestClock } from "effect/testing";
 import { EmailOrderAccess, OrderAccessToken } from "../../domain/order-access";
 import { OrderId } from "../../domain/order-identity";
 import { OrderAccessLinks } from "../../services/order-access-links";
-import { CommerceLocale, StoreKey } from "../../store";
+import { CommerceLocale, StoreKey, storeConfiguration } from "../../store";
 import {
   orderAccessLinksLayer,
   orderAccessLinksLayerWith,
@@ -46,6 +46,33 @@ describe("email Order access links", () => {
           })
         )
       )
+  );
+  it.effect("sends each Store’s order links to its configured host", () =>
+    Effect.gen(function* () {
+      const links = yield* OrderAccessLinks;
+      for (const { storeKey, locale, orderLinkOrigin } of storeConfiguration) {
+        const link = yield* links.issue(
+          new EmailOrderAccess({
+            orderId: access.orderId,
+            recipient: access.recipient,
+            storeKey,
+          }),
+          locale
+        );
+        expect(new URL(Redacted.value(link)).origin).toBe(
+          orderLinkOrigin ?? configuration.origin
+        );
+      }
+    }).pipe(
+      Effect.provide(orderAccessLinksLayer),
+      Effect.provideService(
+        ConfigProvider.ConfigProvider,
+        ConfigProvider.fromUnknown({
+          COMMERCE_ORDER_ACCESS_SECRET: Redacted.value(configuration.secret),
+          NEXT_PUBLIC_WEB_URL: configuration.origin,
+        })
+      )
+    )
   );
   it.effect(
     "issues an opaque link for exactly one recipient, Order and original Store",

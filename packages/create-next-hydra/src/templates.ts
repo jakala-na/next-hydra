@@ -45,6 +45,7 @@ const Template = Schema.Struct({
   target: Schema.NonEmptyString,
 });
 export const TemplateDefinition = Schema.Struct({
+  starterTenants: Schema.optionalKey(Schema.Array(Schema.NonEmptyString)),
   messageDirectory: Schema.optionalKey(Schema.NonEmptyString),
   slotBindings: Schema.optionalKey(Schema.Array(Binding)),
   templates: Schema.optionalKey(Schema.Array(Template)),
@@ -79,6 +80,7 @@ export const readTemplateDefinitions = Effect.fn("Composition.templates")(
         });
       }
       definitions.set(item.name, {
+        ...definition,
         ...(definition.messageDirectory
           ? {
               messageDirectory: yield* relativeFile(

@@ -1,28 +1,22 @@
-import type { NextCookieStore } from "@repo/actions/next-request";
 /* oxlint-disable promise/prefer-await-to-callbacks, promise/prefer-await-to-then -- Effect combinators use callback APIs to transform Effect values. */
 import "server-only";
+import type { NextCookieStore } from "@repo/actions/next-request";
 import {
   BUSINESS_UNIT_COOKIE_NAME,
   getBusinessUnitIdFromCookieValue,
 } from "@repo/commerce-b2b/commerce-context/business-unit-cookie";
 import { PURCHASING_CONTEXT_COOKIE_NAME } from "@repo/commerce-core/commerce-context/purchasing-context-cookie";
 import { CartId } from "@repo/commerce-core/domain/cart";
-import { currentCartOperationFailure } from "@repo/commerce-core/domain/cart-errors";
 import {
   AnonymousCommerceContextRequest,
   CustomerCommerceContextRequest,
   B2CPurchasingContextRequest,
 } from "@repo/commerce-core/domain/commerce-request-context";
-import {
-  ANONYMOUS_CART_COOKIE_NAME,
-  ANONYMOUS_CART_COOKIE_OPTIONS,
-  encodeAnonymousCartCookie,
-  getAnonymousCartIdFromCookieValue,
-  makeAnonymousCartCookie,
-} from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
-import type { CurrentCartCookie } from "@repo/commerce-core/lib/current-cart/cookie";
+import { getAnonymousCartIdFromCookieValue } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { decodeCommerceAuthUserId } from "@repo/commerce-core/runtime/commerce-request";
 import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
+import { makeCurrentCartCookie } from "@repo/commerce-core/runtime/current-cart-cookie";
 import { CommerceLocale, resolveStore } from "@repo/commerce-core/store";
 import type { StoreKey } from "@repo/commerce-core/store";
 import type { Locale } from "@repo/i18n/types";
@@ -50,37 +44,10 @@ export const makeCommerceRequest = (
     cookieStore.get(BUSINESS_UNIT_COOKIE_NAME)?.value
   );
   const anonymousCartId = getAnonymousCartIdFromCookieValue(
-    cookieStore.get(ANONYMOUS_CART_COOKIE_NAME)?.value,
+    cookieStore.get(cartCookieName(store))?.value,
     store
   );
-  const currentCartCookie: CurrentCartCookie = {
-    clear: () =>
-      Effect.sync(() => {
-        cookieStore.delete(ANONYMOUS_CART_COOKIE_NAME);
-      }).pipe(
-        Effect.catchDefect(() => Effect.void),
-        Effect.asVoid
-      ),
-    set: (cartId) =>
-      Effect.try({
-        catch: currentCartOperationFailure,
-        try: () => {
-          cookieStore.set(
-            ANONYMOUS_CART_COOKIE_NAME,
-            encodeAnonymousCartCookie(
-              makeAnonymousCartCookie({ cartId, store })
-            ),
-            ANONYMOUS_CART_COOKIE_OPTIONS
-          );
-        },
-      }).pipe(
-        Effect.tapError((error) =>
-          Effect.logError("Failed to persist the anonymous cart cookie", error)
-        ),
-        Effect.orDie,
-        Effect.asVoid
-      ),
-  };
+  const currentCartCookie = makeCurrentCartCookie(cookieStore, store);
 
   return decodeCommerceAuthUserId(authUserId).pipe(
     Effect.map((decodedAuthUserId): CommerceRequestInput => {

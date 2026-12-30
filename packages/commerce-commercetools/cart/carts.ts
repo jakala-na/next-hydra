@@ -78,6 +78,7 @@ import type {
   ChangeCartDiscountCode,
   ChangeCartDiscountCodeFailure,
 } from "@repo/commerce-core/services/carts";
+import type { Store } from "@repo/commerce-core/store";
 import { StoreKey } from "@repo/commerce-core/store";
 import {
   cardPreparationReferenceFor,
@@ -1251,6 +1252,7 @@ const targetScope = (target: CartTarget) => {
 const targetOwnsCart = (target: CartTarget, cart: CommercetoolsCart) => {
   if (
     cart.cartState !== "Active" ||
+    cart.totalPrice.currencyCode !== target.store.currency ||
     cart.store?.key !== target.store.storeKey
   ) {
     return false;
@@ -1270,8 +1272,8 @@ const targetOwnsCart = (target: CartTarget, cart: CommercetoolsCart) => {
   );
 };
 
-const activeCartForStorePredicate = (storeKey: string) =>
-  `cartState="Active" and store(key=${JSON.stringify(storeKey)})`;
+const activeCartForStorePredicate = ({ storeKey, currency }: Store) =>
+  `cartState="Active" and store(key=${JSON.stringify(storeKey)}) and totalPrice(currencyCode=${JSON.stringify(currency)})`;
 
 // ---------------------------------------------------------------------------
 // Provider write plumbing
@@ -1641,6 +1643,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
         const cart = found.value;
 
         if (
+          cart.totalPrice.currencyCode !== input.store.currency ||
           cart.store?.key !== input.store.storeKey ||
           cart.businessUnitId !== undefined ||
           cart.customerId !== undefined
@@ -1672,7 +1675,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
           const result = yield* readRequest(operation, () =>
             client.query(GetActiveCartsForCustomerQuery, {
               locale: input.store.locale,
-              where: `${activeCartForStorePredicate(input.store.storeKey)} and customerId=${JSON.stringify(input.customerId)} and businessUnit is not defined`,
+              where: `${activeCartForStorePredicate(input.store)} and customerId=${JSON.stringify(input.customerId)} and businessUnit is not defined`,
             })
           );
           if (result.error !== undefined) {
@@ -1762,7 +1765,7 @@ const cartsLayerFor = (shippingMode: "Single" | "Multiple") =>
             associateId: input.customerId,
             businessUnitKey: input.businessUnitKey,
             locale: input.store.locale,
-            where: activeCartForStorePredicate(input.store.storeKey),
+            where: activeCartForStorePredicate(input.store),
           })
         );
 

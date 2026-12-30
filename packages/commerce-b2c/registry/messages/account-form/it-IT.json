@@ -1,18 +1,18 @@
 {
   "web": {
     "customerAccount": {
-      "saved": "Saved successfully.",
-      "saving": "Saving...",
+      "saved": "Dati salvati.",
+      "saving": "Salvataggio…",
       "errors": {
-        "invalidInput": "Please review your details and complete all required fields.",
-        "unauthenticated": "Sign in before saving your details.",
-        "emailRequired": "Add an email address to your sign-in account before continuing.",
-        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
-        "unavailable": "We could not save your details right now. Please try again.",
+        "invalidInput": "Controlla i tuoi dati e compila tutti i campi obbligatori.",
+        "unauthenticated": "Accedi prima di salvare i dati.",
+        "emailRequired": "Aggiungi un indirizzo e-mail al tuo account prima di continuare.",
+        "emailConflict": "Questo indirizzo e-mail è già associato a un account. Accedi con quell’account o contatta l’assistenza.",
+        "unavailable": "Non è stato possibile salvare i tuoi dati. Riprova.",
         "addressNotFound": "Questo indirizzo non è più disponibile. Aggiorna il tuo account.",
         "defaultAddressRemoval": "Imposta un altro indirizzo come predefinito prima di rimuovere questo. Aggiungi un nuovo indirizzo se necessario.",
         "addressOutcomeUnknown": "Non è stato possibile confermare la modifica. Aggiorna il tuo account prima di riprovare.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "contextUnavailable": "Il tuo account personale non è disponibile. Completa la configurazione e riprova.",
         "addressRejected": "L’indirizzo non è stato accettato. Controlla il paese, la provincia, il codice postale e la via."
       }
     }

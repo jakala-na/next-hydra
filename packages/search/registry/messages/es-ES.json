@@ -13,7 +13,23 @@
         "maximum": "Máximo",
         "apply": "Aplicar",
         "showLess": "Mostrar menos",
-        "showMore": "Mostrar más"
+        "showMore": "Mostrar más",
+        "catalog": "Catálogo de productos",
+        "title": "Productos",
+        "description": "Descubre los productos disponibles en tu región.",
+        "search": "Buscar productos",
+        "sort": "Ordenar por",
+        "sortProducts": "Ordenar productos",
+        "relevance": "Relevancia",
+        "priceAsc": "Precio de menor a mayor",
+        "priceDesc": "Precio de mayor a menor",
+        "unavailable": "La búsqueda de productos no está disponible",
+        "loading": "Cargando productos…",
+        "empty": "No se encontraron productos",
+        "change": "Prueba a cambiar o quitar un filtro.",
+        "count": "{count, plural, one {# producto} other {# productos}}",
+        "pagination": "Paginación del catálogo",
+        "filterLabel": "Filtros de productos"
       }
     }
   }

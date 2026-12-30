@@ -38,6 +38,11 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
+        "starterTenants": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
         "messageDirectory": {
           "$ref": "#/$defs/workspacePath"
         },

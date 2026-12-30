@@ -1,8 +1,10 @@
 import "server-only";
 import { NextCommerce } from "@repo/commerce-b2b/bindings";
+import type { CommerceBusinessUnitMembership } from "@repo/commerce-core/domain/commerce-account";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { BusinessUnitSwitcher as BusinessUnitSwitcherView } from "@repo/design-system/components/layout/business-unit-switcher";
+import { getTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
 import { unstable_rethrow } from "next/navigation";
@@ -17,11 +19,27 @@ interface BusinessUnitSwitcherProps {
 type BusinessUnitSwitcherData = {
   readonly currentBusinessUnitId?: string;
   readonly b2cSelected: boolean;
-  readonly items: readonly {
-    readonly id: string;
-    readonly label: string;
-  }[];
+  readonly memberships: readonly CommerceBusinessUnitMembership[];
 };
+
+export async function companySwitcherLabels(
+  locale: Locale,
+  memberships: readonly CommerceBusinessUnitMembership[]
+) {
+  const t = await getTranslations({
+    locale,
+    namespace: "web.customerArea.companySwitcher",
+  });
+  const items = memberships.map(
+    ({ businessUnitId, businessUnitLabel, roles }) => ({
+      id: businessUnitId,
+      label: businessUnitLabel,
+      roles,
+      operatingAs: t("actingAs", { name: businessUnitLabel }),
+    })
+  );
+  return { t, items };
+}
 
 async function loadBusinessUnitSwitcherData(
   locale: Locale
@@ -47,13 +65,7 @@ async function loadBusinessUnitSwitcherData(
             context.principal._tag === "CustomerCommercePrincipal"
               ? context.principal.businessUnitId
               : undefined,
-          items: memberships.map(
-            ({ businessUnitId, businessUnitLabel, roles }) => ({
-              id: businessUnitId,
-              label: businessUnitLabel,
-              roles,
-            })
-          ),
+          memberships,
         };
       }).pipe(
         Effect.tapError((error) =>
@@ -95,22 +107,29 @@ export async function BusinessUnitSwitcher({
     return null;
   }
 
+  const { t, items } = await companySwitcherLabels(
+    locale,
+    switcherData.memberships
+  );
   return (
     <BusinessUnitSwitcherView
+      switcherLabel={t(
+        onSelectB2CPurchasing === undefined ? "switcher" : "context"
+      )}
       label={
-        onSelectB2CPurchasing === undefined ? undefined : "Purchasing context"
+        onSelectB2CPurchasing === undefined ? t("switchUnit") : t("context")
       }
       currentBusinessUnitId={switcherData.currentBusinessUnitId}
       alternativeContext={
         onSelectB2CPurchasing === undefined
           ? undefined
           : {
-              label: "Personal purchasing",
+              label: t("personal"),
               onSelect: onSelectB2CPurchasing,
               selected: switcherData.b2cSelected,
             }
       }
-      items={switcherData.items}
+      items={items}
       onSwitchBusinessUnit={onSwitchBusinessUnit}
     />
   );

@@ -5,7 +5,6 @@ import { z } from "zod";
 import { brandId } from "./routing";
 
 export const brandHeader = "x-cms-brand-id";
-export const prefixHeader = "x-cms-brand-prefix";
 const membership = z.object({
   role: z.string(),
   tenants: z.array(z.object({ tenant: relationshipId })).nullish(),

@@ -1,5 +1,6 @@
 import { Button } from "@repo/design-system/components/ui/button";
 import { Input } from "@repo/design-system/components/ui/input";
+import { useTranslations } from "@repo/i18n";
 import { useRef } from "react";
 
 import styles from "./search-field.module.css";
@@ -13,6 +14,7 @@ export function SearchQuery({
   readonly query: string;
   readonly refine: (query: string) => void;
 }) {
+  const t = useTranslations("web.search");
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -30,7 +32,7 @@ export function SearchQuery({
         value={query}
       />
       <Button
-        aria-label="Clear search"
+        aria-label={t("clear")}
         className={styles.clearButton}
         hidden={query.length === 0}
         onClick={() => {

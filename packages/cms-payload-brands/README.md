@@ -51,7 +51,19 @@ Exiting preview returns to the published page in the preview language when the b
 
 This composition installs a fresh brand-aware schema. Its migration refuses an existing flat content database. Enabling it for an existing customer requires an explicit content-to-brand assignment migration, backup and rollout procedure; the POC does not guess ownership.
 
-The recipe rejects all Search and Commerce provider combinations, including Algolia, commercetools and Shopify. Their indexes, caches and commerce identity still need explicit brand contracts before they can be offered with this add-on. The ordinary full Payload commerce workspace continues to use its existing composition.
+### Store assignments
+
+**Use a dedicated domain or subdomain per Commerce brand and leave the route prefix empty.** Directory mounts are supported for CMS-only sites. In Commerce, sign-in, checkout and account links can drop a directory prefix and open the wrong Store or a missing page.
+
+With commercetools or Shopify, assign brand slugs to the `tenants` array on each storefront in `packages/site-config/localization.ts`. Map every tenant to exactly one Store per active locale. The starter assigns both tenants to each default Store. To separate them, create a second row for that locale with its own Store key, move one slug there and leave only one default. Missing or conflicting assignments fail closed. A brand slug change needs a matching configuration change.
+
+The Store controls cart and order ownership. Guest carts on the same host share a cookie for the same Store and currency. Different Stores or currencies keep separate carts. A locale suffix distinguishes credentials bound to different locales within the same Store and currency. Shopify company carts also distinguish the buyer and company location. Cookies are host-only. Using a shared Store does not transfer credentials between hosts.
+
+Register each Shopify brand’s HTTPS origin, `/account/authorize` callback and `/account/logout/complete` logout callback with the same Shopify customer account client. The callback must return to the host that started sign-in.
+
+For order emails, set `orderLinkOrigin` on a storefront row when the order should open on a different host from `NEXT_PUBLIC_WEB_URL`. Use a bare HTTPS origin such as `https://store.example.com`. A shared Store and locale have one canonical email destination because the order records the Store and locale.
+
+Use a single commercetools project or Shopify shop. The commerce adapter still determines prices and assortments. A second logical Store alone does not create a new Shopify Market or catalog. Search and the separate Storefront HTTP API remain unavailable with Brands.
 
 Use S3 or Vercel Blob with hosted PostgreSQL for Vercel, as with the base provider. The local POC proves the application composition and isolation; it does not provision cloud databases, buckets, domains or a Vercel deployment. Public asset URLs are not private tenant storage. Brand deletion is disabled to prevent accidental tenant cleanup. Adding a route intentionally makes that brand's published content public at the registered address.
 
@@ -63,4 +75,4 @@ Run source routing tests with `pnpm --filter @repo/cms-payload-brands test`. The
 
 Brand navigation includes the scoped home URL and authored brand/footer content. Each registered host serves robots and a sitemap covering its mounted brands. Directory sitemaps cover only that mount. Canonicals, alternate language links and sitemaps skip mounts where a nested route owns the page path. They prefer a dedicated root, then the shortest prefix, breaking ties by hostname and prefix. Preview routes and unpublished translations are excluded. Request-derived scope stays outside persisted caches.
 
-For an existing customer, add an explicit ownership migration before enabling the add-on. Introduce separate scoped Search and Commerce recipes only after those isolation contracts are designed and verified.
+For an existing customer, add an explicit ownership migration before enabling the add-on. Keep Search disabled until the index and query scope support tenants.

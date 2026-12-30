@@ -10,7 +10,7 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
-import { brandHeader, prefixHeader, canEditBrand } from "./access";
+import { brandHeader, canEditBrand } from "./access";
 import {
   brandId,
   canonicalMount,
@@ -20,7 +20,8 @@ import {
   resolveBrandRoute,
 } from "./routing";
 import type { BrandRoute } from "./routing";
-import { readBrandRoutes } from "./store";
+import { brandsCollection, readBrandRoutes } from "./store";
+import { payloadTenant } from "./tenant-headers";
 
 async function getCms() {
   // Extension bindings are also loaded by provisioning, before credentials exist.
@@ -74,13 +75,17 @@ async function brandScope(): Promise<ContentScope> {
   if (!id.success || !host) {
     notFound();
   }
-  return scopeFor(id.data, incoming.get(prefixHeader) ?? "", siteOrigin(host));
+  return scopeFor(
+    id.data,
+    incoming.get(payloadTenant.prefix) ?? "",
+    siteOrigin(host)
+  );
 }
 
 async function discoveryRequest() {
   const incoming = await headers();
   const host = requestHostname(incoming.get("host") ?? "");
-  const prefix = incoming.get(prefixHeader) ?? "";
+  const prefix = incoming.get(payloadTenant.prefix) ?? "";
   if (!host || prefix.startsWith("/_brand-preview/")) {
     notFound();
   }
@@ -125,8 +130,11 @@ export async function brandProxy(request: NextRequest) {
   // Every matching request loses externally supplied scope headers. The proxy
   // resolves routing metadata itself; the Payload editor cookie is not a public
   // brand selector. x-forwarded-host is deliberately not trusted.
+  request.headers.delete(payloadTenant.tenant);
+  request.headers.delete(payloadTenant.mounts);
+  request.headers.delete(payloadTenant.origin);
   request.headers.delete(brandHeader);
-  request.headers.delete(prefixHeader);
+  request.headers.delete(payloadTenant.prefix);
   const originalPath = request.nextUrl.pathname;
   if (
     originalPath === "/cms" ||
@@ -138,6 +146,7 @@ export async function brandProxy(request: NextRequest) {
   }
   const cms = await getCms();
   let id: number;
+  let tenant: string;
   let prefix: string;
   let path: string;
   const segments = originalPath.split("/");
@@ -158,6 +167,13 @@ export async function brandProxy(request: NextRequest) {
       );
     }
     id = parsed.data;
+    const brand = await cms.findByID({
+      collection: brandsCollection,
+      id,
+      overrideAccess: true,
+      depth: 0,
+    });
+    tenant = z.object({ slug: z.string() }).parse(brand).slug;
     prefix = `/_brand-preview/${id}`;
     const previewPath = preview.groups?.path ?? "/";
     path = locale
@@ -169,12 +185,26 @@ export async function brandProxy(request: NextRequest) {
       return NextResponse.json({ error: "Unknown brand" }, { status: 404 });
     }
     const routes = await readBrandRoutes(cms, host);
+    if (routes.length) {
+      request.headers.set(payloadTenant.origin, siteOrigin(host));
+    }
     // The host-wide sitemap includes every mounted brand. Host discovery
     // must not depend on the browser language or pick a tenant arbitrarily.
     if (
       routes.length &&
       (originalPath === "/robots.txt" || originalPath === "/sitemap.xml")
     ) {
+      request.headers.set(
+        payloadTenant.mounts,
+        encodeURIComponent(
+          JSON.stringify(
+            routes.map(({ tenant: slug, pathPrefix }) => ({
+              tenant: slug,
+              pathPrefix,
+            }))
+          )
+        )
+      );
       request.nextUrl.pathname = `/${defaultLocale}${originalPath}`;
       return NextResponse.rewrite(request.nextUrl, {
         request: { headers: request.headers },
@@ -189,14 +219,14 @@ export async function brandProxy(request: NextRequest) {
         ? undefined
         : NextResponse.json({ error: "Unknown brand" }, { status: 404 });
     }
-    id = route.brand;
-    prefix = route.pathPrefix;
+    ({ brand: id, tenant, pathPrefix: prefix } = route);
     path = locale
       ? `/${locale}${route.pathname === "/" ? "" : route.pathname}`
       : route.pathname;
   }
+  request.headers.set(payloadTenant.tenant, encodeURIComponent(tenant));
   request.headers.set(brandHeader, String(id));
-  request.headers.set(prefixHeader, prefix);
+  request.headers.set(payloadTenant.prefix, prefix);
   request.nextUrl.pathname = path;
   if (path === "/sitemap.xml" || path === "/robots.txt") {
     request.nextUrl.pathname = `/${defaultLocale}${path}`;
@@ -204,7 +234,13 @@ export async function brandProxy(request: NextRequest) {
       request: { headers: request.headers },
     });
   }
-  if (protectedRoute(path)) {
+  // OAuth protocol paths must reach the provider without locale rewriting.
+  if (
+    protectedRoute(path) ||
+    /^\/account\/(?:login|authorize|refresh|logout(?:\/continue|\/complete)?)$/u.test(
+      path
+    )
+  ) {
     return NextResponse.rewrite(request.nextUrl, {
       request: { headers: request.headers },
     });
@@ -299,7 +335,7 @@ async function exitPreview(request: Request, enabled: boolean) {
   if (!page) {
     return editor;
   }
-  const prefix = request.headers.get(prefixHeader);
+  const prefix = request.headers.get(payloadTenant.prefix);
   const route = publicMount(
     await readBrandRoutes(cms, host),
     host,

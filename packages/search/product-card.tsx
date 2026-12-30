@@ -2,6 +2,7 @@ import { toProductCardPresentation } from "@repo/commerce-core/product/presentat
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import ProductCard from "@repo/design-system/components/commerce/product-card";
 import type { ProductCardProps } from "@repo/design-system/components/commerce/product-card";
+import { useTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import type { ReactElement } from "react";
 
@@ -15,16 +16,17 @@ interface SearchProductCardProps {
   readonly locale: Locale;
 }
 
-function toProductCardProps(
+function useProductCardProps(
   hit: ProductSearchHit,
   headingLevel: ProductCardProps["headingLevel"],
   locale: Locale
 ): ProductCardProps {
+  const t = useTranslations("web.product");
   const product = toProductCardPresentation(hit.productCard);
   return {
     ...product,
-    badge: hit.productCard.availableForSale ? "In stock" : "Out of stock",
-    category: hit.categories[0]?.label ?? "Product",
+    badge: t(hit.productCard.availableForSale ? "inStock" : "outOfStock"),
+    category: hit.categories[0]?.label,
     headingLevel,
     productHref: { pathname: `/${locale}/products/${hit.productCard.slug}` },
   };
@@ -35,13 +37,14 @@ export function SearchProductCard({
   hit,
   locale,
 }: SearchProductCardProps): ReactElement {
+  const props = useProductCardProps(hit, headingLevel, locale);
   return (
     <ArchitectureBoundary
       composition="commerce"
       description="Presents the canonical commerce Product Card carried by a provider-normalized Product search hit."
       name="SearchProductCard"
     >
-      <ProductCard {...toProductCardProps(hit, headingLevel, locale)} />
+      <ProductCard {...props} />
     </ArchitectureBoundary>
   );
 }

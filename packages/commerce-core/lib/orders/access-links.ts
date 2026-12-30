@@ -5,6 +5,7 @@ import { Config, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { EmailOrderAccess } from "../../domain/order-access";
 import { OrderQueryFailure } from "../../domain/order-history";
 import { OrderAccessLinks } from "../../services/order-access-links";
+import { storeConfiguration } from "../../store";
 
 const payload = Schema.fromJsonString(Schema.toCodecJson(EmailOrderAccess));
 const aad = Buffer.from("commerce-email-order-access:v1");
@@ -129,7 +130,11 @@ export const orderAccessLinksLayer = Layer.succeed(OrderAccessLinks, {
     environment.pipe(
       Effect.flatMap((values) =>
         makeOrderAccessLinks({
-          origin: values.NEXT_PUBLIC_WEB_URL,
+          // A background workflow has no browser request. Only use trusted, configured origins.
+          origin:
+            storeConfiguration.find(
+              (row) => row.storeKey === access.storeKey && row.locale === locale
+            )?.orderLinkOrigin ?? values.NEXT_PUBLIC_WEB_URL,
           secret: values.COMMERCE_ORDER_ACCESS_SECRET,
         }).issue(access, locale)
       )

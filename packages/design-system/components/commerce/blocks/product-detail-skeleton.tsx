@@ -1,10 +1,9 @@
+import { useTranslations } from "@repo/i18n";
+
 export function ProductDetailSkeleton() {
+  const t = useTranslations("web.accessibility");
   return (
-    <div
-      aria-label="Loading personalized product details"
-      className="container py-12"
-      role="status"
-    >
+    <div aria-label={t("details")} className="container py-12" role="status">
       <div className="mb-8 flex items-center gap-2">
         <span className="h-4 w-12 animate-pulse rounded bg-muted" />
         <span className="h-4 w-16 animate-pulse rounded bg-muted" />
@@ -31,7 +30,7 @@ export function ProductDetailSkeleton() {
           </div>
         </div>
       </div>
-      <span className="sr-only">Loading personalized pricing</span>
+      <span className="sr-only">{t("pricing")}</span>
     </div>
   );
 }

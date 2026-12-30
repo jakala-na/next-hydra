@@ -6,8 +6,16 @@ import { BusinessUnitSwitcher } from "./business-unit-switcher";
 describe(BusinessUnitSwitcher, () => {
   it("shows the current Company when it is the only available membership", () => {
     const switcher = BusinessUnitSwitcher({
+      label: "Purchasing company",
+      switcherLabel: "Company switcher",
       currentBusinessUnitId: "business-unit-1",
-      items: [{ id: "business-unit-1", label: "Hydra Supply" }],
+      items: [
+        {
+          id: "business-unit-1",
+          label: "Hydra Supply",
+          operatingAs: "Operating as Hydra Supply",
+        },
+      ],
     });
 
     const markup = renderToStaticMarkup(switcher);

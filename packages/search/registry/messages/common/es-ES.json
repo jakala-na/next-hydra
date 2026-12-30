@@ -1,0 +1,33 @@
+{
+  "web": {
+    "search": {
+      "search": "Buscar",
+      "combined": "Productos y recursos",
+      "description": "Encuentra lo que buscas en un solo lugar.",
+      "all": "Todo",
+      "products": "Productos",
+      "resources": "Recursos",
+      "content": "Contenido",
+      "types": "Tipos de resultados",
+      "results": "{count, plural, one {# resultado} other {# resultados}}",
+      "showProducts": "Ver más productos",
+      "showResources": "Ver más recursos",
+      "loading": "Cargando resultados…",
+      "empty": "No se encontraron resultados",
+      "unavailable": "La búsqueda no está disponible",
+      "retry": "Vuelve a intentarlo en unos instantes.",
+      "clear": "Borrar búsqueda",
+      "heading": "Resultados de búsqueda",
+      "allResults": "Ver todos los resultados",
+      "query": "Buscar «{query}»",
+      "cancel": "Cancelar",
+      "previous": "Anterior",
+      "next": "Siguiente",
+      "page": "Ir a la página {page}",
+      "morePages": "Más páginas",
+      "productsPagination": "Paginación de productos",
+      "resourcesPagination": "Paginación de recursos",
+      "readGuide": "Leer la guía"
+    }
+  }
+}

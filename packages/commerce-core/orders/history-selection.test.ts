@@ -1,7 +1,7 @@
 import { DateTime, Option } from "effect";
 import { describe, expect, it } from "vitest";
 
-import { CommerceLocale } from "../store";
+import { CommerceLocale, storeConfiguration } from "../store";
 import {
   orderHistoryInput,
   orderHistorySearch,
@@ -10,6 +10,23 @@ import {
 
 describe("Order history URL selection", () => {
   const locale = CommerceLocale.make("fr-FR");
+  it("restricts personal and company history to the mounted Store", () => {
+    const storeKey = storeConfiguration.at(0)?.storeKey;
+    if (!storeKey) {
+      throw new Error("Expected a configured Store");
+    }
+    for (const mode of ["personal", "company"] as const) {
+      const input = Option.getOrThrow(
+        orderHistoryInput(locale, {}, mode, storeKey)
+      );
+      expect(input.stores).toEqual({ _tag: "SingleStore", storeKey });
+    }
+    expect(
+      Option.isNone(
+        orderHistoryInput(locale, { store: "other" }, "company", storeKey)
+      )
+    ).toBeTruthy();
+  });
 
   it.each([
     "gid://shopify/Order/6221847887923",

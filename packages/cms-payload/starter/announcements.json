@@ -28,5 +28,65 @@
       "entryKey": "resources",
       "label": "Explorer les ressources"
     }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "fr-FR",
+    "message": "Des conseils sur l’équipement pour votre prochain projet",
+    "link": {
+      "entryKey": "resources",
+      "label": "Explorer les ressources"
+    }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "es-ES",
+    "message": "Consejos para elegir la maquinaria de tu próxima obra",
+    "link": {
+      "entryKey": "resources",
+      "label": "Ver recursos"
+    }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "de-DE",
+    "message": "Tipps zur Maschinenwahl für Ihr nächstes Projekt",
+    "link": {
+      "entryKey": "resources",
+      "label": "Ratgeber entdecken"
+    }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "it-IT",
+    "message": "Consigli sulle macchine per il tuo prossimo cantiere",
+    "link": {
+      "entryKey": "resources",
+      "label": "Esplora le risorse"
+    }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "pt-PT",
+    "message": "Conselhos para escolher máquinas para a próxima obra",
+    "link": {
+      "entryKey": "resources",
+      "label": "Explorar recursos"
+    }
+  },
+  {
+    "key": "welcome",
+    "enabled": true,
+    "locale": "nl-NL",
+    "message": "Advies over machines voor uw volgende project",
+    "link": {
+      "entryKey": "resources",
+      "label": "Bekijk de gidsen"
+    }
   }
 ]

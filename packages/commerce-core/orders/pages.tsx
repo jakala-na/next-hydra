@@ -33,6 +33,11 @@ import type {
   ListOrdersInput,
 } from "../domain/order-history";
 import { CommerceLocale, storeConfiguration } from "../store";
+import {
+  tenantStoresEnabled,
+  requestStore,
+  storefrontPrefix,
+} from "../store/request";
 import { OrderFilterSelect } from "./filter-select";
 import {
   orderHistoryInput,
@@ -55,28 +60,32 @@ export type { OrderSearchParams } from "./history-selection";
 export { orderIdFromRoute } from "./history-selection";
 
 const href = (
+  prefix: string,
   locale: Locale,
   input?: Pick<ListOrdersInput, "stores" | "filters" | "after">
 ) => {
   const query = input ? orderHistorySearch(input) : new URLSearchParams();
   // SAFETY: This path is authored here; selected values are encoded as URL parameters.
-  return `/${locale}/account/orders${query.size ? `?${query}` : ""}` as Route;
+  return `/${locale}${prefix}/account/orders${query.size ? `?${query}` : ""}` as Route;
 };
 const detailHref = (
+  prefix: string,
   locale: Locale,
   id: FindOrderDetailInput["id"],
   history: Pick<ListOrdersInput, "stores" | "filters" | "after">
 ) => {
   const query = orderHistorySearch(history);
   // SAFETY: Provider IDs are encoded into one segment; history selection is encoded separately.
-  return `/${locale}/account/orders/${encodeURIComponent(id)}${query.size ? `?${query}` : ""}` as Route;
+  return `/${locale}${prefix}/account/orders/${encodeURIComponent(id)}${query.size ? `?${query}` : ""}` as Route;
 };
 function AccountOrderError({
+  prefix = "",
   locale,
   reason,
   t,
   retryHref,
 }: {
+  readonly prefix?: string;
   readonly locale: Locale;
   readonly reason: string;
   readonly t: OrderText;
@@ -89,13 +98,13 @@ function AccountOrderError({
   }
   const action = recoverSelection ? (
     <Button asChild size="sm" variant="outline">
-      <Link href={href(locale)}>
+      <Link href={href(prefix, locale)}>
         {t(reason === "invalidCursor" ? "firstPage" : "clearFilters")}
       </Link>
     </Button>
   ) : (
     <Button asChild size="sm" variant="outline">
-      <a href={retryHref ?? href(locale)}>{t("retry")}</a>
+      <a href={retryHref ?? href(prefix, locale)}>{t("retry")}</a>
     </Button>
   );
   return <OrderReadError reason={reason} t={t} action={action} />;
@@ -124,11 +133,13 @@ function ReadFailure(props: Parameters<typeof AccountOrderError>[0]) {
 }
 
 function OrderHistoryFilters({
+  prefix = "",
   locale,
   input,
   mode,
   t,
 }: {
+  readonly prefix?: string;
   readonly locale: Locale;
   readonly input: ListOrdersInput;
   readonly mode: OrderHistoryMode;
@@ -140,7 +151,7 @@ function OrderHistoryFilters({
     form.has(name)
   ).length;
   let storeSelection: ReactNode = null;
-  if (mode === "company" && stores.length > 1) {
+  if (!tenantStoresEnabled && mode === "company" && stores.length > 1) {
     storeSelection = (
       <div className="grid w-full gap-2 sm:w-40">
         <Label htmlFor="order-store">{t("store")}</Label>
@@ -159,7 +170,7 @@ function OrderHistoryFilters({
     );
   }
   return (
-    <Form action={href(locale)} className="mb-5" key={form.toString()}>
+    <Form action={href(prefix, locale)} className="mb-5" key={form.toString()}>
       <Collapsible defaultOpen={activeCount > 0}>
         <div className="flex flex-wrap items-end gap-3">
           <div className="grid min-w-48 flex-1 gap-2">
@@ -211,7 +222,7 @@ function OrderHistoryFilters({
           ) : null}
           {mode === "personal" && (form.has("number") || form.has("status")) ? (
             <Button asChild variant="ghost">
-              <Link href={href(locale)}>{t("clearFilters")}</Link>
+              <Link href={href(prefix, locale)}>{t("clearFilters")}</Link>
             </Button>
           ) : null}
         </div>
@@ -245,7 +256,7 @@ function OrderHistoryFilters({
               </div>
               <div className="mt-4 flex justify-end gap-2 border-t pt-4">
                 <Button asChild variant="ghost">
-                  <Link href={href(locale)}>{t("clearFilters")}</Link>
+                  <Link href={href(prefix, locale)}>{t("clearFilters")}</Link>
                 </Button>
                 <Button type="submit">{t("apply")}</Button>
               </div>
@@ -258,6 +269,7 @@ function OrderHistoryFilters({
 }
 
 function OrderHistoryResults({
+  prefix = "",
   locale,
   input,
   mode,
@@ -265,6 +277,7 @@ function OrderHistoryResults({
   t,
   emptyAction,
 }: {
+  readonly prefix?: string;
   readonly locale: Locale;
   readonly input: ListOrdersInput;
   readonly mode: OrderHistoryMode;
@@ -275,15 +288,16 @@ function OrderHistoryResults({
   if (result.error !== undefined) {
     return (
       <AccountOrderError
+        prefix={prefix}
         locale={locale}
         reason={result.error}
         t={t}
-        retryHref={href(locale, input)}
+        retryHref={href(prefix, locale, input)}
       />
     );
   }
   const filtered =
-    input.stores._tag === "SingleStore" ||
+    (!tenantStoresEnabled && input.stores._tag === "SingleStore") ||
     Object.values(input.filters ?? {}).some((value) => value !== undefined);
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: "medium",
@@ -305,7 +319,13 @@ function OrderHistoryResults({
   }
   return (
     <>
-      <OrderHistoryFilters locale={locale} input={input} mode={mode} t={t} />
+      <OrderHistoryFilters
+        prefix={prefix}
+        locale={locale}
+        input={input}
+        mode={mode}
+        t={t}
+      />
       {result.value.historyLimitDays === undefined ? null : (
         <p className="mb-4 text-muted-foreground text-sm">
           {t("historyLimit", { days: result.value.historyLimitDays })}
@@ -323,7 +343,13 @@ function OrderHistoryResults({
           {result.value.nextCursor ? null : (
             <div className="mt-6 flex flex-wrap justify-center gap-2">
               <Button asChild variant="outline">
-                <Link href={filtered ? href(locale) : `/${locale}/products`}>
+                <Link
+                  href={
+                    filtered
+                      ? href(prefix, locale)
+                      : `/${locale}${prefix}/products`
+                  }
+                >
                   {t(filtered ? "clearFilters" : "continueShopping")}
                 </Link>
               </Button>
@@ -349,7 +375,7 @@ function OrderHistoryResults({
             </TableHeader>
             <TableBody>
               {result.value.items.map((order) => {
-                const destination = detailHref(locale, order.id, input);
+                const destination = detailHref(prefix, locale, order.id, input);
                 const placed = date.format(DateTime.toDateUtc(order.createdAt));
                 return (
                   <TableRow key={order.id}>
@@ -426,7 +452,7 @@ function OrderHistoryResults({
         >
           {input.after ? (
             <Button asChild variant="ghost">
-              <Link href={href(locale, { ...input, after: undefined })}>
+              <Link href={href(prefix, locale, { ...input, after: undefined })}>
                 {t("firstPage")}
               </Link>
             </Button>
@@ -436,7 +462,7 @@ function OrderHistoryResults({
           {result.value.nextCursor ? (
             <Button asChild variant="outline">
               <Link
-                href={href(locale, {
+                href={href(prefix, locale, {
                   ...input,
                   after: result.value.nextCursor,
                 })}
@@ -478,12 +504,14 @@ export function OrderListingView({
   );
 }
 export function OrderDetailView({
+  prefix = "",
   locale,
   input,
   result,
   t,
   history,
 }: {
+  readonly prefix?: string;
   readonly locale: Locale;
   readonly input: FindOrderDetailInput;
   readonly history?: ListOrdersInput;
@@ -498,10 +526,11 @@ export function OrderDetailView({
       t={t}
       renderFailure={(reason) => (
         <ReadFailure
+          prefix={prefix}
           locale={locale}
           reason={reason}
           t={t}
-          retryHref={detailHref(locale, input.id, back)}
+          retryHref={detailHref(prefix, locale, input.id, back)}
         />
       )}
       backLink={
@@ -511,7 +540,7 @@ export function OrderDetailView({
           size="sm"
           className="-ml-2 mb-4 text-muted-foreground"
         >
-          <Link href={href(locale, back)}>
+          <Link href={href(prefix, locale, back)}>
             <span aria-hidden="true">←</span>
             {t("back")}
           </Link>
@@ -548,6 +577,7 @@ async function LoadedOrderHistory({
   const result = await load(input);
   return (
     <OrderHistoryResults
+      prefix={await storefrontPrefix()}
       emptyAction={emptyAction}
       locale={locale}
       input={input}
@@ -565,14 +595,23 @@ export const OrderListingPage = async ({
   emptyAction,
 }: OrderListingPageProps) => {
   await connection();
+  const store = tenantStoresEnabled ? await requestStore(locale) : undefined;
   const parsed = orderHistoryInput(
     CommerceLocale.make(locale),
     searchParams,
-    mode
+    mode,
+    store?.storeKey
   );
   const t = await getOrderTranslations(locale);
   if (Option.isNone(parsed)) {
-    return <ReadFailure locale={locale} reason="invalidFilter" t={t} />;
+    return (
+      <ReadFailure
+        prefix={await storefrontPrefix()}
+        locale={locale}
+        reason="invalidFilter"
+        t={t}
+      />
+    );
   }
   const input = parsed.value;
   return (
@@ -610,10 +649,12 @@ export const OrderDetailPage = async ({
   ) => Promise<OrderPageResult<Option.Option<OrderDetail>>>;
 }) => {
   await connection();
+  const store = tenantStoresEnabled ? await requestStore(locale) : undefined;
   const history = orderHistoryInput(
     CommerceLocale.make(locale),
     searchParams,
-    mode
+    mode,
+    store?.storeKey
   );
   if (Option.isNone(history)) {
     notFound();
@@ -629,6 +670,7 @@ export const OrderDetailPage = async ({
   ]);
   return (
     <OrderDetailView
+      prefix={await storefrontPrefix()}
       locale={locale}
       input={input}
       result={result}

@@ -106,6 +106,15 @@
       },
       "navigation": {
         "members": "Members & invitations"
+      },
+      "companySwitcher": {
+        "switcher": "Company switcher",
+        "context": "Purchasing context",
+        "switchUnit": "Switch Business Unit",
+        "personal": "Personal purchasing",
+        "company": "Purchasing company",
+        "actingAs": "Operating as {name}",
+        "loading": "Loading company access"
       }
     }
   }

@@ -4,6 +4,7 @@ import "@algolia/autocomplete-theme-classic/dist/theme.css";
 import { autocomplete, getAlgoliaResults } from "@algolia/autocomplete-js";
 import type { HTMLTemplate } from "@algolia/autocomplete-js";
 import { createQuerySuggestionsPlugin } from "@algolia/autocomplete-plugin-query-suggestions";
+import { useTranslations } from "@repo/i18n";
 import { useRouter } from "@repo/i18n/navigation";
 import { Array as EffectArray, Order } from "effect";
 import type { Route } from "next";
@@ -63,10 +64,8 @@ const exactQueryHit = (query: string): KeywordSearchHit => ({
   query,
 });
 
-const keywordLabel = (
-  item: Pick<KeywordSearchHit, "__exactQuery" | "query">
-): string =>
-  item.__exactQuery === true ? `Search for "${item.query}"` : item.query;
+const isExactQuery = (item: Pick<KeywordSearchHit, "__exactQuery" | "query">) =>
+  item.__exactQuery === true;
 
 const sectionHeading = (label: string, html: HTMLTemplate) =>
   html`<h2
@@ -80,6 +79,7 @@ export function SearchAutocomplete({
   endpoint,
   routes,
 }: SearchAutocompleteProps) {
+  const t = useTranslations("web.search");
   const containerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const proxyClient = useMemo(
@@ -107,11 +107,11 @@ export function SearchAutocomplete({
         getItemUrl: ({ item }) => autocompleteSearchHref(item.query, routes),
         templates: {
           ...source.templates,
-          header: ({ html }) => sectionHeading("Search results", html),
+          header: ({ html }) => sectionHeading(t("heading"), html),
           item: ({ html, item }) =>
             html`<a
               class="${styles.resultLink}"
-              data-autocomplete-result-section="Search results"
+              data-autocomplete-result-section="${t("heading")}"
               href="${autocompleteSearchHref(item.query, routes)}"
             >
               <span
@@ -120,9 +120,9 @@ export function SearchAutocomplete({
               ></span>
               <span class="${styles.resultBody}">
                 <span class="${styles.resultTitle}">
-                  ${keywordLabel(item)}
+                  ${isExactQuery(item) ? t("query", { query: item.query }) : item.query}
                 </span>
-                <span class="${styles.resultMeta}">Search all results</span>
+                <span class="${styles.resultMeta}">${t("allResults")}</span>
               </span>
             </a>`,
         },
@@ -181,7 +181,7 @@ export function SearchAutocomplete({
           sourceId: collection.indexName,
           templates: {
             header: ({ html }: { html: HTMLTemplate }) =>
-              sectionHeading(collection.autocompleteLabel, html),
+              sectionHeading(t(collection.autocompleteLabel), html),
             item: ({
               html,
               item,
@@ -192,7 +192,7 @@ export function SearchAutocomplete({
               const result = collection.autocomplete(item, links);
               return html`<a
                 class="${styles.resultLink}"
-                data-autocomplete-result-section="${collection.autocompleteLabel}"
+                data-autocomplete-result-section="${t(collection.autocompleteLabel)}"
                 href="${result.href}"
               >
                 ${result.image === undefined ? html`<span class="${styles.resultIcon}" aria-hidden="true">${collection.fallbackSymbol}</span>` : html`<img alt="${result.image.altText ?? ""}" class="${styles.resultImage}" height="40" src="${result.image.url}" width="40" />`}
@@ -222,7 +222,7 @@ export function SearchAutocomplete({
         }
       },
       panelPlacement: "input-wrapper-width",
-      placeholder: "Search",
+      placeholder: t("search"),
       plugins: [querySuggestionsPlugin],
       // oxlint-disable-next-line anti-slop/no-shape-in-symbol-names -- `reshape` is the public Autocomplete.js source-ordering API.
       reshape: ({ sourcesBySourceId, state }) => {
@@ -253,16 +253,17 @@ export function SearchAutocomplete({
         ];
       },
       translations: {
-        clearButtonTitle: "Clear search",
-        detachedSearchButtonTitle: "Search",
-        submitButtonTitle: "Search",
+        clearButtonTitle: t("clear"),
+        detachedCancelButtonText: t("cancel"),
+        detachedSearchButtonTitle: t("search"),
+        submitButtonTitle: t("search"),
       },
     });
 
     return () => {
       instance.destroy();
     };
-  }, [proxyClient, router, routes]);
+  }, [proxyClient, router, routes, t]);
 
   return <div className={styles.container} ref={containerRef} />;
 }

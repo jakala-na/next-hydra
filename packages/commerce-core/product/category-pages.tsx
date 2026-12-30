@@ -10,7 +10,11 @@ import { cache } from "react";
 import type { ReactNode } from "react";
 
 import { CommerceContextObservation } from "../commerce-context/commerce-context-observation";
-import { CommerceLocale, resolveStore } from "../store";
+import {
+  requestStore,
+  storefrontOrigin,
+  storefrontPrefix,
+} from "../store/request";
 import { getPublicCategory, getPublicCategories } from "./catalog-reads";
 import type { ProductCategoryDetail } from "./category";
 import { categoriesPath, categoryPath } from "./paths";
@@ -48,7 +52,11 @@ export async function generateCategoryMetadata({
   const category = await loadCategory(locale, slug);
   return {
     alternates: {
-      canonical: pageUrl({ locale, path: categoryPath(category.slug) }),
+      canonical: pageUrl({
+        origin: await storefrontOrigin(),
+        locale,
+        path: (await storefrontPrefix()) + categoryPath(category.slug),
+      }),
     },
     description: category.description,
     title: category.name,
@@ -70,7 +78,7 @@ export async function CategoryPageFrame({
       <div className="mb-10 max-w-3xl">
         <Link
           className="text-muted-foreground text-sm underline underline-offset-4"
-          href={categoriesPath}
+          href={(await storefrontPrefix()) + categoriesPath}
           locale={locale}
         >
           {t("allCategories")}
@@ -94,10 +102,11 @@ export async function CategoryIndexPage({
 }: {
   readonly locale: Locale;
 }) {
-  const store = resolveStore({ locale: CommerceLocale.make(locale) });
-  const [categories, t] = await Promise.all([
+  const store = await requestStore(locale);
+  const [categories, t, prefix] = await Promise.all([
     getPublicCategories(locale),
     getTranslations({ locale, namespace: "web.categories" }),
+    storefrontPrefix(),
   ]);
   return (
     <>
@@ -113,7 +122,7 @@ export async function CategoryIndexPage({
               <li key={category.id}>
                 <Link
                   className="block h-full rounded-xl border p-6 transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
-                  href={categoryPath(category.slug)}
+                  href={prefix + categoryPath(category.slug)}
                   locale={locale}
                 >
                   <h2 className="font-semibold text-xl">{category.name}</h2>

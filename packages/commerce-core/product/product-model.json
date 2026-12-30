@@ -100,7 +100,14 @@
               "labels": {
                 "en-US": "Tracked",
                 "en-CA": "Tracked",
-                "fr-CA": "Sur chenilles"
+                "fr-CA": "Sur chenilles",
+                "en-GB": "Tracked",
+                "fr-FR": "Sur chenilles",
+                "de-DE": "Auf Ketten",
+                "it-IT": "Cingolato",
+                "es-ES": "Sobre orugas",
+                "pt-PT": "Sobre lagartas",
+                "nl-NL": "Op rupsbanden"
               }
             },
             {
@@ -108,7 +115,14 @@
               "labels": {
                 "en-US": "Wheeled",
                 "en-CA": "Wheeled",
-                "fr-CA": "Sur roues"
+                "fr-CA": "Sur roues",
+                "en-GB": "Wheeled",
+                "fr-FR": "Sur roues",
+                "de-DE": "Auf Rädern",
+                "it-IT": "Su ruote",
+                "es-ES": "Sobre ruedas",
+                "pt-PT": "Sobre rodas",
+                "nl-NL": "Op wielen"
               }
             },
             {
@@ -116,7 +130,14 @@
               "labels": {
                 "en-US": "Fixed",
                 "en-CA": "Fixed",
-                "fr-CA": "Fixe"
+                "fr-CA": "Fixe",
+                "en-GB": "Fixed",
+                "fr-FR": "Fixe",
+                "de-DE": "Stationär",
+                "it-IT": "Fisso",
+                "es-ES": "Fija",
+                "pt-PT": "Fixa",
+                "nl-NL": "Stationair"
               }
             },
             {
@@ -124,7 +145,14 @@
               "labels": {
                 "en-US": "Marine",
                 "en-CA": "Marine",
-                "fr-CA": "Maritime"
+                "fr-CA": "Maritime",
+                "en-GB": "Marine",
+                "fr-FR": "Maritime",
+                "de-DE": "Schwimmend",
+                "it-IT": "Marittimo",
+                "es-ES": "Marítima",
+                "pt-PT": "Marítima",
+                "nl-NL": "Maritiem"
               }
             }
           ],
@@ -249,7 +277,14 @@
               "labels": {
                 "en-US": "Tracked",
                 "en-CA": "Tracked",
-                "fr-CA": "Sur chenilles"
+                "fr-CA": "Sur chenilles",
+                "en-GB": "Tracked",
+                "fr-FR": "Sur chenilles",
+                "de-DE": "Auf Ketten",
+                "it-IT": "Cingolato",
+                "es-ES": "Sobre orugas",
+                "pt-PT": "Sobre lagartas",
+                "nl-NL": "Op rupsbanden"
               }
             },
             {
@@ -257,7 +292,14 @@
               "labels": {
                 "en-US": "Wheeled",
                 "en-CA": "Wheeled",
-                "fr-CA": "Sur roues"
+                "fr-CA": "Sur roues",
+                "en-GB": "Wheeled",
+                "fr-FR": "Sur roues",
+                "de-DE": "Auf Rädern",
+                "it-IT": "Su ruote",
+                "es-ES": "Sobre ruedas",
+                "pt-PT": "Sobre rodas",
+                "nl-NL": "Op wielen"
               }
             },
             {
@@ -265,7 +307,14 @@
               "labels": {
                 "en-US": "Fixed",
                 "en-CA": "Fixed",
-                "fr-CA": "Fixe"
+                "fr-CA": "Fixe",
+                "en-GB": "Fixed",
+                "fr-FR": "Fixe",
+                "de-DE": "Stationär",
+                "it-IT": "Fisso",
+                "es-ES": "Fija",
+                "pt-PT": "Fixa",
+                "nl-NL": "Stationair"
               }
             },
             {
@@ -273,7 +322,14 @@
               "labels": {
                 "en-US": "Marine",
                 "en-CA": "Marine",
-                "fr-CA": "Maritime"
+                "fr-CA": "Maritime",
+                "en-GB": "Marine",
+                "fr-FR": "Maritime",
+                "de-DE": "Schwimmend",
+                "it-IT": "Marittimo",
+                "es-ES": "Marítima",
+                "pt-PT": "Marítima",
+                "nl-NL": "Maritiem"
               }
             }
           ],

@@ -6,7 +6,14 @@ import { EmailOrderAccess } from "../domain/order-access";
 import { OrderId } from "../domain/order-identity";
 import { orderAccessLinksLayerWith } from "../lib/orders/access-links";
 import { OrderAccessLinks } from "../services/order-access-links";
-import { CommerceLocale, StoreKey } from "../store";
+import {
+  CommerceLocale,
+  resolveStore,
+  StoreKey,
+  storeConfiguration,
+} from "../store";
+import { storefrontHeaders } from "../store/fixture";
+import { tenantHeaders } from "../store/tenant";
 import { emailOrderAccessHandler } from "./email-access";
 
 const layer = orderAccessLinksLayerWith({
@@ -16,23 +23,29 @@ const layer = orderAccessLinksLayerWith({
 const context = (id = "order-1", locale = "en-US") => ({
   params: Promise.resolve({ id, locale }),
 });
-const issue = async (id = "order-1") =>
+const routedRequest = (url: string | URL, locale = "en-US") =>
+  new Request(url, { headers: storefrontHeaders(locale) });
+const issue = async (
+  id = "order-1",
+  locale = "en-US",
+  storeKey = resolveStore({ locale: CommerceLocale.make(locale) }).storeKey
+) =>
   await Effect.runPromise(
     Effect.gen(function* () {
       return yield* (yield* OrderAccessLinks).issue(
         new EmailOrderAccess({
           orderId: OrderId.make(id),
           recipient: Redacted.make("buyer@example.test", { label: "email" }),
-          storeKey: StoreKey.make("original"),
+          storeKey,
         }),
-        CommerceLocale.make("en-US")
+        CommerceLocale.make(locale)
       );
     }).pipe(Effect.provide(layer))
   );
 describe("email Order access entry", () => {
   it("exchanges a valid link for a private per-Order cookie available across locales and a clean URL", async () => {
     const response = await emailOrderAccessHandler(layer)(
-      new Request(Redacted.value(await issue())),
+      routedRequest(Redacted.value(await issue())),
       context()
     );
     expect(response.status).toBe(303);
@@ -57,14 +70,17 @@ describe("email Order access entry", () => {
   });
 
   it("keeps independent Order credentials with stable names across locales", async () => {
+    const otherLocale =
+      storeConfiguration.find((row) => row.locale !== "en-US")?.locale ??
+      "en-US";
     const credentials = await Promise.all(
       [
         { id: "order-1", locale: "en-US" },
-        { id: "order-1", locale: "fr-FR" },
-        { id: "opaque/order(a)?", locale: "fr-FR" },
+        { id: "order-1", locale: otherLocale },
+        { id: "opaque/order(a)?", locale: otherLocale },
       ].map(async ({ id, locale }) => {
         const response = await emailOrderAccessHandler(layer)(
-          new Request(Redacted.value(await issue(id))),
+          routedRequest(Redacted.value(await issue(id, locale)), locale),
           context(id, locale)
         );
         expect(response.status).toBe(303);
@@ -87,20 +103,49 @@ describe("email Order access entry", () => {
     expect(credentials[0]).not.toBe(credentials[2]);
   });
 
+  it.runIf(tenantHeaders)(
+    "keeps the clean order URL on the trusted public host after a proxy rewrite",
+    async () => {
+      const origin = "https://buyer.example.test";
+      const response = await emailOrderAccessHandler(layer)(
+        new Request(Redacted.value(await issue()), {
+          headers: storefrontHeaders("en-US", origin),
+        }),
+        context()
+      );
+      expect(response.headers.get("location")).toBe(
+        `${origin}/en-US/orders/order-1`
+      );
+    }
+  );
+
+  it.runIf(tenantHeaders)(
+    "rejects a valid token for a different Store",
+    async () => {
+      const url = await issue("order-1", "en-US", StoreKey.make("other-store"));
+      const response = await emailOrderAccessHandler(layer)(
+        routedRequest(Redacted.value(url)),
+        context()
+      );
+      expect(response.status).toBe(404);
+      expect(response.headers.has("set-cookie")).toBeFalsy();
+    }
+  );
+
   it("rejects another Order, missing, repeated and invalid tokens without setting a credential", async () => {
     const url = new URL(Redacted.value(await issue()));
     const repeated = new URL(url);
     repeated.searchParams.append("token", "another");
     const handler = emailOrderAccessHandler(layer);
     for (const response of [
-      await handler(new Request(url), context("other")),
+      await handler(routedRequest(url), context("other")),
       await handler(
         new Request("https://shop.example.test/en-US/orders/order-1/access"),
         context()
       ),
       await handler(new Request(repeated), context()),
       await handler(
-        new Request(
+        routedRequest(
           "https://shop.example.test/en-US/orders/order-1/access?token=invalid"
         ),
         context()

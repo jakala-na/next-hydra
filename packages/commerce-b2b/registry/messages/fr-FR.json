@@ -106,6 +106,15 @@
       },
       "navigation": {
         "members": "Membres et invitations"
+      },
+      "companySwitcher": {
+        "switcher": "Sélection de l’entreprise",
+        "context": "Contexte d’achat",
+        "switchUnit": "Changer d’unité commerciale",
+        "personal": "Achats personnels",
+        "company": "Entreprise acheteuse",
+        "actingAs": "Achats pour {name}",
+        "loading": "Chargement des droits d’accès à l’entreprise"
       }
     }
   }

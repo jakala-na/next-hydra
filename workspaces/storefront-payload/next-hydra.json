@@ -13,5 +13,15 @@
     "commerce.checkout": ["custom"],
     "administration.host": ["admin"]
   },
-  "addOns": ["admin-app", "commerce-storefront-api", "commerce-data"]
+  "addOns": [
+    "admin-app",
+    "commerce-storefront-api",
+    "commercetools-connect-proxy",
+    "commerce-order-workflow",
+    "commerce-fulfillment-api",
+    "commerce-fulfillment-admin",
+    "customer-impersonation",
+    "commerce-shopping-lists",
+    "commerce-data"
+  ]
 }

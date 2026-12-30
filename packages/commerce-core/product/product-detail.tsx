@@ -18,7 +18,11 @@ import { notFound } from "next/navigation";
 import { Suspense, cache } from "react";
 
 import { CommerceContextObservation } from "../commerce-context/commerce-context-observation";
-import { CommerceLocale, resolveStore } from "../store";
+import {
+  requestStore,
+  storefrontOrigin,
+  storefrontPrefix,
+} from "../store/request";
 import { getPublicProduct } from "./catalog-reads";
 import { CatalogRuntime } from "./catalog-runtime";
 import { productPath } from "./paths";
@@ -138,8 +142,9 @@ export async function generateMetadataHandler(
     // The address can also carry the selected variant.
     alternates: {
       canonical: pageUrl({
+        origin: await storefrontOrigin(),
         locale: props.locale,
-        path: productPath(product.slug),
+        path: (await storefrontPrefix()) + productPath(product.slug),
       }),
     },
   };
@@ -153,9 +158,7 @@ export async function ProductDetailPage(props: ProductDetailBoundaryProps) {
   const presentation = toProductDetailPresentation(product);
   return (
     <>
-      <CommerceContextObservation
-        store={resolveStore({ locale: CommerceLocale.make(props.locale) })}
-      />
+      <CommerceContextObservation store={await requestStore(props.locale)} />
       <ArchitectureBoundary
         name="Product detail"
         description="Shares public product content and streams buyer pricing and purchase controls separately."

@@ -55,7 +55,8 @@ const calendarDate = (value: string) => {
 export const orderHistoryInput = (
   locale: CommerceLocale,
   search: OrderSearchParams,
-  mode: OrderHistoryMode
+  mode: OrderHistoryMode,
+  requiredStore?: string
 ): Option.Option<ListOrdersInput> => {
   const parsed = Schema.decodeOption(Search)(
     mode === "company"
@@ -67,7 +68,11 @@ export const orderHistoryInput = (
   }
   const raw = parsed.value;
   const status = raw.status === "" ? undefined : raw.status;
-  const store = raw.store?.trim();
+  const requested = raw.store?.trim();
+  if (requiredStore && requested && requested !== requiredStore) {
+    return Option.none();
+  }
+  const store = requiredStore ?? requested;
   if (store && !storeConfiguration.some((item) => item.storeKey === store)) {
     return Option.none();
   }

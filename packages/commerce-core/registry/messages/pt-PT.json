@@ -1,6 +1,7 @@
 {
   "web": {
     "product": {
+      "savePercentage": "Poupe {discount}",
       "addToCart": "Adicionar ao Carrinho",
       "quoteRequest": "Solicitar um Orçamento",
       "priceStartsAt": "Preço a partir de {price}",
@@ -160,6 +161,22 @@
       "home": "Início",
       "products": "Produtos",
       "categoryFallback": "Categoria"
+    },
+    "currentRegion": "Região atual",
+    "accessibility": {
+      "cart": "Abrir carrinho",
+      "decrease": "Diminuir quantidade",
+      "increase": "Aumentar quantidade",
+      "zoomOut": "Reduzir",
+      "zoomIn": "Ampliar",
+      "close": "Fechar",
+      "image": "Imagem",
+      "products": "A carregar produtos",
+      "details": "A carregar detalhes personalizados do produto",
+      "pricing": "A carregar preços personalizados",
+      "orders": "A carregar encomendas",
+      "order": "A carregar encomenda",
+      "saved": "A carregar produtos guardados"
     }
   }
 }

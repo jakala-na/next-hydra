@@ -1,6 +1,7 @@
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import { ArticleCard } from "@repo/design-system/components/cms/article-card";
 import type { ArticleTeaser } from "@repo/design-system/components/cms/article-card";
+import { useTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import type { ReactElement } from "react";
 
@@ -47,6 +48,7 @@ export function SearchResourceCard({
   layout = "grid",
   locale,
 }: SearchResourceCardProps): ReactElement {
+  const t = useTranslations("web.search");
   return (
     <ArchitectureBoundary
       composition="cms"
@@ -56,6 +58,7 @@ export function SearchResourceCard({
       <ArticleCard
         article={toSearchResourceCardPresentation(hit, locale)}
         layout={layout}
+        readMoreLabel={t("readGuide")}
       />
     </ArchitectureBoundary>
   );

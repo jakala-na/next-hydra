@@ -28,7 +28,7 @@ import {
 } from "@repo/commerce-core/domain/commerce-request-context";
 import type { CommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
 import type { ListOrdersInput } from "@repo/commerce-core/domain/order-history";
-import { ANONYMOUS_CART_COOKIE_NAME } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookiePattern } from "@repo/commerce-core/lib/current-cart/cookie";
 import { ProductDiscovery } from "@repo/commerce-core/product/product-discovery";
 import type { CommerceBaseStableServices } from "@repo/commerce-core/runtime/make-commerce-base-app";
 import { makeCommerceBaseApp } from "@repo/commerce-core/runtime/make-commerce-base-app";
@@ -737,7 +737,7 @@ describe("commercetools commerce HTTP API", () => {
       await expect(response.json()).resolves.toMatchObject({
         _tag: "CartWriteOutcomeUnknown",
       });
-      expect(f.cookie()).toContain(ANONYMOUS_CART_COOKIE_NAME);
+      expect(f.cookie()?.split("=")[0]).toMatch(cartCookiePattern);
     } finally {
       await f.transport.dispose();
     }

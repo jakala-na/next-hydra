@@ -20,6 +20,8 @@ export class Store extends Schema.Class<Store>("Store")({
 }) {}
 
 export interface ConfiguredStore {
+  readonly tenants?: readonly string[] | undefined;
+  readonly orderLinkOrigin?: string | undefined;
   readonly storeKey: StoreKey;
   readonly locale: CommerceLocale;
   readonly currency: CurrencyCode;
@@ -36,6 +38,8 @@ export const storeConfiguration: StoreConfiguration = Schema.decodeSync(
   Schema.Array(
     Schema.Struct({
       ...Store.fields,
+      orderLinkOrigin: Schema.optional(Schema.NonEmptyString),
+      tenants: Schema.optional(Schema.Array(Schema.NonEmptyString)),
       country: Schema.optional(Schema.NonEmptyString),
       displayCode: Schema.optional(Schema.NonEmptyString),
       displayName: Schema.optional(Schema.NonEmptyString),
@@ -75,9 +79,22 @@ export const validateStoreConfiguration = (
 
 validateStoreConfiguration(storeConfiguration);
 
+/** Only advertise locales that this tenant can actually open. */
+export function storesForTenant(
+  tenant: string | undefined,
+  configuration: StoreConfiguration = storeConfiguration
+): StoreConfiguration {
+  return tenant === undefined
+    ? configuration.filter((store) => store.isDefault)
+    : configuration
+        .filter((store) => store.tenants?.includes(tenant))
+        .map((store) => ({ ...store, isDefault: true }));
+}
+
 export interface StoreSelection {
   readonly locale: CommerceLocale;
   readonly selectedStoreKey?: StoreKey;
+  readonly tenant?: string;
 }
 
 export const resolveStore = (
@@ -88,6 +105,28 @@ export const resolveStore = (
   const eligibleStores = configuration.filter(
     ({ locale }) => locale === selection.locale
   );
+  if (selection.tenant !== undefined) {
+    const { tenant } = selection;
+    const matches = eligibleStores.filter((store) =>
+      store.tenants?.includes(tenant)
+    );
+    const [match] = matches;
+    if (
+      !match ||
+      matches.length !== 1 ||
+      (selection.selectedStoreKey !== undefined &&
+        selection.selectedStoreKey !== match.storeKey)
+    ) {
+      throw new Error(
+        `Expected one matching Store for tenant ${tenant} and locale ${selection.locale}`
+      );
+    }
+    return new Store({
+      currency: match.currency,
+      locale: match.locale,
+      storeKey: match.storeKey,
+    });
+  }
   const selectedStore =
     selection.selectedStoreKey === undefined
       ? undefined

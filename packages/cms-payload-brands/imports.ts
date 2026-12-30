@@ -86,7 +86,12 @@ export const brandImports: TenantImports = {
     if (!site) {
       return profile;
     }
-    const copy = (locale: string) => (locale === "fr-CA" ? site.fr : site.en);
+    const copy = (locale: string) => {
+      if (locale.startsWith("fr-")) {
+        return site.fr;
+      }
+      return locale.startsWith("en-") ? site.en : undefined;
+    };
     return {
       ...profile,
       navigation: profile.navigation.map((menu) => ({
@@ -95,7 +100,7 @@ export const brandImports: TenantImports = {
       })),
       announcements: profile.announcements.map((item) => ({
         ...item,
-        message: copy(item.locale).announcement,
+        message: copy(item.locale)?.announcement ?? item.message,
         link: {
           ...item.link,
           entryKey: site.article,
@@ -105,12 +110,12 @@ export const brandImports: TenantImports = {
         entry.type === "page" && entry.key === "home"
           ? {
               ...entry,
-              title: copy(entry.locale).title,
+              title: copy(entry.locale)?.title ?? entry.title,
               blocks: entry.blocks.map((block) =>
                 block.type === "hero"
                   ? {
                       ...block,
-                      title: copy(entry.locale).title,
+                      title: copy(entry.locale)?.title ?? block.title,
                       imageKey: site.image,
                     }
                   : block

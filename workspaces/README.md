@@ -23,6 +23,7 @@ The same command updates an existing workspace. All application files are physic
 | cms-drupal | Minimal Drupal CMS | web.cms-drupal.localhost |
 | [cms-payload](cms-payload/README.md) | Payload standalone CMS, embedded editor, Docker PostgreSQL | web.cms-payload.localhost |
 | [cms-payload-brands](cms-payload-brands/README.md) | Payload with optional brand routing and tenant isolation | web.cms-payload-brands.localhost |
+| [storefront-payload-brands](storefront-payload-brands/README.md) | Payload Brands with shared and separate commercetools Stores | localhost:3068 |
 | [storefront-payload](storefront-payload/README.md) | Payload, WorkOS, commercetools B2B and Algolia | web.storefront-payload.localhost |
 | commercetools-b2c | Contentstack, Clerk, Algolia, B2C custom checkout and all applicable add-ons | web.commercetools-b2c.localhost |
 | commercetools-b2b | Contentstack, WorkOS, Algolia, B2B custom checkout and all applicable add-ons | web.commercetools-b2b.localhost |

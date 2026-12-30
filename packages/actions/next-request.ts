@@ -26,6 +26,7 @@ export class NextRequestApi extends Context.Service<
   {
     readonly connect: () => Effect.Effect<void>;
     readonly getCookies: () => Effect.Effect<NextCookieStore>;
+    readonly getHeaders: () => Effect.Effect<Pick<Headers, "get">>;
     readonly getLocale: () => Effect.Effect<Locale>;
   }
 >()("@repo/actions/NextRequestApi") {}

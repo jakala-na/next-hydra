@@ -96,7 +96,7 @@ export async function ProductListingPage({
   locale,
   searchParams,
 }: ProductListingPageProps) {
-  const t = await getTranslations({ locale, namespace: "web.categories" });
+  const t = await getTranslations({ locale, namespace: "web" });
   return (
     <ArchitectureBoundary
       composition="app"
@@ -107,18 +107,20 @@ export async function ProductListingPage({
       <div className="container py-10 lg:py-14">
         <div className="mb-10 max-w-3xl">
           <p className="mb-2 font-medium text-muted-foreground text-sm uppercase tracking-wide">
-            Product catalog
+            {t("search.productListing.catalog")}
           </p>
-          <h1 className="font-semibold text-4xl tracking-tight">Products</h1>
+          <h1 className="font-semibold text-4xl tracking-tight">
+            {t("search.productListing.title")}
+          </h1>
           <p className="mt-3 text-muted-foreground text-base">
-            Find products available to you.
+            {t("search.productListing.description")}
           </p>
           <Link
             className="mt-4 inline-block text-sm underline underline-offset-4"
             href={categoriesPath}
             locale={locale}
           >
-            {t("title")}
+            {t("categories.title")}
           </Link>
         </div>
         <Suspense fallback={<ProductListingSkeleton />}>

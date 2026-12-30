@@ -1,0 +1,15 @@
+{
+  "providers": {
+    "cms": "payload",
+    "commerce": "commercetools",
+    "auth": "clerk"
+  },
+  "development": {
+    "port": 3068
+  },
+  "recipes": {
+    "commerce.purchasing": ["b2c"],
+    "commerce.checkout": ["custom"]
+  },
+  "addOns": ["payload-brands", "commerce-data"]
+}

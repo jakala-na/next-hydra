@@ -5,6 +5,7 @@ import {
   CardHeader,
 } from "@repo/design-system/components/ui/card";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
+import { useTranslations } from "@repo/i18n";
 
 export function CompanyMembersSkeleton() {
   return (
@@ -72,13 +73,14 @@ export function CompanyProfileSkeleton() {
 }
 
 export function CompanyAccessSkeleton() {
+  const t = useTranslations("web.customerArea.companySwitcher");
   return (
     <main
       aria-busy="true"
       className="container mx-auto min-h-96 max-w-2xl space-y-4 px-4 py-12"
     >
-      <div role="status" aria-label="Loading company access">
-        <span className="sr-only">Loading company access</span>
+      <div role="status" aria-label={t("loading")}>
+        <span className="sr-only">{t("loading")}</span>
         <div aria-hidden="true" className="grid gap-4">
           <Skeleton className="h-8 w-60 max-w-full" />
           <Skeleton className="h-12 w-full" />

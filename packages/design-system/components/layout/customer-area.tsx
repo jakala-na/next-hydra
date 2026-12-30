@@ -1,6 +1,7 @@
 import { Badge } from "@repo/design-system/components/ui/badge";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
 import { cn } from "@repo/design-system/lib/utils";
+import { useTranslations } from "@repo/i18n";
 import type { Route } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -165,13 +166,15 @@ export function CustomerAreaContentSkeleton({
   children,
   context = false,
   description = true,
-  loadingLabel = "Loading account content",
+  loadingLabel: customLabel,
 }: {
   readonly children: ReactNode;
   readonly context?: boolean;
   readonly description?: boolean;
   readonly loadingLabel?: string;
 }) {
+  const t = useTranslations("web.site");
+  const loadingLabel = customLabel ?? t("accountContentLoading");
   return (
     <div
       role="status"
@@ -195,13 +198,15 @@ export function CustomerAreaContentSkeleton({
 /** Full-shell loading is reserved for the account layout's first entry. */
 export function CustomerAreaSkeleton({
   children,
-  loadingLabel = "Loading account",
+  loadingLabel: customLabel,
   className,
 }: {
   readonly children?: ReactNode;
   readonly loadingLabel?: string;
   readonly className?: string;
 }) {
+  const t = useTranslations("web.site");
+  const loadingLabel = customLabel ?? t("accountLoading");
   return (
     <CustomerAreaFrame
       busy

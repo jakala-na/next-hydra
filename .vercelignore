@@ -7,3 +7,7 @@
 **/.env.*
 !**/.env.example
 !**/.env.sample
+
+# Search recipes read these source templates during Vercel composition.
+!packages/search-algolia/.env.commerce.example
+!packages/search-algolia/.env.shopify.example

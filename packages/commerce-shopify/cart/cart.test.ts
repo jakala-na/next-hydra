@@ -13,6 +13,7 @@ import {
   B2CPurchasingPrincipal,
   CommerceRequestContextNotFound,
 } from "@repo/commerce-core/domain/commerce-request-context";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
@@ -31,12 +32,13 @@ import { storefrontFixture } from "../testing/storefront";
 import { currentCartLayer, cartStorageLayerWith } from "./index";
 import { publicCartId, mapCart } from "./mapping";
 import { CartCookieJson, ShopifyCart } from "./schema";
-import { CART_COOKIE_NAME, ShopifyCartSession } from "./session";
+import { ShopifyCartSession } from "./session";
 
 const store = resolveStore(
   { locale: CommerceLocale.make("en-US") },
   storeConfiguration
 );
+const personalCartCookie = cartCookieName(store);
 const privateId = "gid://shopify/Cart/example?key=private-example";
 const money = { amount: "12.00", currencyCode: "USD" };
 const attributionResult = {
@@ -98,7 +100,7 @@ const fixture = (
   initial?: string,
   buyer?: { readonly customerId: string; readonly scope: string }
 ) => {
-  const values = new Map(initial ? [[CART_COOKIE_NAME, initial]] : []);
+  const values = new Map(initial ? [[personalCartCookie, initial]] : []);
   const writes: {
     readonly options?: NextCookieSetOptions;
     readonly value: string;
@@ -120,6 +122,7 @@ const fixture = (
     storefrontFixture(execute),
     Layer.succeed(NextRequestApi, {
       connect: () => Effect.void,
+      getHeaders: () => Effect.succeed(new Headers()),
       getCookies: () => Effect.succeed(cookies),
       getLocale: () => Effect.succeed("en-US"),
     }),
@@ -604,7 +607,7 @@ it.effect(
       expect(state.cart.id).toBe(publicCartId(replacement));
       expect(
         (yield* Schema.decodeUnknownEffect(CartCookieJson)(
-          f.values.get(CART_COOKIE_NAME)
+          f.values.get(personalCartCookie)
         )).id
       ).toBe(replacement);
     })
@@ -624,7 +627,7 @@ describe("Request isolation", () => {
     try {
       const first = await runtime.runPromise(program);
       const secondId = "gid://shopify/Cart/second-request?key=second-private";
-      f.values.set(CART_COOKIE_NAME, cookie({ id: secondId }));
+      f.values.set(personalCartCookie, cookie({ id: secondId }));
       const second = await runtime.runPromise(program);
       expect(Option.isSome(first) && first.value.cart.id).toBe(
         publicCartId(privateId)
@@ -680,6 +683,16 @@ it.effect(
         cookie(),
         buyer
       );
+      const pending = yield* ShopifyCartSession.pipe(
+        Effect.flatMap((session) => session.buyerSynchronizationPending),
+        Effect.provide(f.storageLayer)
+      );
+      expect(pending).toBeTruthy();
+      expect(
+        Option.getOrThrow(
+          yield* CurrentCart.get().pipe(Effect.provide(f.layer))
+        ).cart.lineItems
+      ).toHaveLength(1);
       yield* ShopifyCartSession.pipe(
         Effect.flatMap((session) => session.synchronizeBuyer()),
         Effect.provide(f.storageLayer)
@@ -698,7 +711,7 @@ it.effect(
       });
       expect(
         (yield* Schema.decodeEffect(CartCookieJson)(
-          f.values.get(CART_COOKIE_NAME) ?? ""
+          f.values.get(personalCartCookie) ?? ""
         )).buyer
       ).toBe("session-1");
     })

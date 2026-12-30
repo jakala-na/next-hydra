@@ -4,6 +4,7 @@ import {
 } from "@repo/design-system/components/commerce/saved-product-row";
 import { CustomerAreaContentSkeleton } from "@repo/design-system/components/layout/customer-area";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
+import { useTranslations } from "@repo/i18n";
 
 export function ShoppingListRowsSkeleton({
   count = 2,
@@ -12,10 +13,11 @@ export function ShoppingListRowsSkeleton({
   readonly count?: number;
   readonly quantity?: boolean;
 }) {
+  const t = useTranslations("web.accessibility");
   return (
     <div>
-      <output className="sr-only" aria-label="Loading saved products">
-        Loading saved products
+      <output className="sr-only" aria-label={t("saved")}>
+        {t("saved")}
       </output>
       <SavedProductList busy>
         {Array.from({ length: count }, (_, row) => (
