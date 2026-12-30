@@ -1,23 +1,22 @@
 "use client";
 
-import { useLocale } from "@repo/i18n";
+import { useLocale, useTranslations } from "@repo/i18n";
 import { locales } from "@repo/i18n/config";
-import { getPathname, usePathname } from "@repo/i18n/navigation";
-import type { Route } from "next";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "@repo/i18n/navigation";
 
 import { RegionSelector } from "./region-selector";
 
 /** Language navigation for sites without Commerce. */
 export const LocaleSelector = () => {
   const locale = useLocale();
+  const t = useTranslations("web.site");
   const pathname = usePathname();
   const router = useRouter();
   const names = new Intl.DisplayNames([locale], { type: "language" });
 
   return (
     <RegionSelector
-      label="Current language"
+      label={t("language")}
       options={locales.map((value) => ({
         id: value,
         label: names.of(value) ?? value,
@@ -27,10 +26,9 @@ export const LocaleSelector = () => {
       onSelect={(id) => {
         const selected = locales.find((value) => value === id);
         if (selected) {
-          router.push(
-            // SAFETY: The same page exists in every language.
-            getPathname({ href: pathname, locale: selected }) as Route
-          );
+          // next-intl also updates the preference cookie when the default
+          // language has no visible URL prefix.
+          router.push(pathname, { locale: selected });
         }
       }}
     />

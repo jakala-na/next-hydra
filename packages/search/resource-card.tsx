@@ -1,6 +1,7 @@
 import { ArchitectureBoundary } from "@repo/demo-architecture/boundary";
 import { ArticleCard } from "@repo/design-system/components/cms/article-card";
 import type { ArticleTeaser } from "@repo/design-system/components/cms/article-card";
+import { useTranslations } from "@repo/i18n";
 import type { Locale } from "@repo/i18n";
 import type { ReactElement } from "react";
 
@@ -15,6 +16,21 @@ export interface SearchResourceCardProps {
   readonly locale: Locale;
 }
 
+// Providers can send either an ISO publication date or an editorial label.
+function publicationLabel(value: string | undefined, locale: Locale) {
+  if (!value || !/^\d{4}-\d{2}-\d{2}(?:T|$)/u.test(value)) {
+    return value;
+  }
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+  return new Intl.DateTimeFormat(locale, {
+    dateStyle: "long",
+    timeZone: "UTC",
+  }).format(date);
+}
+
 export const toSearchResourceCardPresentation = (
   hit: ContentSearchHit,
   locale: Locale
@@ -22,7 +38,7 @@ export const toSearchResourceCardPresentation = (
   href: contentHref(hit, locale),
   id: hit.contentCard.id,
   image: hit.contentCard.image,
-  publishedAt: hit.contentCard.publishedAt,
+  publishedAt: publicationLabel(hit.contentCard.publishedAt, locale),
   summary: hit.contentCard.summary,
   title: hit.contentCard.title,
 });
@@ -32,6 +48,7 @@ export function SearchResourceCard({
   layout = "grid",
   locale,
 }: SearchResourceCardProps): ReactElement {
+  const t = useTranslations("web.search");
   return (
     <ArchitectureBoundary
       composition="cms"
@@ -41,6 +58,7 @@ export function SearchResourceCard({
       <ArticleCard
         article={toSearchResourceCardPresentation(hit, locale)}
         layout={layout}
+        readMoreLabel={t("readGuide")}
       />
     </ArchitectureBoundary>
   );

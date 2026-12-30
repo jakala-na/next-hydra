@@ -28,6 +28,7 @@ import {
   DocumentParsers,
   DocumentSource,
 } from "migrate-sdk/sources/document";
+
 import { readInventoryRows } from "./inventory-inputs.ts";
 
 const InventoryRow = Schema.Struct({

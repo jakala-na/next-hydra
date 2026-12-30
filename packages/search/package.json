@@ -32,7 +32,8 @@
     "./server": "./server.ts",
     "./validation": "./validation.ts",
     "./product-attribute-discovery": "./product-attribute-discovery.ts",
-    "./category-page": "./category-page.tsx"
+    "./category-page": "./category-page.tsx",
+    "./content-indexer": "./content-indexer.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",

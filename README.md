@@ -24,6 +24,8 @@ Great open-source starter templates that cross provider and domain boundaries ar
 Business domains are packages that model core product capabilities and workflows.
 
 - `@repo/cms`: the stable CMS dependency name selected by the consuming app.
+- `@repo/cms-contentful`: Contentful GraphQL, app-based provisioning and Live Preview.
+- [`@repo/cms-payload`](packages/cms-payload/README.md): Embedded editor, PostgreSQL, Local API, live preview and optional Algolia indexing.
 - `@repo/cms-contentstack`: Contentstack GraphQL client, content block rendering, draft mode routes, and live preview wiring.
 - `@repo/cms-drupal`: Drupal OAuth, authenticated GraphQL transport, schema generation, and draft preview integration scaffold.
 - `@repo/commerce-core`: provider-neutral schemas and capabilities, shared catalog/cart UI, shopping programs and Next.js bindings.
@@ -66,7 +68,7 @@ The README calls this out explicitly because swappability is a core product prom
 | Domain | Shipped in repo today | Also present | Worth prioritizing next |
 | --- | --- | --- | --- |
 | Commerce | commercetools or Shopify | - | Medusa, BigCommerce/Saleor adapters |
-| CMS | Contentstack or Drupal through the `@repo/cms` alias | Hydra-owned Drupal recipe and demo content | Contentful, Sanity, Hygraph adapters |
+| CMS | Contentful, Contentstack, Drupal or Payload through the `@repo/cms` alias | [Shared content imports](packages/cms-core/README.md) and provider recipes | Sanity, Hygraph adapters |
 | Auth | WorkOS (wired in `apps/web`) | Clerk package adapter | Better Auth, Auth0/Okta adapters |
 | Email | Resend | - | Postmark/SES adapters |
 | Analytics/Observability | PostHog, GA, Vercel Analytics, Sentry, Logtail | - | Segment and OpenTelemetry-first adapter path |

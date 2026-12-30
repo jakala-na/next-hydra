@@ -1,5 +1,4 @@
 // @vitest-environment node
-import { cmsProxy } from "@repo/cms/proxy";
 import { i18nProxy } from "@repo/i18n/proxy";
 import {
   noseconeOptions,
@@ -69,10 +68,15 @@ describe("Web security policy", () => {
       crossOriginEmbedderPolicy: false,
       xFrameOptions: false,
     });
+    // CMS middleware can require a live database. Exercise its continuation
+    // contract with a response header that must survive locale handling.
+    const cmsProxy = () =>
+      NextResponse.next({ headers: { "x-content-language": "inherited" } });
     const response = await execute(
       createNEMO({}, { before: [security, cmsProxy, i18nProxy] }),
       "/article"
     );
+    expect(response?.headers.get("x-content-language")).toBe("inherited");
     expect(response?.headers.get("content-security-policy")).toBe(policy);
     expect(response?.headers.get("x-content-type-options")).toBe("nosniff");
     expect(response?.headers.has("x-frame-options")).toBeFalsy();

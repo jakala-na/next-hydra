@@ -6,7 +6,6 @@ import type { CartSnapshot } from "@repo/commerce-core/domain/cart-snapshot";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-export const CART_COOKIE_NAME = "shopify-cart";
 export class ShopifyCartSession extends Context.Service<
   ShopifyCartSession,
   {

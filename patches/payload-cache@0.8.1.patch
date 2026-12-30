@@ -1,0 +1,30 @@
+diff --git a/dist/plugin/runtime.js b/dist/plugin/runtime.js
+--- a/dist/plugin/runtime.js
++++ b/dist/plugin/runtime.js
+@@ -46,10 +46,10 @@
+         return args;
+     };
+-    collectionBeforeChange = async ({ collection, data, operation, originalDoc, req, }) => {
++    collectionBeforeChange = async ({ collection, data, draft, operation, originalDoc, req, }) => {
+         if (!req || isSkipped(req) || !this.collectionOptions(collection.slug)) {
+             return data;
+         }
+         const s = this.state(req);
+-        if (s.autosave.has(collection.slug)) {
++        if (draft && s.autosave.has(collection.slug)) {
+             return data;
+         }
+@@ -66,5 +66,5 @@
+         await snapshotOnce(this.state(req), `${collection.slug}:${String(id)}`, async () => readCollectionSnapshot(req.payload, req, collection.slug, id));
+     };
+-    collectionAfterChange = async ({ collection, doc, operation, previousDoc, req, }) => {
++    collectionAfterChange = async ({ collection, doc, draft, operation, previousDoc, req, }) => {
+         if (!req || isSkipped(req)) {
+             return doc;
+@@ -75,5 +75,5 @@
+         }
+         const s = this.state(req);
+-        if (s.autosave.has(collection.slug)) {
++        if (draft && s.autosave.has(collection.slug)) {
+             return doc;
+         }

@@ -1,0 +1,8 @@
+{
+  "blockTypes": ["hero", "rich-text", "featured-articles", "latest-articles"],
+  "defaultLocale": "en-US",
+  "entryTypes": ["page", "article"],
+  "key": "site",
+  "locales": ["en-US", "fr-CA"],
+  "schemaVersion": 1
+}

@@ -9,7 +9,7 @@ The design system controls the heading size on every page that uses the hero. Ed
 
 Use the site from [Getting started](/docs/getting-started). In your CMS, copy the existing heading so you can restore it later.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 Open the homepage and follow its **Hero** reference. Enter a longer **Title** and publish the hero entry.
@@ -25,6 +25,11 @@ Open the **Home** landing page. Change the **Title** in the hero section and pub
 From the project root, run `(cd apps/drupal && ddev drush uli)`. Open the sign-in link, go to **Content** and edit the homepage landing page. Enter a longer heading in the hero paragraph and publish the page.
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+Sign in at `/cms` and open **Pages → Homepage**. In the **Hero** block, enter a longer **Title**. Save the draft and use Live Preview to compare widths before publishing.
+
+</Tab>
 </Tabs>
 
 Check how the heading wraps on desktop and mobile. If the old heading remains, check [how publishing works](/docs/learn/content#publishing).
@@ -33,7 +38,7 @@ Check how the heading wraps on desktop and mobile. If the old heading remains, c
 
 The CMS block passes the heading to `HeroSection` as `title`.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 In `packages/cms-contentful/components/blocks/hero.tsx`, `HeroBlock` selects `title` from the linked entry. The view in `hero-view.tsx` passes it to the design system.
@@ -63,6 +68,11 @@ heroHeading: heading
 ```tsx
 title={data.heroHeading}
 ```
+
+</Tab>
+<Tab value="Payload" forceMount>
+
+In `packages/cms-payload/components/blocks/editorial.tsx`, the `hero` renderer checks `block.blockType` and passes `block.title` to `HeroSection`. The title comes from the localized page’s blocks. Its field definition lives in `packages/cms-payload/block-schemas.ts`.
 
 </Tab>
 </Tabs>

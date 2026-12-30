@@ -1,10 +1,11 @@
 import { createApiBuilderFromCtpClient } from "@commercetools/platform-sdk";
-import type { ProjectUpdateAction } from "@commercetools/platform-sdk";
+import type { Project, ProjectUpdateAction } from "@commercetools/platform-sdk";
 import { ClientBuilder } from "@commercetools/ts-client";
 import type {
   AuthMiddlewareOptions,
   HttpMiddlewareOptions,
 } from "@commercetools/ts-client";
+import type { LocalizationConfig } from "@repo/site-config";
 import { localization } from "@repo/site-config";
 import { Effect, Layer, Redacted } from "effect";
 
@@ -78,6 +79,36 @@ export const createBootstrapProjectApi = (
   });
 };
 
+export function projectLocaleActions(
+  project: Pick<Project, "languages" | "currencies" | "countries">,
+  settings: Pick<LocalizationConfig, "locales" | "storefronts">
+) {
+  const actions: ProjectUpdateAction[] = [];
+  const languages = [...new Set([...project.languages, ...settings.locales])];
+  const countries = [
+    ...new Set([
+      ...project.countries,
+      ...settings.storefronts.map(({ country }) => country),
+    ]),
+  ];
+  const currencies = [
+    ...new Set([
+      ...project.currencies,
+      ...settings.storefronts.map(({ currency }) => currency),
+    ]),
+  ];
+  if (languages.length > project.languages.length) {
+    actions.push({ action: "changeLanguages", languages });
+  }
+  if (countries.length > project.countries.length) {
+    actions.push({ action: "changeCountries", countries });
+  }
+  if (currencies.length > project.currencies.length) {
+    actions.push({ action: "changeCurrencies", currencies });
+  }
+  return actions;
+}
+
 export const projectAdministrationLayer = Layer.effect(
   CommercetoolsProjectAdministration,
   Effect.gen(function* () {
@@ -132,31 +163,7 @@ export const projectAdministrationLayer = Layer.effect(
         const project = yield* getProject();
         const status = project.searchIndexing?.productsSearch?.status;
 
-        const actions: ProjectUpdateAction[] = [];
-        const languages = [
-          ...new Set([...project.languages, ...localization.locales]),
-        ];
-        const countries = [
-          ...new Set([
-            ...project.countries,
-            ...localization.storefronts.map(({ country }) => country),
-          ]),
-        ];
-        const currencies = [
-          ...new Set([
-            ...project.currencies,
-            ...localization.storefronts.map(({ currency }) => currency),
-          ]),
-        ];
-        if (languages.length > project.languages.length) {
-          actions.push({ action: "changeLanguages", languages });
-        }
-        if (countries.length > project.countries.length) {
-          actions.push({ action: "changeCountries", countries });
-        }
-        if (currencies.length > project.currencies.length) {
-          actions.push({ action: "changeCurrencies", currencies });
-        }
+        const actions = projectLocaleActions(project, localization);
         if (status !== "Activated" && status !== "Indexing") {
           actions.push({
             action: "changeProductSearchIndexingEnabled",

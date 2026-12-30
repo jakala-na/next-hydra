@@ -1,6 +1,6 @@
 ---
 title: Getting started
-description: Connect a Next.js site to Contentful, Contentstack or Drupal and publish your first change.
+description: Connect a Next.js site to Contentful, Contentstack, Payload or Drupal and publish your first change.
 ---
 
 You’ll run Next.js locally and edit the homepage in your CMS. If you’re setting up a store, start with [Build a store](/docs/cookbook#build-a-store) to include commerce when you create the project.
@@ -9,7 +9,7 @@ You’ll run Next.js locally and edit the homepage in your CMS. If you’re sett
 
 Install [Node.js 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation). Choose your CMS below to see its setup instructions.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 [Create a free Contentful account](https://www.contentful.com/sign-up/) or sign in. Create an empty space on the US infrastructure with **English (United States)** as the default locale. You’ll need permission to create and install an app in the space.
@@ -23,6 +23,11 @@ Install [Node.js 24](https://nodejs.org) and [pnpm](https://pnpm.io/installation
 <Tab value="Drupal" forceMount>
 
 Install [Docker](https://docs.docker.com/get-started/get-docker/) and [DDEV](https://docs.ddev.com/en/stable/users/install/ddev-installation/). Start Docker. DDEV runs Drupal and its database locally.
+
+</Tab>
+<Tab value="Payload" forceMount>
+
+Install and start [Docker](https://docs.docker.com/get-started/get-docker/) for PostgreSQL. Use Node 24.22.3 or newer on the 24.x line. This project pins a Payload 4 beta. Check that [your CLI catalog](/docs/operate/create-next-hydra#see-what-is-available) includes `payload`. The editor runs inside the Next.js application.
 
 </Tab>
 </Tabs>
@@ -45,7 +50,7 @@ cd my-site
 
 Use the default language, `en-US`, for this walkthrough. For a store, check [the languages in your project](/docs/learn/stores#languages) before importing content.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 The CLI uses a Contentful app to create content types and publish the sample entries. Keep the app’s credentials outside your project.
@@ -105,13 +110,24 @@ Copy the full path to `runtime.env` from the **Drupal runtime credentials** line
 During the import, Drupal sends publishing notifications to port 3001. Connection errors on that port are expected until you start Next.js.
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+For a fresh local site, run the installer once. It needs to create `apps/web/.env`, so start without that file. Use the Web address from `apps/web/.env.example` so preview and the editor share an origin.
+
+```bash
+pnpm --filter cli cli cms provision --local --url https://web.my-site.localhost
+```
+
+This starts PostgreSQL 17 on port 5448, applies migrations, creates the administrator and imports the starter. To install your own pages on the first run, [prepare the content files](/docs/cookbook/your-own-content) first. For a managed database, follow [Deploy Payload](/docs/operate/deploy-payload).
+
+</Tab>
 </Tabs>
 
 ## 3. Connect Next.js [#connect-nextjs]
 
-The site reads its CMS settings from `apps/web/.env.local`. These commands assume a new project. If the file already exists, write the generated settings to a separate file and merge the values.
+Payload already created `apps/web/.env` in step 2. The other providers use `apps/web/.env.local` for this walkthrough. If `.env.local` already exists, write the generated settings to a separate file and merge the values.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 Run `cms provision` to create the content types, publish the sample content and generate the GraphQL types.
@@ -122,7 +138,7 @@ pnpm --filter cli cli --env-file "$HOME/.config/contentful/my-site/app.env" \
   --output "$PWD/apps/web/.env.local"
 ```
 
-Confirm the space and environment when prompted. If the import stops, rerun the command with the same state directory to resume it.
+Confirm the space and environment when prompted. Save the state directory for later imports.
 
 </Tab>
 <Tab value="Contentstack" forceMount>
@@ -153,9 +169,16 @@ cat "$settings" >> apps/web/.env.local
 ```
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+The installer already wrote the database connection, origins and secrets to `apps/web/.env`. Keep this file private. Check for conflicting values in `apps/web/.env.local`.
+
+Find your generated sign-in details in `packages/cms-payload/.cache/editorial.env`. Keep those credentials outside the Web environment. The site reads Payload through the Local API and ships with generated types.
+
+</Tab>
 </Tabs>
 
-In `apps/web/.env.local`, set `NEXT_PUBLIC_WEB_URL` to the address in `apps/web/.env.example`. For `my-site` it’s `https://web.my-site.localhost`.
+In the Web environment file for your CMS, check that `NEXT_PUBLIC_WEB_URL` is set to the address in `apps/web/.env.example`. For `my-site` it’s `https://web.my-site.localhost`.
 
 ## 4. Start the site [#start-the-site]
 
@@ -165,7 +188,7 @@ Trust the local HTTPS certificate once per machine.
 pnpm exec portless trust
 ```
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 ```bash
@@ -189,13 +212,24 @@ pnpm --filter @repo/drupal dev:web
 ```
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+Start Web with its embedded editor.
+
+```bash
+pnpm --filter web dev
+```
+
+If you restart your computer, start the existing PostgreSQL container in Docker before starting Web again.
+
+</Tab>
 </Tabs>
 
 Open `https://web.my-site.localhost`. The heading at the top of the homepage comes from a block called **Hero**.
 
 ## 5. Publish a change [#publish-a-change]
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 In **Content**, open the landing page with the path `/`. Under **Components**, open the linked **Hero** entry. Change its **Title** and publish the hero entry.
@@ -217,12 +251,20 @@ Run this command in a second terminal from the project root.
 Open the sign-in link and go to **Content**. Edit the homepage landing page, change the hero heading and publish the page.
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+Open [the editor](https://web.my-site.localhost/cms) and sign in with the generated credentials. In **Pages**, open **Homepage**. Expand **Hero** under **Blocks** and change **Title**. Save a draft and check Live Preview. A separate browser session should still show the published heading.
+
+Publish the active locale. Payload refreshes the affected cached reads directly in Next.js. No webhook or public tunnel is required.
+
+</Tab>
 </Tabs>
 
 Reload the homepage to see the new heading. If the previous heading remains, check the locale and publication status. A hosted CMS needs a [public URL](/docs/operate/local-development#let-a-service-reach-your-computer) to send [publishing webhooks](/docs/learn/content#publishing) to your machine.
 
 ## Next steps
 
+- [Import your own content](/docs/cookbook/your-own-content) with Payload or Contentful.
 - [Customize the homepage hero](/docs/cookbook/customize-hero) in the design system.
 - [See how Next.js fetches content](/docs/learn/fetching-content) from your CMS.
 - [Add a component](/docs/learn/add-component) and make it available to editors.

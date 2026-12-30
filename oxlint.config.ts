@@ -5,6 +5,7 @@ import {
   composeLintConfig,
 } from "./tools/oxlint/application.ts";
 import { commerceImportBoundaryConfig } from "./tools/oxlint/commerce-boundaries.ts";
+import { payloadLintConfig } from "./tools/oxlint/payload.ts";
 import { storybookLintConfig } from "./tools/oxlint/storybook.ts";
 
 // Applications receive tools/oxlint/application.ts and the configurations
@@ -47,6 +48,7 @@ const maintainerLintConfig = defineConfig({
         "packages/cms-drupal/components/page.tsx",
         "packages/cms-drupal/components/pages/landing-page.tsx",
         "packages/cms-drupal/registry/apps/web/app/api/canvas/component-preview/layout.tsx",
+        "packages/cms-payload/registry/apps/**",
       ],
       rules: {
         "typescript/no-redundant-type-constituents": "off",
@@ -70,5 +72,6 @@ const maintainerLintConfig = defineConfig({
 export default composeLintConfig(applicationLintConfig, [
   commerceImportBoundaryConfig,
   storybookLintConfig,
+  payloadLintConfig,
   maintainerLintConfig,
 ]);

@@ -1,15 +1,13 @@
 import type { NextCookieStore } from "@repo/actions/next-request";
+import { CartId } from "@repo/commerce-core/domain/cart";
 /* oxlint-disable promise/prefer-await-to-callbacks, promise/prefer-await-to-then -- Effect combinators use callback APIs to transform Effect values. */
 import "server-only";
-import { CartId } from "@repo/commerce-core/domain/cart";
 import {
   AnonymousCommerceContextRequest,
   B2CPurchasingContextRequest,
 } from "@repo/commerce-core/domain/commerce-request-context";
-import {
-  ANONYMOUS_CART_COOKIE_NAME,
-  getAnonymousCartIdFromCookieValue,
-} from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { getAnonymousCartIdFromCookieValue } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { decodeCommerceAuthUserId } from "@repo/commerce-core/runtime/commerce-request";
 import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
 import { makeCurrentCartCookie } from "@repo/commerce-core/runtime/current-cart-cookie";
@@ -41,7 +39,7 @@ export const makeB2CPurchasingRequest = (
           options.storeConfiguration
         );
   const anonymousCartId = getAnonymousCartIdFromCookieValue(
-    cookieStore.get(ANONYMOUS_CART_COOKIE_NAME)?.value,
+    cookieStore.get(cartCookieName(store))?.value,
     store
   );
 

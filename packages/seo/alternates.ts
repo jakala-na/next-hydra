@@ -9,11 +9,14 @@ export type PageLocation = {
   /** The page's path without its language prefix. */
   path: string;
   locale: Locale;
+  /** An optional registered site origin for a multi-site CMS. */
+  origin?: string;
 };
 
 /** The CMS supplies the path and the site supplies the locale and origin. */
-export function pageUrl({ path, locale }: PageLocation): string {
-  return siteUrl(getPathname({ href: path, locale }));
+export function pageUrl({ path, locale, origin }: PageLocation): string {
+  const localized = getPathname({ href: path, locale });
+  return origin ? new URL(localized, origin).href : siteUrl(localized);
 }
 
 /** A page's URL in each language it exists in, with the default one for other visitors. */

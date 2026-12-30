@@ -1,12 +1,12 @@
 {
   "web": {
     "customerAccount": {
-      "title": "My account",
-      "description": "Manage your personal details and saved addresses.",
-      "label": "Personal account",
-      "profileTitle": "Personal details",
-      "saveProfile": "Save details",
-      "addressesTitle": "Saved addresses",
+      "title": "Mein Konto",
+      "description": "Verwalten Sie Ihre persönlichen Daten und gespeicherten Adressen.",
+      "label": "Privates Konto",
+      "profileTitle": "Persönliche Daten",
+      "saveProfile": "Daten speichern",
+      "addressesTitle": "Gespeicherte Adressen",
       "editAddress": "Bearbeiten",
       "editAddressTitle": "Adresse bearbeiten",
       "removeAddress": "Entfernen",
@@ -17,17 +17,17 @@
       "defaultShippingAddress": "Standardlieferadresse",
       "defaultBillingAddress": "Standardrechnungsadresse",
       "setDefaultAddress": "Als Standard festlegen",
-      "noAddresses": "You have no saved addresses yet.",
-      "addAddress": "Add an address",
-      "saveAddress": "Save address",
-      "overview": "Overview",
-      "overviewDescription": "Your account, saved products and orders.",
-      "signedInAccount": "Signed-in account",
-      "customerDetails": "Customer details and addresses",
-      "manageDetails": "Manage details",
-      "orders": "Orders",
-      "ordersDescription": "View your purchases and delivery information.",
-      "viewOrders": "View orders"
+      "noAddresses": "Sie haben noch keine Adressen gespeichert.",
+      "addAddress": "Adresse hinzufügen",
+      "saveAddress": "Adresse speichern",
+      "overview": "Übersicht",
+      "overviewDescription": "Ihr Konto, Ihre gespeicherten Produkte und Ihre Bestellungen.",
+      "signedInAccount": "Angemeldetes Konto",
+      "customerDetails": "Kundendaten und Adressen",
+      "manageDetails": "Daten verwalten",
+      "orders": "Bestellungen",
+      "ordersDescription": "Sehen Sie sich Ihre Einkäufe und Lieferinformationen an.",
+      "viewOrders": "Bestellungen anzeigen"
     },
     "customerArea": {
       "navigation": {

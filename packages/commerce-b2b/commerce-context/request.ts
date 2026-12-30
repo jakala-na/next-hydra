@@ -1,14 +1,12 @@
-import "server-only";
 import type { NextCookieStore } from "@repo/actions/next-request";
+import "server-only";
 import { CartId } from "@repo/commerce-core/domain/cart";
 import {
   AnonymousCommerceContextRequest,
   CustomerCommerceContextRequest,
 } from "@repo/commerce-core/domain/commerce-request-context";
-import {
-  ANONYMOUS_CART_COOKIE_NAME,
-  getAnonymousCartIdFromCookieValue,
-} from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { getAnonymousCartIdFromCookieValue } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { decodeCommerceAuthUserId } from "@repo/commerce-core/runtime/commerce-request";
 import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
 import { makeCurrentCartCookie } from "@repo/commerce-core/runtime/current-cart-cookie";
@@ -44,7 +42,7 @@ export const makeCompanyPurchasingRequest = (
         options?.storeConfiguration
       );
       const anonymousCartId = getAnonymousCartIdFromCookieValue(
-        cookies.get(ANONYMOUS_CART_COOKIE_NAME)?.value,
+        cookies.get(cartCookieName(store))?.value,
         store
       );
       return {

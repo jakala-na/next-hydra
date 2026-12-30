@@ -116,6 +116,8 @@
     "tools/oxlint/registry.json",
     "scripts/registry.json",
     "apps/email/registry.json",
-    "apps/storybook/registry.json"
+    "apps/storybook/registry.json",
+    "packages/cms-payload/registry.json",
+    "packages/cms-payload-brands/registry.json"
   ]
 }

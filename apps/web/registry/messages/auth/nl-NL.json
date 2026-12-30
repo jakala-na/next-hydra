@@ -2,10 +2,14 @@
   "web": {
     "header": {
       "account": "Klantenzone",
-      "signUp": "Aanmelden",
-      "signIn": "Aanmelden",
-      "signOut": "Afmelden",
-      "user": "Gebruiker"
+      "signUp": "Registreren",
+      "signIn": "Inloggen",
+      "signOut": "Uitloggen",
+      "user": "Gebruiker",
+      "impersonation": "Klantaccount gebruiken",
+      "actingAs": "{staff} gebruikt het klantaccount van {customer}.",
+      "endImpersonation": "Klantaccount verlaten",
+      "staff": "Medewerker"
     }
   }
 }

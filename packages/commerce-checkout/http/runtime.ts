@@ -44,11 +44,11 @@ import {
 } from "@repo/commerce-core/domain/commerce-request-context";
 import { CommerceRequestHeaders } from "@repo/commerce-core/http/commerce-request";
 import {
-  ANONYMOUS_CART_COOKIE_NAME,
   encodeAnonymousCartCookie,
   getAnonymousCartIdFromCookieValue,
   makeAnonymousCartCookie,
 } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import type { CommerceRequestInput } from "@repo/commerce-core/runtime/commerce-request";
 import { resolveStore } from "@repo/commerce-core/store";
 import {
@@ -273,13 +273,13 @@ const makeHttpCommerceRequest = (
                 change._tag === "Set"
                   ? HttpServerResponse.setCookieUnsafe(
                       response,
-                      ANONYMOUS_CART_COOKIE_NAME,
+                      cartCookieName(store),
                       change.value,
                       httpCurrentCartCookieOptions
                     )
                   : HttpServerResponse.expireCookieUnsafe(
                       response,
-                      ANONYMOUS_CART_COOKIE_NAME,
+                      cartCookieName(store),
                       { path: "/" }
                     ),
             })
@@ -288,7 +288,7 @@ const makeHttpCommerceRequest = (
     );
 
     const cookieCartId = getAnonymousCartIdFromCookieValue(
-      request.cookies[ANONYMOUS_CART_COOKIE_NAME],
+      request.cookies[cartCookieName(store)],
       store
     );
     const anonymousCartId =

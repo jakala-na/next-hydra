@@ -1,3 +1,4 @@
+import type { NextRequestApi } from "@repo/actions/next-request";
 import { AuthUserId } from "@repo/auth-contract/access-token";
 import { AuthSessionAdapter } from "@repo/auth-contract/session";
 import type { Locale } from "@repo/i18n/types";
@@ -5,8 +6,8 @@ import { Effect } from "effect";
 
 import type { ShoppingListBuyer } from "../../domain/shopping-list";
 import { CommerceAccountUnavailable } from "../../services/commerce-accounts";
-import { CommerceLocale, resolveStore } from "../../store";
 import type { Store } from "../../store";
+import { currentStore } from "../../store/request";
 
 export interface ShoppingListRequest {
   readonly buyer: ShoppingListBuyer | undefined;
@@ -20,7 +21,7 @@ export const resolveShoppingListBuyer = Effect.fn("ShoppingLists.webBuyer")(
   ): Effect.fn.Return<
     ShoppingListRequest,
     CommerceAccountUnavailable,
-    AuthSessionAdapter
+    AuthSessionAdapter | NextRequestApi
   > {
     const session = yield* AuthSessionAdapter.read.pipe(
       Effect.mapError(
@@ -35,7 +36,7 @@ export const resolveShoppingListBuyer = Effect.fn("ShoppingLists.webBuyer")(
       buyer: session.user
         ? { authUserId: AuthUserId.make(session.user.id) }
         : undefined,
-      store: resolveStore({ locale: CommerceLocale.make(locale) }),
+      store: yield* currentStore(locale),
     };
   }
 );

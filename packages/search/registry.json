@@ -74,6 +74,11 @@
           "type": "registry:file"
         },
         {
+          "path": "content-indexer.ts",
+          "target": "~/packages/search/content-indexer.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "content-indexing.ts",
           "target": "~/packages/search/content-indexing.ts",
           "type": "registry:file"
@@ -218,6 +223,7 @@
           ]
         },
         "composition": {
+          "messageDirectory": "packages/search/registry/messages/common",
           "templates": [
             {
               "source": "packages/search/registry/templates/collections.template.ts",

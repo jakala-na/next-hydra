@@ -7,7 +7,7 @@ Editors arrange content in the CMS. Your CMS package reads each page and passes 
 
 ## Pages and URLs [#pages-and-addresses]
 
-A single Next.js route looks up CMS pages by path and locale. Store paths without a locale prefix. For example, a French article at `/guides/été` can appear at `/fr-FR/guides/été`. For the homepage, use `/` in Contentful or Contentstack, or select the front page in Drupal’s basic site settings.
+A single Next.js route looks up CMS pages by path and locale. Store paths without a locale prefix. For example, a French article at `/guides/entretien` can appear at `/fr-FR/guides/entretien`. For the homepage, use `/` in Contentful, Contentstack and Payload import files. In the Payload editor, the corresponding slug is `home`. In Drupal, select the front page in basic site settings.
 
 The sample content includes two page types.
 
@@ -22,6 +22,7 @@ A **block** is a section of a page, such as a hero or an article list. Editors c
 | --- | --- |
 | Contentful | The page references entries. GraphQL fragments select the fields for each entry type. |
 | Contentstack | The page stores modular blocks. GraphQL fragments select the fields inside each block. |
+| Payload | The Local API returns typed page blocks. The registry selects a renderer by `blockType`. |
 | Drupal Canvas | Canvas supplies the props and slots declared in `component.yml`. |
 | Drupal Paragraphs | The landing page query includes a GraphQL fragment for each paragraph type. |
 
@@ -29,8 +30,9 @@ A **block** is a section of a page, such as a hero or an article list. Editors c
 
 ## Publishing
 
-Next.js caches published content. When an editor publishes a change, a webhook tells the frontend which cached content to refresh on the next request.
+Next.js caches published content. Each provider identifies the content to refresh when an editor publishes a change.
 
+- Payload uses `payload-cache` to tag Local API reads in Next.js, including missing paths, related pages, media and site settings. Publishing or withdrawing an entry expires affected reads. Draft saves leave public caches alone. Use `cms data setup --revalidate` for a CLI import into a running site.
 - Drupal sends cache tags to `/api/revalidate`. Configure the same `REVALIDATION_SECRET` on both sides.
 - Contentstack Admin manages signed webhooks for each branch, publishing environment and frontend. Set `CONTENTSTACK_SIGNING_PUBLIC_KEY` to the [regional public key](https://www.contentstack.com/docs/headless-cms/secure-your-webhooks) on each frontend. Keep default signing enabled.
 - Contentful uses [one signing key per space](https://www.contentful.com/developers/docs/extensibility/webhooks/secrets/). Set `CONTENTFUL_WEBHOOK_SIGNING_SECRET` in the private CLI file and on each trusted frontend. Reuse the existing key or generate one with `openssl rand -hex 32` for a new setup. Deploy the receivers, preview with `cms webhooks`, then use `--apply` to enable signing and provision the webhooks.
@@ -41,7 +43,7 @@ Publishing and [search indexing](/docs/learn/search) happen separately.
 
 ## Previews
 
-Draft mode lets editors preview unpublished content on the Next.js site while visitors see the published version.
+Draft mode lets editors preview unpublished content on the Next.js site while visitors see the published version. Payload also requires a valid editor session. Live Preview refreshes the authenticated frame after a draft autosave.
 
 ## Navigation
 
@@ -55,7 +57,7 @@ Set `NEXT_PUBLIC_WEB_URL` to the public site URL in production so generated link
 
 ## Importing content
 
-The CMS import commands read pages, articles, assets and navigation from JSON files. See `packages/cms-core/README.md` in your project for the file format and commands.
+The CMS import commands read pages, articles, assets and navigation from JSON files. For Payload and Contentful, [customize the starter files](/docs/cookbook/your-own-content) or supply your own during provisioning. See `packages/cms-core/README.md` for the file format and provider differences.
 
 ## Next
 

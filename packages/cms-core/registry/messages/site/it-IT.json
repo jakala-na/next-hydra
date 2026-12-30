@@ -1,0 +1,21 @@
+{
+  "web": {
+    "hero": {
+      "countries": "Paesi",
+      "installations": "Installazioni",
+      "support": "Assistenza"
+    },
+    "site": {
+      "announcement": "Avviso",
+      "home": "Pagina iniziale",
+      "utility": "Navigazione di servizio",
+      "footer": "Piè di pagina",
+      "toggle": "Apri o chiudi il menu",
+      "menu": "Menu",
+      "viewAll": "Vedi tutto in {name}",
+      "language": "Lingua attuale",
+      "accountLoading": "Caricamento dell’account",
+      "accountContentLoading": "Caricamento dei contenuti dell’account"
+    }
+  }
+}

@@ -81,6 +81,21 @@ The **Fulfillment API** exposes commercetools fulfillment operations under `/api
 
 Requests require a staff token from the Admin identity provider. The API server publishes the available operations at `/api/admin/openapi.json`.
 
+## Payload Brands [#payload-brands]
+
+Choose **Payload** with **None** for Commerce and Search, then select **Payload Brands**. The [project builder](/?cms=payload&search=none&auth=none&add-on=payload-brands&edit=addons#compose) includes the tenant plugin, routing and migrations only when you select the add-on.
+
+```bash
+pnpm create next-hydra@latest my-site --cms payload --without commerce --without search --without auth --add-on payload-brands --yes
+cd my-site
+pnpm --filter cli cli cms provision --local
+pnpm --filter web dev:app --port 3018
+```
+
+Use a fresh database and media directory. Provisioning creates Atlas and Boreal and runs the [content importer](/docs/cookbook/your-own-content) once per brand. Use `cms data setup --brand atlas` to update only Atlas. Compare `http://localhost:3018/atlas/resources` and `http://localhost:3018/boreal/resources`. Both use the same page path with separate settings, media and content.
+
+The starter also demonstrates a subdomain (`atlas.localhost`) and a separate domain (`boreal.example.test`). To try the latter locally without editing DNS, run `curl --resolve boreal.example.test:3018:127.0.0.1 http://boreal.example.test:3018/`. Authenticated preview stays on the editor origin so the session cookie remains available.
+
 ## Share a stack
 
 Choose **Copy link** in the [stack explorer](/#compose) to share your selections. Anyone who opens the link can change the configuration.

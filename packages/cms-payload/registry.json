@@ -1,0 +1,907 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "name": "cms-payload",
+      "type": "registry:item",
+      "title": "Payload CMS provider",
+      "description": "Embedded Payload CMS with PostgreSQL, editorial previews and Local API reads.",
+      "docs": "Use pnpm --filter cli cli cms provision --local for Docker or supply a private --env-file for hosted provisioning. For the Vercel demo, connect Neon via Marketplace and configure Payload secrets and S3-compatible storage. See packages/cms-payload/README.md.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/cms/payload",
+          "kind": "provider",
+          "slot": "cms",
+          "binding": {
+            "specifier": "workspace:@repo/cms-payload@*",
+            "sourcePath": "packages/cms-payload"
+          },
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/db-postgres",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/live-preview-react",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/next",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/richtext-lexical",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/storage-s3",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/storage-vercel-blob",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "graphql",
+              "specifier": "^16.11.0"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "payload",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "sharp",
+              "specifier": "0.35.6"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/transformer-sharp",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/ui",
+              "specifier": "4.0.0-beta.15"
+            }
+          ],
+          "typeScriptAliases": [
+            {
+              "alias": "@payload-config",
+              "cwd": "apps/web",
+              "sourcePath": "packages/cms-payload/config.ts"
+            }
+          ],
+          "conditionalDependencies": [
+            {
+              "providers": ["cms"],
+              "excludeProviders": ["commerce"],
+              "items": ["cms-payload-editorial"]
+            },
+            { "providers": ["commerce"], "items": ["cms-payload-commerce"] },
+            { "providers": ["search"], "items": ["cms-payload-search"] }
+          ],
+          "pnpmPatches": [
+            {
+              "dependency": "@payloadcms/transformer-sharp@4.0.0-beta.15",
+              "path": "patches/@payloadcms__transformer-sharp@4.0.0-beta.15.patch"
+            },
+            {
+              "dependency": "payload-cache@0.8.1",
+              "path": "patches/payload-cache@0.8.1.patch"
+            }
+          ],
+          "assets": [
+            {
+              "source": "patches/@payloadcms__transformer-sharp@4.0.0-beta.15.patch",
+              "target": "patches/@payloadcms__transformer-sharp@4.0.0-beta.15.patch"
+            },
+            {
+              "source": "patches/payload-cache@0.8.1.patch",
+              "target": "patches/payload-cache@0.8.1.patch"
+            },
+            {
+              "source": "packages/cms-payload/starter/media/article-excavator-selection.jpg",
+              "target": "packages/cms-payload/starter/media/article-excavator-selection.jpg"
+            },
+            {
+              "source": "packages/cms-payload/starter/media/article-ground-pressure.jpg",
+              "target": "packages/cms-payload/starter/media/article-ground-pressure.jpg"
+            },
+            {
+              "source": "packages/cms-payload/starter/media/article-preventive-maintenance.jpg",
+              "target": "packages/cms-payload/starter/media/article-preventive-maintenance.jpg"
+            },
+            {
+              "source": "packages/cms-payload/starter/media/equipment-hero.webp",
+              "target": "packages/cms-payload/starter/media/equipment-hero.webp"
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/cms-payload/registry/templates/migrations.template.ts",
+              "target": "packages/cms-payload/migrations/index.ts",
+              "slots": { "search": "members" }
+            },
+            {
+              "source": "packages/cms-payload/registry/templates/blocks.template.ts",
+              "target": "packages/cms-payload/blocks.ts",
+              "slots": { "blocks": "members" }
+            },
+            {
+              "source": "packages/cms-payload/registry/templates/component-registry.template.ts",
+              "target": "packages/cms-payload/components/component-registry.ts",
+              "slots": { "blocks": "members" }
+            },
+            {
+              "source": "packages/cms-payload/registry/templates/extensions.template.ts",
+              "target": "packages/cms-payload/extensions.ts",
+              "slots": {
+                "deliveries": "members",
+                "tenants": "members",
+                "plugins": "members",
+                "scopes": "members",
+                "proxies": "members",
+                "previewPaths": "members",
+                "searchCommands": "members"
+              }
+            },
+            {
+              "source": "packages/cms-payload/registry/templates/import-map.template.ts",
+              "target": "packages/cms-payload/import-map.ts",
+              "slots": { "maps": "members" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "packages/cms-payload/blocks.ts",
+              "slot": "blocks",
+              "module": "./block-schemas",
+              "export": "hero",
+              "order": 0
+            },
+            {
+              "target": "packages/cms-payload/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/editorial",
+              "export": "hero",
+              "order": 0
+            },
+            {
+              "target": "packages/cms-payload/blocks.ts",
+              "slot": "blocks",
+              "module": "./block-schemas",
+              "export": "richText",
+              "order": 10
+            },
+            {
+              "target": "packages/cms-payload/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/editorial",
+              "export": "richText",
+              "order": 10
+            },
+            {
+              "target": "packages/cms-payload/blocks.ts",
+              "slot": "blocks",
+              "module": "./block-schemas",
+              "export": "featuredArticles",
+              "order": 20
+            },
+            {
+              "target": "packages/cms-payload/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/editorial",
+              "export": "featuredArticles",
+              "order": 20
+            },
+            {
+              "target": "packages/cms-payload/blocks.ts",
+              "slot": "blocks",
+              "module": "./block-schemas",
+              "export": "latestArticles",
+              "order": 30
+            },
+            {
+              "target": "packages/cms-payload/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/editorial",
+              "export": "latestArticles",
+              "order": 30
+            },
+            {
+              "target": "apps/web/app/[locale]/robots.txt/route.ts",
+              "slot": "robots",
+              "module": "@repo/cms/routes/robots",
+              "export": "cmsRobots"
+            }
+          ],
+          "messageDirectory": "packages/cms-core/registry/messages/articles"
+        },
+        "setup": {
+          "group": "cms",
+          "title": "CMS · Payload",
+          "order": 10,
+          "steps": [
+            {
+              "id": "cms.payload.provision",
+              "title": "Local installation with Docker",
+              "order": 10,
+              "detail": "For local development, start Docker and provision a fresh database and empty media storage. The command writes private connection and bootstrap environment files, applies migrations, creates the administrator and imports starter content. See packages/cms-payload/README.md.",
+              "commands": ["pnpm --filter cli cli cms provision --local"]
+            },
+            {
+              "id": "cms.payload.deploy",
+              "title": "Alternative hosted installation",
+              "order": 20,
+              "detail": "For Vercel, connect Neon via Marketplace (DATABASE_URL and DATABASE_URL_UNPOOLED), configure PAYLOAD_SECRET, PAYLOAD_PUBLIC_URL, REVALIDATION_SECRET and S3-compatible storage. Supply the database and storage settings, PAYLOAD_STORAGE, Payload secret, public URL and bootstrap administrator credentials in a private file. Provision once before deployment.",
+              "commands": [
+                "pnpm --filter cli cli --env-file /absolute/path/to/bootstrap.env cms provision"
+              ]
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": ".env.example",
+          "target": "~/packages/cms-payload/.env.example",
+          "type": "registry:file"
+        },
+        {
+          "path": "base-import-map.ts",
+          "target": "~/packages/cms-payload/base-import-map.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "block-schemas.ts",
+          "target": "~/packages/cms-payload/block-schemas.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/delivery.test.ts",
+          "target": "~/packages/cms-payload/cli/delivery.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/delivery.ts",
+          "target": "~/packages/cms-payload/cli/delivery.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/destination.ts",
+          "target": "~/packages/cms-payload/cli/destination.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/index.ts",
+          "target": "~/packages/cms-payload/cli/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/operations.ts",
+          "target": "~/packages/cms-payload/cli/operations.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/profile.test.ts",
+          "target": "~/packages/cms-payload/cli/profile.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/profile.ts",
+          "target": "~/packages/cms-payload/cli/profile.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "client.ts",
+          "target": "~/packages/cms-payload/client.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/editorial.tsx",
+          "target": "~/packages/cms-payload/components/blocks/editorial.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/live-preview.tsx",
+          "target": "~/packages/cms-payload/components/live-preview.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/page.tsx",
+          "target": "~/packages/cms-payload/components/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/publication-date.tsx",
+          "target": "~/packages/cms-payload/components/publication-date.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/rich-text.tsx",
+          "target": "~/packages/cms-payload/components/rich-text.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "config.ts",
+          "target": "~/packages/cms-payload/config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "docker-compose.yml",
+          "target": "~/packages/cms-payload/docker-compose.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "keys.ts",
+          "target": "~/packages/cms-payload/keys.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "layout.tsx",
+          "target": "~/packages/cms-payload/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/article-date.test.ts",
+          "target": "~/packages/cms-payload/lib/article-date.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/article-date.ts",
+          "target": "~/packages/cms-payload/lib/article-date.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/content-delivery.test.ts",
+          "target": "~/packages/cms-payload/lib/content-delivery.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/delivery-context.ts",
+          "target": "~/packages/cms-payload/lib/delivery-context.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/email.test.ts",
+          "target": "~/packages/cms-payload/lib/email.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/media.ts",
+          "target": "~/packages/cms-payload/lib/media.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/page-metadata.ts",
+          "target": "~/packages/cms-payload/lib/page-metadata.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/paths.test.ts",
+          "target": "~/packages/cms-payload/lib/paths.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/paths.ts",
+          "target": "~/packages/cms-payload/lib/paths.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/reads.ts",
+          "target": "~/packages/cms-payload/lib/reads.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/relationships.ts",
+          "target": "~/packages/cms-payload/lib/relationships.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/scope.test.ts",
+          "target": "~/packages/cms-payload/lib/scope.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/scope.ts",
+          "target": "~/packages/cms-payload/lib/scope.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/search-delivery.ts",
+          "target": "~/packages/cms-payload/lib/search-delivery.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/sitemap.ts",
+          "target": "~/packages/cms-payload/lib/sitemap.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/storage.test.ts",
+          "target": "~/packages/cms-payload/lib/storage.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/storage.ts",
+          "target": "~/packages/cms-payload/lib/storage.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_014241_v4_initial.json",
+          "target": "~/packages/cms-payload/migrations/20261224_014241_v4_initial.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_014241_v4_initial.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_014241_v4_initial.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_140357_portable_content.json",
+          "target": "~/packages/cms-payload/migrations/20261224_140357_portable_content.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_140357_portable_content.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_140357_portable_content.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "next-config.ts",
+          "target": "~/packages/cms-payload/next-config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/cms-payload/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "payload-types.ts",
+          "target": "~/packages/cms-payload/payload-types.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "payload.config.ts",
+          "target": "~/packages/cms-payload/payload.config.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "proxy.ts",
+          "target": "~/packages/cms-payload/proxy.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/cms-payload/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/(payload)/cms/[[...segments]]/page.tsx",
+          "target": "~/apps/web/app/(payload)/cms/[[...segments]]/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/(payload)/cms/layout.tsx",
+          "target": "~/apps/web/app/(payload)/cms/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/cms/[...slug]/route.ts",
+          "target": "~/apps/web/app/api/cms/[...slug]/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/cms/graphql/route.ts",
+          "target": "~/apps/web/app/api/cms/graphql/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/disable-draft/route.ts",
+          "target": "~/apps/web/app/api/disable-draft/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/draft/route.ts",
+          "target": "~/apps/web/app/api/draft/route.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/disable-draft.ts",
+          "target": "~/packages/cms-payload/routes/disable-draft.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/draft.ts",
+          "target": "~/packages/cms-payload/routes/draft.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/graphql.ts",
+          "target": "~/packages/cms-payload/routes/graphql.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/rest.ts",
+          "target": "~/packages/cms-payload/routes/rest.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routes/robots.ts",
+          "target": "~/packages/cms-payload/routes/robots.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/normalize-import-map.ts",
+          "target": "~/packages/cms-payload/scripts/normalize-import-map.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "security.ts",
+          "target": "~/packages/cms-payload/security.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "server-functions.ts",
+          "target": "~/packages/cms-payload/server-functions.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/cms-payload/tsconfig.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "typescript-config.json",
+          "target": "~/packages/cms-payload/typescript-config.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "vitest.config.ts",
+          "target": "~/packages/cms-payload/vitest.config.ts",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["cms-core", "payload-lint"]
+    },
+    {
+      "name": "cms-payload-editorial",
+      "type": "registry:item",
+      "title": "Payload editorial homepage",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/payload-editorial",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/payload"] },
+          "providerSlots": { "commerce": "forbidden" }
+        }
+      },
+      "files": [
+        {
+          "path": "registry/editorial/starter/announcements.json",
+          "target": "~/packages/cms-payload/starter/announcements.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/assets.json",
+          "target": "~/packages/cms-payload/starter/assets.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/content-model.json",
+          "target": "~/packages/cms-payload/starter/content-model.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/entries.json",
+          "target": "~/packages/cms-payload/starter/entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/navigation.json",
+          "target": "~/packages/cms-payload/starter/navigation.json",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-payload-commerce",
+      "type": "registry:item",
+      "title": "Payload Commerce integration",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/payload-commerce",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/payload"] },
+          "packages": [
+            {
+              "cwd": "packages/cms-payload",
+              "section": "dependencies",
+              "name": "@repo/commerce-core",
+              "specifier": "workspace:*"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/cms-payload/blocks.ts",
+              "slot": "blocks",
+              "module": "./commerce-schema",
+              "export": "productCollection",
+              "order": 40
+            },
+            {
+              "target": "packages/cms-payload/components/component-registry.ts",
+              "slot": "blocks",
+              "module": "./blocks/product-collection",
+              "export": "productCollection",
+              "order": 40
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "starter/announcements.json",
+          "target": "~/packages/cms-payload/starter/announcements.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/assets.json",
+          "target": "~/packages/cms-payload/starter/assets.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/content-model.json",
+          "target": "~/packages/cms-payload/starter/content-model.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/entries.json",
+          "target": "~/packages/cms-payload/starter/entries.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/navigation.json",
+          "target": "~/packages/cms-payload/starter/navigation.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "commerce-schema.ts",
+          "target": "~/packages/cms-payload/commerce-schema.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "components/blocks/product-collection.tsx",
+          "target": "~/packages/cms-payload/components/blocks/product-collection.tsx",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-payload-search",
+      "type": "registry:item",
+      "title": "Payload Search integration",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/payload-search",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": ["next-hydra/cms/payload", "next-hydra/search/algolia"]
+          },
+          "packages": [
+            {
+              "cwd": "packages/cms-payload",
+              "section": "dependencies",
+              "name": "@repo/search",
+              "specifier": "workspace:*"
+            },
+            {
+              "cwd": "packages/cms-payload",
+              "section": "dependencies",
+              "name": "@repo/search-algolia",
+              "specifier": "workspace:*"
+            }
+          ]
+        },
+        "composition": {
+          "slotBindings": [
+            {
+              "target": "packages/cms-payload/migrations/index.ts",
+              "slot": "search",
+              "module": "./20261224_181532_search_entries",
+              "export": "up"
+            },
+            {
+              "target": "packages/cms-payload/migrations/index.ts",
+              "slot": "search",
+              "module": "./20261224_181532_search_entries",
+              "export": "down"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "plugins",
+              "module": "./search/plugin",
+              "export": "searchPlugin"
+            },
+            {
+              "target": "packages/cms-payload/import-map.ts",
+              "slot": "maps",
+              "module": "./search/admin-map",
+              "export": "searchAdminMap"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "deliveries",
+              "module": "./search/tracker",
+              "export": "drainContentSearch"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "searchCommands",
+              "module": "./cli/search",
+              "export": "createCmsSearchCommand"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "search.ts",
+          "target": "~/packages/cms-payload/search.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search.test.ts",
+          "target": "~/packages/cms-payload/search.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/content-search.ts",
+          "target": "~/packages/cms-payload/lib/content-search.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/content-search.test.ts",
+          "target": "~/packages/cms-payload/lib/content-search.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/search.ts",
+          "target": "~/packages/cms-payload/cli/search.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "cli/search.test.ts",
+          "target": "~/packages/cms-payload/cli/search.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/search-maintenance.ts",
+          "target": "~/packages/cms-payload/lib/search-maintenance.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "lib/search-maintenance.test.ts",
+          "target": "~/packages/cms-payload/lib/search-maintenance.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "scripts/search.ts",
+          "target": "~/packages/cms-payload/scripts/search.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/runtime.ts",
+          "target": "~/packages/cms-payload/search/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/options.ts",
+          "target": "~/packages/cms-payload/search/options.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/plugin.ts",
+          "target": "~/packages/cms-payload/search/plugin.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/tracker.ts",
+          "target": "~/packages/cms-payload/search/tracker.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/cms/search-card/page.tsx",
+          "target": "~/apps/web/app/api/cms/search-card/page.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/apps/web/app/api/cms/search-card/layout.tsx",
+          "target": "~/apps/web/app/api/cms/search-card/layout.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/view.tsx",
+          "target": "~/packages/cms-payload/search/view.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/admin-map.ts",
+          "target": "~/packages/cms-payload/search/admin-map.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/admin.css",
+          "target": "~/packages/cms-payload/search/admin.css",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/admin.tsx",
+          "target": "~/packages/cms-payload/search/admin.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/tracker.test.ts",
+          "target": "~/packages/cms-payload/search/tracker.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/collection.ts",
+          "target": "~/packages/cms-payload/search/collection.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "search/status.ts",
+          "target": "~/packages/cms-payload/search/status.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_190222_search_visibility.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_190222_search_visibility.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_190222_search_visibility.json",
+          "target": "~/packages/cms-payload/migrations/20261224_190222_search_visibility.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_181532_search_entries.ts",
+          "target": "~/packages/cms-payload/migrations/20261224_181532_search_entries.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_181532_search_entries.json",
+          "target": "~/packages/cms-payload/migrations/20261224_181532_search_entries.json",
+          "type": "registry:file"
+        }
+      ],
+      "registryDependencies": ["search-algolia-content-writer"]
+    }
+  ]
+}

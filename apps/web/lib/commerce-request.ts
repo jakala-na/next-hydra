@@ -1,6 +1,7 @@
 /* oxlint-disable promise/prefer-await-to-callbacks -- Effect combinators compose request programs. */
 import "server-only";
 import { NextRequestApi } from "@repo/actions/next-request";
+import { currentStore } from "@repo/commerce-core/store/request";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
 
@@ -23,17 +24,16 @@ export const makeNextCommerceRequest = (
     const request = yield* NextRequestApi;
     const auth = yield* CurrentAuth;
     yield* request.connect();
-    const [cookieStore, currentAuth] = yield* Effect.all([
+    const [cookieStore, currentAuth, store] = yield* Effect.all([
       request.getCookies(),
       auth.snapshot,
+      currentStore(locale, options?.selectedStoreKey),
     ]);
 
-    return yield* makeCommerceRequest(
-      locale,
-      cookieStore,
-      currentAuth.userId,
-      options
-    );
+    return yield* makeCommerceRequest(locale, cookieStore, currentAuth.userId, {
+      ...options,
+      selectedStoreKey: store.storeKey,
+    });
   }).pipe(
     Effect.catchTags({
       AuthSessionReadFailure: terminateAuthSessionReadFailure,

@@ -1,31 +1,57 @@
 import { CartId } from "@repo/commerce-core/domain/cart";
 import { CurrencyCode } from "@repo/commerce-core/domain/money";
 import {
-  ANONYMOUS_CART_COOKIE_NAME,
   encodeAnonymousCartCookie,
   makeAnonymousCartCookie,
 } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { CommerceLocale, Store, StoreKey } from "@repo/commerce-core/store";
 /* oxlint-disable typescript/promise-function-async -- Test doubles return already-settled promises to implement asynchronous browser and cleanup ports. */
 import { describe, expect, it } from "vitest";
 
 import { CheckoutScenario } from "./checkout-scenario";
 
-const anonymousCartCookie = (cartId: string) => ({
-  name: ANONYMOUS_CART_COOKIE_NAME,
-  value: encodeAnonymousCartCookie(
-    makeAnonymousCartCookie({
-      cartId,
-      store: new Store({
-        currency: CurrencyCode.make("USD"),
-        locale: CommerceLocale.make("en-US"),
-        storeKey: StoreKey.make("default-store"),
-      }),
-    })
-  ),
-});
+const anonymousCartCookie = (cartId: string, key = "default-store") => {
+  const store = new Store({
+    currency: CurrencyCode.make("USD"),
+    locale: CommerceLocale.make("en-US"),
+    storeKey: StoreKey.make(key),
+  });
+  return {
+    name: cartCookieName(store),
+    value: encodeAnonymousCartCookie(
+      makeAnonymousCartCookie({ cartId, store })
+    ),
+  };
+};
 
 describe(CheckoutScenario, () => {
+  it("inspects and cleans up only the selected Store when multiple carts are present", async () => {
+    const seen: string[] = [];
+    const scenario = new CheckoutScenario({
+      deleteCart: (id) => {
+        seen.push(`delete ${id}`);
+        return Promise.resolve();
+      },
+      expectCardNotAuthorized: (id) => {
+        seen.push(`inspect ${id}`);
+        return Promise.resolve();
+      },
+      page: {
+        context: () => ({
+          cookies: () =>
+            Promise.resolve([
+              anonymousCartCookie("a"),
+              anonymousCartCookie("b", "second"),
+            ]),
+        }),
+      },
+    });
+    scenario.defineStore({ key: "second", currency: "USD", locale: "en-US" });
+    await scenario.expectCardNotAuthorized();
+    await scenario.dispose();
+    expect(seen).toEqual(["inspect b", "delete b"]);
+  });
   it("cleans the current anonymous Cart and its Payments during teardown", async () => {
     const cleanup: string[] = [];
     const scenario = new CheckoutScenario({

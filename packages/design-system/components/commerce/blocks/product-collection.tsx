@@ -1,3 +1,4 @@
+import { useTranslations } from "@repo/i18n";
 import type { ReactNode } from "react";
 
 import type { LivePreviewProps } from "../../../lib/types";
@@ -83,6 +84,7 @@ export function ProductCollection(props: ProductCollectionProps) {
 const SKELETON_CARDS = ["one", "two", "three"] as const;
 
 export function ProductCatalogSkeleton() {
+  const t = useTranslations("web.accessibility");
   return (
     <div role="status">
       <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
@@ -93,7 +95,7 @@ export function ProductCatalogSkeleton() {
           />
         ))}
       </div>
-      <span className="sr-only">Loading products</span>
+      <span className="sr-only">{t("products")}</span>
     </div>
   );
 }

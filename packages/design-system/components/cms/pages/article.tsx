@@ -1,14 +1,14 @@
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { LivePreviewProps } from "../../../lib/types";
-import type { ArticleImage } from "../article-card";
+import { CmsImage } from "../image";
+import type { CmsImageData } from "../image";
 
 type ArticlePageProps = {
   livePreviewProps?: LivePreviewProps<["title", "summary", "body", "image"]>;
   additionalContent?: ReactNode;
   body: ReactNode;
-  image?: ArticleImage;
+  image?: CmsImageData;
   publishedAt?: string;
   summary: string;
   title: string;
@@ -48,15 +48,13 @@ export function ArticlePage({
         <div className="container my-12 max-w-6xl">
           <div
             {...livePreviewProps?.image}
-            className="relative aspect-[16/9] overflow-hidden rounded-xl bg-muted"
+            className="overflow-hidden rounded-xl bg-muted"
           >
-            <Image
-              alt={image.altText}
-              className="object-cover"
-              fill
+            <CmsImage
+              image={image}
+              fallbackClassName="aspect-video"
               preload
-              sizes="(min-width: 1280px) 1152px, 100vw"
-              src={image.url}
+              sizes="(min-width: 72rem) 68rem, (min-width: 64rem) calc(100vw - 4rem), (min-width: 48rem) calc(100vw - 3rem), calc(100vw - 2rem)"
             />
           </div>
         </div>

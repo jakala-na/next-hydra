@@ -13,14 +13,15 @@ export const contentCollection: SearchCollection = {
       title: content.contentCard.title,
     };
   },
-  autocompleteLabel: "Content",
+  autocompleteLabel: "content",
   autocompleteOrder: 0,
   facets: [],
   fallbackSymbol: "§",
   id: "resources",
   indexName: "content",
-  label: "Resources",
+  label: "resources",
+  showMoreLabel: "showResources",
   layout: "row",
-  paginationLabel: "Resource results pagination",
+  paginationLabel: "resourcesPagination",
   resultType: "resource",
 };

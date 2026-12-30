@@ -106,6 +106,15 @@
       },
       "navigation": {
         "members": "Mitglieder und Einladungen"
+      },
+      "companySwitcher": {
+        "switcher": "Firmenauswahl",
+        "context": "Einkaufskontext",
+        "switchUnit": "Geschäftseinheit wechseln",
+        "personal": "Privater Einkauf",
+        "company": "Einkaufendes Unternehmen",
+        "actingAs": "Einkauf für {name}",
+        "loading": "Firmenzugriff wird geladen"
       }
     }
   }

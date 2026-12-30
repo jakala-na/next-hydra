@@ -15,7 +15,10 @@ const resolve = createSelectionResolver({
 
 export const slots = {
   auth: { label: "Auth", options: ["clerk", "workos", "none"] },
-  cms: { label: "CMS", options: ["drupal", "contentstack", "contentful"] },
+  cms: {
+    label: "CMS",
+    options: ["drupal", "contentstack", "contentful", "payload"],
+  },
   commerce: {
     label: "Commerce",
     options: ["shopify", "commercetools", "none"],
@@ -32,6 +35,11 @@ const site = {
 
 // Marketing labels and the order in which we offer the choices.
 const cards = [
+  {
+    hint: "Separate content by hostname or path.",
+    id: "payload-brands",
+    label: "Payload Brands",
+  },
   {
     hint: "Save products for later.",
     id: "commerce-shopping-lists",

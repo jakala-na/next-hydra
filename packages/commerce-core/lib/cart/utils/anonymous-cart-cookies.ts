@@ -4,7 +4,6 @@ import { CommerceLocale, StoreKey } from "@repo/commerce-core/store";
 import type { Store } from "@repo/commerce-core/store";
 import { Option, Schema } from "effect";
 
-export const ANONYMOUS_CART_COOKIE_NAME = "cart";
 const CART_COOKIE_MAX_AGE_DAYS = 90;
 
 export class AnonymousCartCookie extends Schema.Class<AnonymousCartCookie>(

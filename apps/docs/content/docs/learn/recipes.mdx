@@ -7,6 +7,17 @@ A **recipe** lists the files, dependencies and settings the CLI needs to install
 
 Some recipes depend on more than one service. For example, choosing a commerce platform adds a product collection block to your CMS.
 
+## What a Payload project includes
+
+The base provider installs the editor, PostgreSQL migrations and the Local API queries. Your choices determine the blocks available in the editor and the files used for [content imports](/docs/cookbook/your-own-content).
+
+| Selection | What changes |
+| --- | --- |
+| Payload without Commerce | The homepage starts with a hero and featured guides. |
+| Payload with Commerce | Product Collection becomes available to editors and appears between the hero and guides. The Commerce provider supplies the products. |
+| Algolia | The [Search plugin](/docs/cookbook/search-payload) adds indexing hooks, a private tracker and admin controls. |
+| [Payload Brands](/docs/learn/add-ons#payload-brands) | A tenant plugin scopes content and routes by brand. This option requires Commerce and Search to be disabled. |
+
 ## Storefront choices
 
 A storefront uses one [purchasing model](/docs/learn/customers). In **B2C**, customers buy for themselves. In **B2B**, buyers place orders for a company. B2B includes a company registration form, an approval API and a staff interface for reviewing requests.
@@ -48,7 +59,7 @@ For B2C, commercetools offers both checkout options. Shopify always hosts checko
 
 Use one `--recipe` flag per choice and `--yes` to skip the prompts. The CLI checks the combination before writing any files.
 
-For a B2C store, both platforms support hosted checkout. Set `CMS` to `contentful`, `contentstack` or `drupal`, and `COMMERCE` to `shopify` or `commercetools`.
+For a B2C store, both platforms support hosted checkout. Set `CMS` to `contentful`, `contentstack`, `drupal` or `payload`, and `COMMERCE` to `shopify` or `commercetools`.
 
 ```bash
 pnpm create next-hydra@latest my-store --yes \

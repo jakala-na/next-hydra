@@ -169,6 +169,17 @@
         "shippingAddressRestricted": "This address cannot receive one or more cart items.",
         "policyUnavailable": "Checkout availability could not be verified.",
         "taxUnavailable": "Tax could not be calculated. Please try again or contact support."
+      },
+      "order": {
+        "place": "Place order",
+        "placing": "Placing order…",
+        "confirmed": "Order confirmed",
+        "number": "Order {number}",
+        "pending": "Payment finalization is pending.",
+        "processing": "Order placement is still being confirmed. Retry to check the status.",
+        "endingIn": "{brand} ending in {lastFour}",
+        "unavailable": "This card action is unavailable in this browser.",
+        "authenticationFailed": "Card authentication could not be completed."
       }
     }
   }

@@ -13,7 +13,23 @@
         "maximum": "Maximum",
         "apply": "Toepassen",
         "showLess": "Minder tonen",
-        "showMore": "Meer tonen"
+        "showMore": "Meer tonen",
+        "catalog": "Productcatalogus",
+        "title": "Producten",
+        "description": "Ontdek de beschikbare producten in je regio.",
+        "search": "Producten zoeken",
+        "sort": "Sorteren op",
+        "sortProducts": "Producten sorteren",
+        "relevance": "Relevantie",
+        "priceAsc": "Prijs van laag naar hoog",
+        "priceDesc": "Prijs van hoog naar laag",
+        "unavailable": "Producten zoeken is niet beschikbaar",
+        "loading": "Producten laden…",
+        "empty": "Geen producten gevonden",
+        "change": "Wijzig of verwijder een filter.",
+        "count": "{count, plural, one {# product} other {# producten}}",
+        "pagination": "Pagina’s van de productcatalogus",
+        "filterLabel": "Productfilters"
       }
     }
   }

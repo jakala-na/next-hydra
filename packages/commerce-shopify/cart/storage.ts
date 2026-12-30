@@ -1,6 +1,3 @@
-import { createHash } from "node:crypto";
-
-import "server-only";
 import {
   CartAccessDenied,
   CartLineItemNotFound,
@@ -9,7 +6,9 @@ import {
   CartWriteOutcomeUnknown,
   CurrentCartUnavailable,
 } from "@repo/commerce-core/domain/cart-errors";
+import "server-only";
 import type { CartOperation } from "@repo/commerce-core/domain/cart-errors";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCartStorage } from "@repo/commerce-core/services/current-cart-storage";
 import { Context, Effect, Layer, Option, Ref, Schema } from "effect";
@@ -35,7 +34,7 @@ import { mapCart } from "./mapping";
 import { ShopifyCartPersistence } from "./persistence";
 import { CartResponse, MutationResult } from "./schema";
 import type { ShopifyCart } from "./schema";
-import { CART_COOKIE_NAME, ShopifyCartSession } from "./session";
+import { ShopifyCartSession } from "./session";
 
 const readFailure =
   (operation: CartOperation) => (failure: ShopifyRequestFailure) =>
@@ -82,21 +81,12 @@ export const cartStorageLayerWith = <R>(
         request: Effect.Effect<A, ShopifyRequestFailure, CommerceContext>
       ) => request.pipe(Effect.provideService(CommerceContext, context));
       const persistence = yield* ShopifyCartPersistence;
-      const cookieName = buyer.companyLocationId
-        ? `${CART_COOKIE_NAME}.${createHash("sha256")
-            .update(
-              JSON.stringify([
-                buyer.customerId,
-                buyer.companyLocationId,
-                store.storeKey,
-                store.locale,
-              ])
-            )
-            .digest("hex")
-            .slice(0, 20)}`
-        : CART_COOKIE_NAME;
+      const cookieName = cartCookieName(
+        store,
+        principal._tag === "CustomerCommercePrincipal" ? principal : undefined
+      );
       const cookie = yield* persistence.read(cookieName);
-      const initialId =
+      const currentCookie =
         Option.isSome(cookie) &&
         cookie.value.shop === client.storeDomain &&
         cookie.value.storeKey === store.storeKey &&
@@ -106,15 +96,16 @@ export const cartStorageLayerWith = <R>(
           (cookie.value.buyer === undefined &&
             buyer.scope !== undefined &&
             buyer.companyLocationId === undefined))
-          ? cookie.value.id
+          ? cookie.value
           : undefined;
-      const credential = yield* Ref.make(initialId);
+      const credential = yield* Ref.make(currentCookie?.id);
       const synchronizationPending = yield* Ref.make(
         (buyer.synchronizationPending ?? false) ||
-          (buyer.tokenFingerprint !== undefined &&
-            initialId !== undefined &&
-            Option.isSome(cookie) &&
-            cookie.value.tokenFingerprint !== buyer.tokenFingerprint)
+          // Signing in can synchronize one Store while others still hold guest carts.
+          (currentCookie !== undefined &&
+            (currentCookie.buyer !== buyer.scope ||
+              (buyer.tokenFingerprint !== undefined &&
+                currentCookie.tokenFingerprint !== buyer.tokenFingerprint)))
       );
       const { country } = storefrontContext(store);
 

@@ -1,0 +1,62 @@
+---
+title: Index Payload pages
+description: Connect Algolia, verify published results and manage the search index from Payload or the CLI.
+---
+
+Select **Payload** and **Algolia** when creating the project. This installs the Search plugin, a private Search Entries collection and the `cms search` commands. The editor and storefront share the same application. There is no inbound indexing webhook to configure.
+
+## Connect Algolia
+
+Follow [Getting started](/docs/getting-started) with **Algolia** enabled in the project creation step. If you provisioned the CMS before configuring the writer, its published pages can wait for the first backfill.
+
+Create a private file outside the repository at `$HOME/.config/my-site/algolia.env` with `ALGOLIA_APPLICATION_ID`, `ALGOLIA_ADMIN_API_KEY` and `ALGOLIA_REGION` (`us` or `eu` for Query Suggestions). Use a unique index prefix per environment. For a storefront, also supply the Commerce connector settings in your [setup guide](/docs/operate/setup-guide).
+
+```bash
+settings="$HOME/.config/my-site/algolia.env"
+pnpm --filter cli cli --env-file "$settings" search provision --index-prefix my-site-dev --dry-run
+pnpm --filter cli cli --env-file "$settings" search provision --index-prefix my-site-dev \
+  --store local --output "$HOME/.config/my-site/search.env"
+```
+
+Review the planned indexes before running the second command. The default includes every configured locale. Merge the generated runtime settings into `apps/web/.env`, preserving the existing Payload values. For content search, check these settings in particular.
+
+| Setting | Use |
+| --- | --- |
+| `ALGOLIA_APPLICATION_ID` and `ALGOLIA_INDEX_PREFIX` | Select the destination |
+| `ALGOLIA_SEARCH_API_KEY` | Search-only access |
+| `ALGOLIA_CONTENT_INDEX_NAME` | The Content index used by both Web and the writer |
+| `ALGOLIA_CONTENT_WRITE_API_KEY` | Server-side access to browse, upsert and delete records in this index |
+
+Keep the admin key out of Web. Restart Web after changing credentials. Backfill the published pages and check the tracker.
+
+```bash
+pnpm --filter cli cli cms search reindex
+pnpm --filter cli cli cms search status
+```
+
+## Verify a change
+
+1. In `/cms`, add a distinctive phrase to an article body and save a draft. The public result should still reflect the prior publication.
+2. Publish the translation. Open **Tools → Search indexing** at `/cms/search-index`. Find the title, inspect its status and open the card preview.
+3. Search for the phrase at `/search` in the same locale. The preview uses current Payload data, so this separate search confirms delivery to Algolia.
+4. Uncheck **Include in internal search** in the sidebar and publish. That translation should disappear from search while its public URL remains available. Check it again and publish to restore the result.
+
+## How updates reach the index
+
+The plugin tracks a page, locale and destination in the same PostgreSQL transaction as the content change. After the request, Next.js reads committed changes and fetches the latest published pages. The writer skips unchanged results. An image edit refreshes pages whose cards use it. Withdrawal or deletion removes the corresponding result.
+
+Each result uses `pages:<id>:<locale>` as its object ID. `locales` filters results, `contentCard` supplies display fields and `searchText` includes plain text from article bodies and page blocks. The tracker stores status and a fingerprint. Algolia can be rebuilt from published content without resaving pages.
+
+## Maintain the index
+
+The dashboard widget summarizes progress. Use **Tools → Search indexing** for individual pages and failures. A failed write leaves the published page available. Correct the reported cause and choose **Retry failed** or use the CLI.
+
+| Command after `pnpm --filter cli cli` | Effect |
+| --- | --- |
+| `cms search status` | Show local tracker counts |
+| `cms search index` | Process pending and failed changes, including external Local API writes after commit |
+| `cms search reindex` | Rebuild from published content and prune stale results |
+| `cms search prune --dry-run` | List orphaned results, including missed deletions |
+| `cms search clear --dry-run` | Preview removal of page results and tracker state |
+
+Review the destination before removing `--dry-run`. Reindex, prune and clear accept repeated `--id` flags to limit the scope to particular pages across locales. Clearing leaves the hooks active. Run reindex to restore results. Prefer the CLI for large rebuilds that could exceed an admin request timeout.

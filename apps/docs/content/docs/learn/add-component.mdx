@@ -1,6 +1,6 @@
 ---
 title: Adding a component
-description: Build a testimonial component and connect it to Contentful, Contentstack or Drupal Canvas.
+description: Build a testimonial component and connect it to Contentful, Contentstack, Payload or Drupal Canvas.
 ---
 
 Define the testimonial in your design system so you can reuse it across projects. The CMS package maps the fields your editors fill out to the component’s props.
@@ -15,7 +15,7 @@ Create `packages/design-system/components/cms/blocks/testimonial.tsx`.
 
 ## Define the CMS fields
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 Contentful stores the testimonial as an entry that multiple pages can reference. Create a **Testimonial** content type with API ID `testimonial`.
@@ -67,13 +67,31 @@ slots: {}
 ```
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+In `packages/cms-payload/block-schemas.ts`, add a block alongside `hero`. A plain textarea is sufficient for this quote.
+
+```ts
+export const testimonial: Block = {
+  slug: "testimonial",
+  fields: [
+    { name: "customerName", type: "text", required: true },
+    { name: "quote", type: "textarea", required: true },
+    { name: "company", type: "text" },
+  ],
+};
+```
+
+Import `testimonial` in `packages/cms-payload/blocks.ts` and append it to `pageBlocks`. The surrounding blocks field already handles localization.
+
+</Tab>
 </Tabs>
 
 ## Map CMS fields to props [#where-the-data-comes-from]
 
 Map **Customer name** to `author` in the CMS block. For Contentful and Contentstack, keep the GraphQL fragment in the same `.tsx` file as the component that reads it.
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 Refresh the GraphQL schema from the project root.
@@ -246,11 +264,39 @@ export default function CanvasTestimonial({
 ```
 
 </Tab>
+<Tab value="Payload" forceMount>
+
+With the Payload environment loaded, regenerate the page types so TypeScript recognizes the new `blockType`.
+
+```bash
+pnpm --filter @repo/cms-payload generate
+```
+
+In `packages/cms-payload/components/blocks/editorial.tsx`, use the existing `BlockProps` and narrow the block before reading its fields.
+
+```tsx
+import { Testimonial } from "@repo/design-system/components/cms/blocks/testimonial";
+
+export function testimonial({ block }: BlockProps) {
+  if (block.blockType !== "testimonial") return null;
+  return (
+    <Testimonial
+      author={block.customerName}
+      quote={block.quote}
+      company={block.company ?? undefined}
+    />
+  );
+}
+```
+
+If you selected Search, handle `block.blockType === "testimonial"` in `bodyText` in `lib/content-search.ts` before reading `block.title`. Return `[block.customerName, block.quote]` to include those fields in body search.
+
+</Tab>
 </Tabs>
 
 ## Add the block to the page
 
-<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal"]}>
+<Tabs groupId="cms" persist items={["Contentful", "Contentstack", "Drupal", "Payload"]}>
 <Tab value="Contentful" forceMount>
 
 The page query already includes `...PageBlocks` on `componentsCollection.items`. Add `TestimonialBlock` to the selection and dependency list in `packages/cms-contentful/components/block-fragments.ts`. Keep any other blocks in your project.
@@ -386,6 +432,13 @@ pnpm --filter @repo/cms-drupal canvas:workbench
 ```
 
 In a second terminal, run `pnpm --filter @repo/drupal dev:web`. In Drupal, open **Homepage (Canvas)** at `/canvas-homepage` and select your local frontend. Canvas loads the registry from `/api/canvas/components`. Add **Testimonial** from the component library.
+
+</Tab>
+<Tab value="Payload" forceMount>
+
+In `packages/cms-payload/components/component-registry.ts`, import `testimonial` from `./blocks/editorial` and add it to `blockRenderers`. Its property name must match the schema slug.
+
+[Create and review the migration](/docs/operate/local-development#after-you-change-content-types) before using the block. Restart Web, open a landing page at `/cms` and add **Testimonial** under **Blocks**. Save a draft to check the result. Adding an editor block alone does not extend the portable JSON import format.
 
 </Tab>
 </Tabs>

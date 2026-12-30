@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@repo/design-system/lib/utils";
-import { useFormatter } from "@repo/i18n";
+import { useFormatter, useTranslations } from "@repo/i18n";
 
 interface PriceFormat_SaleProps extends React.HTMLAttributes<HTMLDivElement> {
   originalPrice: number;
@@ -24,11 +24,12 @@ const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
   showSavePercentage = false,
 }) => {
   const format = useFormatter();
+  const t = useTranslations("web.product");
 
   const isSale = salePrice !== undefined && salePrice < originalPrice;
   const effectivePrice = isSale ? salePrice : originalPrice;
   const savePercentage = isSale
-    ? ((originalPrice - salePrice) / originalPrice) * 100
+    ? (originalPrice - salePrice) / originalPrice
     : 0;
 
   return (
@@ -76,7 +77,12 @@ const PriceFormat_Sale: React.FC<PriceFormat_SaleProps> = ({
                 classNameSalePercentage
               )}
             >
-              Save {Math.round(savePercentage)}%
+              {t("savePercentage", {
+                discount: format.number(savePercentage, {
+                  style: "percent",
+                  maximumFractionDigits: 0,
+                }),
+              })}
             </span>
           )}
         </>

@@ -1,6 +1,6 @@
 "use client";
-
 import { Button } from "@repo/design-system/components/ui/button";
+import { useTranslations } from "@repo/i18n";
 import { ShoppingCart } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -15,12 +15,13 @@ export function CartButtonClient({
   onOpen,
   flyout,
 }: CartButtonProps) {
+  const t = useTranslations("web.accessibility");
   return (
     <div className="relative">
       <Button
         variant="ghost"
         size="icon"
-        aria-label="Open cart"
+        aria-label={t("cart")}
         className="relative"
         data-cart-trigger=""
         onClick={onOpen}

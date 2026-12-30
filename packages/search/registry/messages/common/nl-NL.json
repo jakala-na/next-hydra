@@ -1,0 +1,33 @@
+{
+  "web": {
+    "search": {
+      "search": "Zoeken",
+      "combined": "Producten en informatie",
+      "description": "Vind alles wat je zoekt op één plek.",
+      "all": "Alles",
+      "products": "Producten",
+      "resources": "Informatie",
+      "content": "Inhoud",
+      "types": "Soorten zoekresultaten",
+      "results": "{count, plural, one {# resultaat} other {# resultaten}}",
+      "showProducts": "Meer producten tonen",
+      "showResources": "Meer informatie tonen",
+      "loading": "Zoekresultaten laden…",
+      "empty": "Geen resultaten gevonden",
+      "unavailable": "Zoeken is niet beschikbaar",
+      "retry": "Probeer het straks opnieuw.",
+      "clear": "Zoekopdracht wissen",
+      "heading": "Zoekresultaten",
+      "allResults": "Alle resultaten bekijken",
+      "query": "Zoeken naar ‘{query}’",
+      "cancel": "Annuleren",
+      "previous": "Vorige",
+      "next": "Volgende",
+      "page": "Ga naar pagina {page}",
+      "morePages": "Meer pagina’s",
+      "productsPagination": "Productpagina’s",
+      "resourcesPagination": "Informatiepagina’s",
+      "readGuide": "Gids lezen"
+    }
+  }
+}

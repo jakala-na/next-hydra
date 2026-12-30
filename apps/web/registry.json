@@ -116,6 +116,13 @@
                 "configuration": "call",
                 "finalConfiguration": "call"
               }
+            },
+            {
+              "source": "apps/web/registry/templates/robots.template.ts",
+              "target": "apps/web/app/[locale]/robots.txt/route.ts",
+              "slots": {
+                "robots": "call"
+              }
             }
           ]
         }
@@ -131,11 +138,6 @@
         {
           "path": "app/[locale]/[[...url]]/page.tsx",
           "target": "~/apps/web/app/[locale]/[[...url]]/page.tsx",
-          "type": "registry:file"
-        },
-        {
-          "path": "app/[locale]/robots.txt/route.ts",
-          "target": "~/apps/web/app/[locale]/robots.txt/route.ts",
           "type": "registry:file"
         },
         {

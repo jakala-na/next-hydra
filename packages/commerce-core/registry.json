@@ -124,8 +124,8 @@
             {
               "target": "apps/web/app/[locale]/layout.tsx",
               "slot": "regionSelector",
-              "module": "@repo/commerce-core/store/store-selector",
-              "export": "StoreSelector"
+              "module": "@repo/commerce-core/store/region-selector",
+              "export": "StoreRegionSelector"
             },
             {
               "target": "apps/web/app/[locale]/orders/[id]/loading.tsx",
@@ -141,6 +141,11 @@
             }
           ],
           "templates": [
+            {
+              "source": "packages/commerce-core/registry/templates/tenant.template.ts",
+              "target": "packages/commerce-core/store/tenant.ts",
+              "slots": { "tenant": "members" }
+            },
             {
               "source": "packages/commerce-core/registry/templates/email-order-page.template.tsx",
               "target": "apps/web/app/[locale]/orders/[id]/page.tsx",
@@ -1080,8 +1085,23 @@
           "type": "registry:file"
         },
         {
+          "path": "store/fixture.ts",
+          "target": "~/packages/commerce-core/store/fixture.ts",
+          "type": "registry:file"
+        },
+        {
           "path": "store/index.ts",
           "target": "~/packages/commerce-core/store/index.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store/region-selector.tsx",
+          "target": "~/packages/commerce-core/store/region-selector.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "store/request.ts",
+          "target": "~/packages/commerce-core/store/request.ts",
           "type": "registry:file"
         },
         {

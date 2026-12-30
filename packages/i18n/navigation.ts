@@ -22,5 +22,6 @@ export const redirect: (args: {
   forcePrefix?: boolean;
 }) => never = _redirect;
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: next-intl spreads the Next.js router at runtime, but its published return type predates the bfcacheId field added in Next.js 16.3.
-const useRouter = _useRouter as typeof useNextRouter;
+const useRouter = _useRouter as () => ReturnType<typeof useNextRouter> &
+  ReturnType<typeof _useRouter>;
 export { getPathname, Link, usePathname, useRouter };

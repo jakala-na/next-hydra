@@ -1,4 +1,6 @@
 /* oxlint-disable eslint/require-await -- Async React act flushes Suspense retries scheduled by synchronous renders. */
+import { NextIntlClientProvider } from "@repo/i18n";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { act, Suspense, use } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -70,9 +72,15 @@ describe("Customer area layout", () => {
           >
             <Suspense
               fallback={
-                <CustomerAreaContentSkeleton>
-                  <div />
-                </CustomerAreaContentSkeleton>
+                <NextIntlClientProvider
+                  locale="en-US"
+                  messages={getMessageCatalog("en-US")}
+                  timeZone="UTC"
+                >
+                  <CustomerAreaContentSkeleton>
+                    <div />
+                  </CustomerAreaContentSkeleton>
+                </NextIntlClientProvider>
               }
             >
               <Content content={content} />

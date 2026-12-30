@@ -5,6 +5,11 @@ import { NextResponse } from "next/server";
 import { FindEmailOrderInput } from "../domain/order-access";
 import { orderAccessLinksLayer } from "../lib/orders/access-links";
 import { OrderAccessLinks } from "../services/order-access-links";
+import {
+  storeFromHeaders,
+  storefrontOriginFromHeaders,
+} from "../store/request";
+import { tenantHeaders } from "../store/tenant";
 
 /** Separate Orders keep separate credentials; locale only changes presentation. */
 export const emailOrderAccessCookieName = (orderId: string) =>
@@ -42,10 +47,17 @@ export const emailOrderAccessHandler =
       return new Response(null, { headers, status: 404 });
     }
     const input = parsed.value;
+    const store = tenantHeaders
+      ? storeFromHeaders(locale, request.headers)
+      : undefined;
     const verified = await Effect.runPromise(
       Effect.gen(function* () {
         const access = yield* (yield* OrderAccessLinks).verify(input.token);
-        return Option.isSome(access) && access.value.orderId === input.id;
+        return (
+          Option.isSome(access) &&
+          access.value.orderId === input.id &&
+          (!store || access.value.storeKey === store.storeKey)
+        );
       }).pipe(
         Effect.provide(links),
         Effect.match({
@@ -60,8 +72,12 @@ export const emailOrderAccessHandler =
         status: verified === false ? 404 : 503,
       });
     }
-    const path = `/${input.locale}/orders/${encodeURIComponent(input.id)}`;
-    const response = NextResponse.redirect(new URL(path, url), {
+    const prefix = tenantHeaders
+      ? (request.headers.get(tenantHeaders.prefix) ?? "")
+      : "";
+    const path = `/${input.locale}${prefix}/orders/${encodeURIComponent(input.id)}`;
+    const origin = storefrontOriginFromHeaders(request.headers) ?? url.origin;
+    const response = NextResponse.redirect(new URL(path, origin), {
       headers,
       status: 303,
     });
@@ -72,7 +88,7 @@ export const emailOrderAccessHandler =
         httpOnly: true,
         path: "/",
         sameSite: "lax",
-        secure: url.protocol === "https:",
+        secure: origin.startsWith("https://"),
       }
     );
     return response;

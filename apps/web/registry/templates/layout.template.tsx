@@ -38,9 +38,14 @@ async function PageShell({
   children: ReactNode;
   locale: Locale;
 }) {
-  const navigation = await getNavigation(locale);
+  const navigation: Awaited<ReturnType<typeof getNavigation>> & {
+    homeHref?: string;
+  } = await getNavigation(locale);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: getPathname returns a string; the localized home path is this layout's own route.
-  const homeHref = getPathname({ href: "/", locale }) as Route;
+  const homeHref = getPathname({
+    href: navigation.homeHref ?? "/",
+    locale,
+  }) as Route;
   const localize = (href: string) => {
     const [, firstSegment] = href.split(/[/?#]/u);
     return href.startsWith("/") &&

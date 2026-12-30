@@ -106,6 +106,15 @@
       },
       "navigation": {
         "members": "Membri e inviti"
+      },
+      "companySwitcher": {
+        "switcher": "Selezione azienda",
+        "context": "Contesto di acquisto",
+        "switchUnit": "Cambia unità aziendale",
+        "personal": "Acquisti personali",
+        "company": "Azienda acquirente",
+        "actingAs": "Acquisti per {name}",
+        "loading": "Caricamento dell’accesso aziendale"
       }
     }
   }

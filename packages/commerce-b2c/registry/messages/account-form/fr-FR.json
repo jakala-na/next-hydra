@@ -1,18 +1,18 @@
 {
   "web": {
     "customerAccount": {
-      "saved": "Saved successfully.",
-      "saving": "Saving...",
+      "saved": "Enregistrement réussi.",
+      "saving": "Enregistrement…",
       "errors": {
-        "invalidInput": "Please review your details and complete all required fields.",
-        "unauthenticated": "Sign in before saving your details.",
-        "emailRequired": "Add an email address to your sign-in account before continuing.",
-        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
-        "unavailable": "We could not save your details right now. Please try again.",
+        "invalidInput": "Vérifiez vos informations et remplissez tous les champs obligatoires.",
+        "unauthenticated": "Connectez-vous avant d’enregistrer vos informations.",
+        "emailRequired": "Ajoutez une adresse e-mail à votre compte avant de continuer.",
+        "emailConflict": "Cette adresse e-mail est déjà associée à un compte. Connectez-vous avec ce compte ou contactez l’assistance.",
+        "unavailable": "Impossible d’enregistrer vos informations pour le moment. Veuillez réessayer.",
         "addressNotFound": "Cette adresse n’est plus disponible. Actualisez votre compte.",
         "defaultAddressRemoval": "Définissez une autre adresse par défaut avant de supprimer celle-ci. Ajoutez une nouvelle adresse si nécessaire.",
         "addressOutcomeUnknown": "La modification de l’adresse n’a pas pu être confirmée. Actualisez votre compte avant de réessayer.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "contextUnavailable": "Votre compte personnel est indisponible. Terminez sa configuration et réessayez.",
         "addressRejected": "L’adresse n’a pas été acceptée. Vérifiez le pays, la région, le code postal et la rue."
       }
     }

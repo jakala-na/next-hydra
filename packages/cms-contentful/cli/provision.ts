@@ -16,13 +16,11 @@ import { toUserError } from "@repo/cli-core/user-error";
 import type { ContentModel } from "@repo/cms-core";
 import {
   contentSetupFlags,
+  contentDirectoryFlag,
   setupContent,
   validateContentCommerce,
 } from "@repo/cms-core/cli";
-import {
-  loadContentProfile,
-  validateContentProfile,
-} from "@repo/cms-core/profile";
+import { loadContentProfile } from "@repo/cms-core/profile";
 import {
   Config,
   ConfigProvider,
@@ -37,7 +35,7 @@ import { Command, Flag } from "effect/cli";
 import { resolveEntry } from "../lib/content";
 import { fetchGraphql } from "../lib/graphql";
 import { pageQuery } from "../lib/page-query";
-import { starterContent } from "./content-model";
+import { starterDirectory } from "./content-model";
 import { contentfulDestination } from "./destination";
 import { syncGraphql } from "./generate";
 import type { GenerateGraphql } from "./generate";
@@ -60,12 +58,7 @@ const flags = {
   ...targetFlags,
   bindingsFile: contentSetupFlags.bindingsFile,
   commerceDirectory: contentSetupFlags.commerceDirectory,
-  directory: Flag.String("directory").pipe(
-    Flag.optional,
-    Flag.withDescription(
-      "Import this profile instead of the built-in editorial starter"
-    )
-  ),
+  directory: contentDirectoryFlag(starterDirectory),
   productionUrl: Flag.String("production-url").pipe(
     Flag.optional,
     Flag.withDescription("HTTPS origin for the preview URL template")
@@ -142,8 +135,7 @@ export function provisionCommand<E, R>(
             Effect.provideService(ConfigProvider.ConfigProvider, provider)
           );
           const { delivery, preview } = settings;
-          const { stateDirectory } = options;
-          const directory = Option.getOrUndefined(options.directory);
+          const { directory, stateDirectory } = options;
           const origin = Option.getOrUndefined(options.productionUrl);
           const secret = Option.getOrElse(settings.secret, () =>
             Redacted.make(randomBytes(32).toString("base64url"))
@@ -165,10 +157,11 @@ export function provisionCommand<E, R>(
                   "Use at least 32 characters for CONTENTFUL_PREVIEW_SECRET."
                 );
               }
-              const content =
-                directory === undefined
-                  ? validateContentProfile(starterContent(installed), installed)
-                  : loadContentProfile(directory, installed);
+              const content = loadContentProfile(
+                directory,
+                installed,
+                starterDirectory
+              );
               if (
                 !content.entries.some(
                   (entry) =>
@@ -222,7 +215,7 @@ export function provisionCommand<E, R>(
               {
                 bindingsFile: options.bindingsFile,
                 commerceDirectory: options.commerceDirectory,
-                directory: directory ?? ".",
+                directory,
                 plan: false,
                 profile,
                 stateDirectory,

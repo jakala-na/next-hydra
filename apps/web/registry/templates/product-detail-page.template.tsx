@@ -21,7 +21,7 @@ export async function generateMetadata({
   return await generateMetadataHandler({ locale, slug });
 }
 
-export default async function ProductDetail({
+async function ProductDetail({
   params,
   searchParams,
 }: PageProps<"/[locale]/products/[slug]">) {
@@ -30,21 +30,27 @@ export default async function ProductDetail({
     notFound();
   }
   return (
+    <ProductDetailPage
+      slug={slug}
+      locale={locale}
+      searchParams={
+        /*{% echo slots.productSearchParams.open %}*/
+        searchParams
+        /*{% echo slots.productSearchParams.close %}*/
+      }
+    />
+  );
+}
+
+export default function Page(props: PageProps<"/[locale]/products/[slug]">) {
+  return (
     <ArchitectureBoundary
       name="Product page"
       description="Shows a placeholder while product details load."
       streaming
     >
       <Suspense fallback={<ProductDetailSkeleton />}>
-        <ProductDetailPage
-          slug={slug}
-          locale={locale}
-          searchParams={
-            /*{% echo slots.productSearchParams.open %}*/
-            searchParams
-            /*{% echo slots.productSearchParams.close %}*/
-          }
-        />
+        <ProductDetail {...props} />
       </Suspense>
     </ArchitectureBoundary>
   );

@@ -101,7 +101,7 @@ export function toCanvasArticleTeaser(
     return;
   }
 
-  const sourceImage = article.field_image?.field_media_image;
+  const sourceImage = article.field_image?.article_card;
   const image = sourceImage?.src
     ? {
         altText: sourceImage.alt ?? "",

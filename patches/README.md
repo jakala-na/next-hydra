@@ -22,3 +22,7 @@ Drupal compositions select a matching set of SDK patches. Remove each patch when
 - Headless Next 0.10.1 resolves the generated Turbopack registry relative to the web application while scanning components from the provider root.
 - Headless React 0.7.1 provides a server entry point for the component registry. Its client providers receive context and rendered children only.
 - Workbench 0.12.0 supports component discovery and mock selection. Nested entity keys keep their original Drupal spelling for JSON render.
+
+## Payload Sharp transformer 4.0.0-beta.15
+
+With `fit: "cover"` and `withoutEnlargement: true`, the transformer skips its focal point calculation when a source dimension is smaller than the requested size. The patch fits the target rectangle inside the oriented source before selecting the resize path. It accounts for EXIF orientation once. Remove the patch when the upstream transformer passes the small portrait and focal point test in the Payload provider.

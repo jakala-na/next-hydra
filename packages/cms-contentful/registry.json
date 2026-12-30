@@ -132,7 +132,7 @@
               "id": "cms.content",
               "title": "Plan the starter content",
               "order": 10,
-              "detail": "Optional. The installed homepage recipe supplies the starter for both data init and provision. Pass --directory to provision an edited profile.",
+              "detail": "Optional. The installed starter and custom sources use the same JSON format. Pass --directory to provision an edited profile.",
               "commands": [
                 "pnpm --filter cli cli cms data init --directory ./content",
                 "pnpm --filter cli cli cms data setup --directory ./content --plan"
@@ -580,6 +580,21 @@
           "type": "registry:file"
         },
         {
+          "path": "starter/announcements.json",
+          "target": "~/packages/cms-contentful/starter/announcements.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/assets.json",
+          "target": "~/packages/cms-contentful/starter/assets.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/navigation.json",
+          "target": "~/packages/cms-contentful/starter/navigation.json",
+          "type": "registry:file"
+        },
+        {
           "path": "tsconfig.json",
           "target": "~/packages/cms-contentful/tsconfig.json",
           "type": "registry:file"
@@ -611,8 +626,18 @@
       },
       "files": [
         {
-          "path": "registry/editorial/recipe/homepage.ts",
-          "target": "~/packages/cms-contentful/recipe/homepage.ts",
+          "path": "registry/editorial/recipe/model.ts",
+          "target": "~/packages/cms-contentful/recipe/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/content-model.json",
+          "target": "~/packages/cms-contentful/starter/content-model.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "registry/editorial/starter/entries.json",
+          "target": "~/packages/cms-contentful/starter/entries.json",
           "type": "registry:file"
         },
         {
@@ -675,8 +700,18 @@
       },
       "files": [
         {
-          "path": "recipe/homepage.ts",
-          "target": "~/packages/cms-contentful/recipe/homepage.ts",
+          "path": "recipe/model.ts",
+          "target": "~/packages/cms-contentful/recipe/model.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/content-model.json",
+          "target": "~/packages/cms-contentful/starter/content-model.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "starter/entries.json",
+          "target": "~/packages/cms-contentful/starter/entries.json",
           "type": "registry:file"
         },
         {

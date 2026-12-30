@@ -22,6 +22,10 @@ Feature: Combined Product and Resource search
       | Products  | Show more Products  |
       | Resources | Show more Resources |
 
+  Scenario: Read resources in another storefront language
+    When the visitor browses Resources in French
+    Then the resource links and their labels use French
+
   Scenario Outline: Browse all paged results for one result type
     Given a visitor searches for "excavator"
     When the visitor chooses "<Action>" from the All tab

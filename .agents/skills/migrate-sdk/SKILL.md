@@ -61,6 +61,7 @@ import {
   Tracking,
 } from "migrate-sdk";
 import { defineMigrationCliConfig } from "migrate-sdk/cli";
+
 import { bookSource, publishBook, saveBook, store } from "./books.ts";
 
 const books = MigrationDefinition.make({

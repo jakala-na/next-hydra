@@ -3,12 +3,12 @@ import { Effect } from "effect";
 
 import { currentCartOperationFailure } from "../domain/cart-errors";
 import {
-  ANONYMOUS_CART_COOKIE_NAME,
   ANONYMOUS_CART_COOKIE_OPTIONS,
   encodeAnonymousCartCookie,
   // oxlint-disable-next-line anti-slop-effect/no-service-constructor-imports -- This pure factory creates a cookie value, not an Effect service.
   makeAnonymousCartCookie,
 } from "../lib/cart/utils/anonymous-cart-cookies";
+import { cartCookieName } from "../lib/current-cart/cookie";
 import type { CurrentCartCookie } from "../lib/current-cart/cookie";
 import type { Store } from "../store";
 
@@ -20,7 +20,7 @@ export const makeCurrentCartCookie = (
   const currentCartCookie: CurrentCartCookie = {
     clear: () =>
       Effect.sync(() => {
-        cookieStore.delete(ANONYMOUS_CART_COOKIE_NAME);
+        cookieStore.delete(cartCookieName(store));
       }).pipe(
         Effect.catchDefect(() => Effect.void),
         Effect.asVoid
@@ -30,7 +30,7 @@ export const makeCurrentCartCookie = (
         catch: currentCartOperationFailure,
         try: () => {
           cookieStore.set(
-            ANONYMOUS_CART_COOKIE_NAME,
+            cartCookieName(store),
             encodeAnonymousCartCookie(
               makeAnonymousCartCookie({ cartId, store })
             ),

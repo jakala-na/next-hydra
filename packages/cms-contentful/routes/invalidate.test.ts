@@ -191,9 +191,9 @@ describe("direct Contentful invalidation", () => {
     await expect(post(article)).resolves.toMatchObject({ status: 200 });
     const tags = operations.revalidateTag.mock.calls.map(([tag]) => tag);
     const paths = operations.revalidatePath.mock.calls.map(([route]) => route);
-    expect(paths.toSorted()).toEqual(
-      ["/story", "/été"].flatMap(internalPaths).toSorted()
-    );
+    const expectedPaths = ["/story", "/été"].flatMap(internalPaths);
+    expect(paths).toHaveLength(expectedPaths.length);
+    expect(paths).toEqual(expect.arrayContaining(expectedPaths));
     expect(tags).toEqual(
       expect.arrayContaining(["entry:section", "entry:story", "sitemap"])
     );

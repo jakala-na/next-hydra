@@ -1,4 +1,4 @@
-import { cmsProxy } from "@repo/cms/proxy";
+import { cmsProxy, isCmsRoute } from "@repo/cms/proxy";
 import { cmsFrameAncestors } from "@repo/cms/security";
 import { i18nProxy } from "@repo/i18n/proxy";
 import {
@@ -9,6 +9,7 @@ import {
 import type { NoseconeOptions } from "@repo/security/proxy";
 import { createNEMO } from "@zanreal/nemo";
 import type { GlobalMiddlewareConfig, MiddlewareConfig } from "@zanreal/nemo";
+import type { NextFetchEvent, NextRequest } from "next/server";
 
 import { env } from "./env";
 /*{% echo imports %}*/
@@ -20,6 +21,9 @@ export const config = {
     "/api/auth/:path*",
     "/api/search/:path*",
     /*{% endif %}*/
+    "/api/cms/:path*",
+    "/api/draft",
+    "/api/disable-draft",
   ],
 };
 const securityOptions = {
@@ -54,14 +58,28 @@ const globalMiddlewares: GlobalMiddlewareConfig = {
     securityProxy,
     cmsProxy,
     (request) => {
-      if (!request.nextUrl.pathname.startsWith("/api")) {
+      if (
+        !request.nextUrl.pathname.startsWith("/api") &&
+        !isCmsRoute(request.nextUrl.pathname)
+      ) {
         return localizeRequest(request);
       }
     },
   ],
 };
 const middlewares: MiddlewareConfig = { "/": () => undefined };
-export default /*{% echo slots.proxy.open %}*/ createNEMO(
-  middlewares,
-  globalMiddlewares /*{% echo slots.proxy.close %}*/
-);
+const cmsAwareProxy = createNEMO(middlewares, globalMiddlewares);
+const [applicationProxy] = [
+  /*{% echo slots.proxy.open %}*/
+  cmsAwareProxy,
+  /*{% echo slots.proxy.close %}*/
+] as const;
+
+export default async function proxy(
+  request: NextRequest,
+  event: NextFetchEvent
+) {
+  return await (
+    isCmsRoute(request.nextUrl.pathname) ? cmsAwareProxy : applicationProxy
+  )(request, event);
+}

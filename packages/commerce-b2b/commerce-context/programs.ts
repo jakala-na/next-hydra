@@ -4,7 +4,7 @@ import { AuthSessionAdapter } from "@repo/auth-contract/session";
 import { CommerceBusinessUnitId } from "@repo/commerce-core/domain/commerce-account";
 import { AuthUserId } from "@repo/commerce-core/domain/commerce-request-context";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
-import { resolveStore, CommerceLocale } from "@repo/commerce-core/store";
+import { currentStore } from "@repo/commerce-core/store/request";
 import type { Locale } from "@repo/i18n/types";
 import { Effect } from "effect";
 
@@ -30,7 +30,7 @@ export const selectCompanyProgram = Effect.fn(
   const memberships =
     yield* accounts.listBusinessUnitMembershipsForCustomerInStore(
       customerId,
-      resolveStore({ locale: CommerceLocale.make(locale) })
+      yield* currentStore(locale)
     );
   if (
     !memberships.some(
@@ -66,7 +66,7 @@ export const companyNavigationProgram = (locale: Locale) =>
     const memberships =
       yield* accounts.listBusinessUnitMembershipsForCustomerInStore(
         customerId,
-        resolveStore({ locale: CommerceLocale.make(locale) })
+        yield* currentStore(locale)
       );
     if (!memberships.length) {
       return undefined;

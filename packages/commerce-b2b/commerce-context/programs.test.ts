@@ -10,6 +10,7 @@ import {
   CommerceBusinessUnitMembership,
 } from "@repo/commerce-core/domain/commerce-account";
 import { CommerceBuyerAccounts } from "@repo/commerce-core/services/commerce-buyer-accounts";
+import { storefrontHeaders } from "@repo/commerce-core/store/fixture";
 import { Effect, Layer } from "effect";
 
 import { companyNavigationProgram, selectCompanyProgram } from "./programs";
@@ -54,6 +55,7 @@ it.effect(
         }),
         Layer.succeed(NextRequestApi, {
           connect: () => Effect.void,
+          getHeaders: () => Effect.succeed(storefrontHeaders("en-US")),
           getCookies: () =>
             Effect.succeed({
               delete: () => undefined,

@@ -1,0 +1,65 @@
+[
+  {
+    "blocks": [
+      {
+        "body": [
+          {
+            "children": [
+              {
+                "text": "Explore equipment, practical guides and support for your next project."
+              }
+            ],
+            "type": "paragraph"
+          }
+        ],
+        "key": "welcome",
+        "links": [
+          {
+            "entryKey": "maintenance-guide",
+            "label": "Read our guide"
+          }
+        ],
+        "tagline": "Built for your business",
+        "title": "Equipment and expertise for every job",
+        "type": "hero"
+      },
+      {
+        "key": "equipment",
+        "limit": 3,
+        "title": "Featured equipment",
+        "type": "product-collection"
+      },
+      {
+        "articleKeys": ["maintenance-guide"],
+        "key": "guides",
+        "title": "Equipment guides",
+        "type": "featured-articles"
+      }
+    ],
+    "key": "home",
+    "locale": "en-US",
+    "path": "/",
+    "published": true,
+    "title": "Home",
+    "type": "page"
+  },
+  {
+    "body": [
+      {
+        "children": [
+          {
+            "text": "Inspect equipment before every shift, track operating conditions, and follow up on maintenance findings."
+          }
+        ],
+        "type": "paragraph"
+      }
+    ],
+    "key": "maintenance-guide",
+    "locale": "en-US",
+    "path": "/resources/preventive-maintenance-checklist",
+    "published": true,
+    "summary": "Turn inspections and service intervals into a repeatable routine.",
+    "title": "A practical preventive maintenance checklist",
+    "type": "article"
+  }
+]

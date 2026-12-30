@@ -52,6 +52,8 @@ A `provision` command changes the service itself. It can create content types, i
 
 Check `--help` for `--plan` or `--dry-run` to preview changes when the command supports it.
 
+Payload and Contentful install [starter or custom content](/docs/cookbook/your-own-content) during provisioning. For Payload, use `cms provision --local` for Docker or [`cms provision` with a private environment file](/docs/operate/deploy-payload) for hosted PostgreSQL. Later schema changes use `cms migrate`.
+
 <Callout title="Reinstalling Drupal">
   Running `cms provision` again reinstalls the DDEV site and replaces its
   credentials.

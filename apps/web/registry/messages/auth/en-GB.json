@@ -5,7 +5,11 @@
       "signUp": "Sign Up",
       "signIn": "Sign in",
       "signOut": "Sign out",
-      "user": "User"
+      "user": "User",
+      "impersonation": "Customer impersonation",
+      "actingAs": "{staff} is using the customer account for {customer}.",
+      "endImpersonation": "End impersonation",
+      "staff": "Staff"
     }
   }
 }

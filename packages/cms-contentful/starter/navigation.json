@@ -1,0 +1,36 @@
+[
+  {
+    "brandName": "TitanMach",
+    "footerDescription": "Explore equipment, practical guides and support for your next project.",
+    "footerItems": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Home"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "maintenance-guide",
+          "label": "Equipment guides"
+        }
+      }
+    ],
+    "items": [
+      {
+        "link": {
+          "entryKey": "home",
+          "label": "Home"
+        }
+      },
+      {
+        "link": {
+          "entryKey": "maintenance-guide",
+          "label": "Equipment guides"
+        }
+      }
+    ],
+    "key": "main",
+    "locale": "en-US"
+  }
+]

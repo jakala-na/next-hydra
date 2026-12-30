@@ -660,15 +660,15 @@
         "nextHydra": {
           "id": "next-hydra/recipe/search/algolia-content-writer",
           "kind": "recipe",
-          "compatibility": {
-            "requires": [
-              "next-hydra/search/algolia",
-              "next-hydra/cms/contentful"
-            ]
-          }
+          "compatibility": { "requires": ["next-hydra/search/algolia"] }
         }
       },
       "files": [
+        {
+          "path": "content-indexer.test.ts",
+          "target": "~/packages/search-algolia/content-indexer.test.ts",
+          "type": "registry:file"
+        },
         {
           "path": "content-indexer.ts",
           "target": "~/packages/search-algolia/content-indexer.ts",

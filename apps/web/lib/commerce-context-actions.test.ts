@@ -5,6 +5,7 @@ import {
   BUSINESS_UNIT_COOKIE_NAME,
   BUSINESS_UNIT_COOKIE_OPTIONS,
 } from "@repo/commerce-b2b/commerce-context/business-unit-cookie";
+import { storefrontHeaders } from "@repo/commerce-core/store/fixture";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -17,6 +18,7 @@ const makeTestLayer = (options: {
   Layer.mergeAll(
     Layer.succeed(NextRequestApi, {
       connect: () => Effect.void,
+      getHeaders: () => Effect.succeed(storefrontHeaders("en-US")),
       getCookies: () =>
         Effect.succeed({
           delete: () => {

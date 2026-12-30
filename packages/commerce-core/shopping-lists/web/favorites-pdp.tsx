@@ -3,6 +3,7 @@ import { resolveShoppingListBuyer } from "@repo/commerce-core/shopping-lists/web
 import { getTranslations } from "@repo/i18n";
 import { Effect, Option } from "effect";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 import type { ProductDetailExtensionProps } from "../../product/product-detail-extensions";
@@ -15,6 +16,7 @@ async function FavoriteProductDetailContent({
   locale,
   product,
 }: ProductDetailExtensionProps) {
+  await connection();
   const t = await getTranslations({ locale, namespace: "web.shoppingLists" });
   const result = await NextCommerce.runPromise(
     Effect.gen(function* () {

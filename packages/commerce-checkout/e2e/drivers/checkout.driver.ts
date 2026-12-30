@@ -3,7 +3,6 @@ import { CartDriver } from "@repo/commerce-core/e2e/drivers/cart.driver";
 import { expectMoney } from "@repo/commerce-core/e2e/drivers/money.driver";
 import type { ProductDriver } from "@repo/commerce-core/e2e/drivers/product.driver";
 import type { ShippingOptionExpectation } from "@repo/commerce-core/e2e/shipping-options-test-control";
-import { ANONYMOUS_CART_COOKIE_NAME } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
 import { expect } from "@repo/e2e-testing";
 import type { APIRequestContext, Locator, Page } from "@repo/e2e-testing";
 
@@ -11,7 +10,10 @@ import type { CheckoutScenario } from "../checkout-scenario";
 
 type CheckoutLifecycle = Pick<
   CheckoutScenario,
-  "afterPaymentOptionsSaved" | "rememberCart"
+  | "afterPaymentOptionsSaved"
+  | "rememberCart"
+  | "cartCookieName"
+  | "matchesCartCookie"
 >;
 
 const droppedPlacementCompletions = new WeakMap<Page, Promise<void>>();
@@ -355,15 +357,15 @@ export class CheckoutDriver {
 
   async clearConsumedCartCookieAndReload(): Promise<void> {
     await this.#page.context().clearCookies({
-      name: ANONYMOUS_CART_COOKIE_NAME,
+      name: this.#lifecycle.cartCookieName(),
     });
     await this.#page.reload();
   }
 
   async expectCartCookieCleared(): Promise<void> {
     const cookies = await this.#page.context().cookies();
-    const cartCookie = cookies.find(
-      (cookie) => cookie.name === ANONYMOUS_CART_COOKIE_NAME
+    const cartCookie = cookies.find((cookie) =>
+      this.#lifecycle.matchesCartCookie(cookie.name)
     );
     expect(cartCookie).toBeUndefined();
   }

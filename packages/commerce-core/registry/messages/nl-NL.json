@@ -1,6 +1,7 @@
 {
   "web": {
     "product": {
+      "savePercentage": "Bespaar {discount}",
       "addToCart": "Toevoegen aan winkelwagentje",
       "quoteRequest": "Vraag een offerte aan",
       "priceStartsAt": "Prijs vanaf {price}",
@@ -160,6 +161,22 @@
       "home": "Home",
       "products": "Producten",
       "categoryFallback": "Categorie"
+    },
+    "currentRegion": "Huidige regio",
+    "accessibility": {
+      "cart": "Winkelwagen openen",
+      "decrease": "Aantal verlagen",
+      "increase": "Aantal verhogen",
+      "zoomOut": "Uitzoomen",
+      "zoomIn": "Inzoomen",
+      "close": "Sluiten",
+      "image": "Afbeelding",
+      "products": "Producten laden",
+      "details": "Persoonlijke productgegevens laden",
+      "pricing": "Persoonlijke prijzen laden",
+      "orders": "Bestellingen laden",
+      "order": "Bestelling laden",
+      "saved": "Opgeslagen producten laden"
     }
   }
 }

@@ -1,3 +1,5 @@
+import { NextIntlClientProvider } from "@repo/i18n";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -87,13 +89,19 @@ function render(
   });
   return page
     ? renderToStaticMarkup(
-        <PageRenderer
+        <NextIntlClientProvider
           locale="en-US"
-          references={[]}
-          inspect={inspect}
-          page={page}
-          localize={(href) => href}
-        />
+          messages={getMessageCatalog("en-US")}
+          timeZone="UTC"
+        >
+          <PageRenderer
+            locale="en-US"
+            references={[]}
+            inspect={inspect}
+            page={page}
+            localize={(href) => href}
+          />
+        </NextIntlClientProvider>
       )
     : undefined;
 }

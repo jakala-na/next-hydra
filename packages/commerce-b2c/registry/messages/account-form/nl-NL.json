@@ -1,18 +1,18 @@
 {
   "web": {
     "customerAccount": {
-      "saved": "Saved successfully.",
-      "saving": "Saving...",
+      "saved": "Opgeslagen.",
+      "saving": "Opslaan…",
       "errors": {
-        "invalidInput": "Please review your details and complete all required fields.",
-        "unauthenticated": "Sign in before saving your details.",
-        "emailRequired": "Add an email address to your sign-in account before continuing.",
-        "emailConflict": "This email belongs to an existing account. Sign in with that account or contact support.",
-        "unavailable": "We could not save your details right now. Please try again.",
+        "invalidInput": "Controleer je gegevens en vul alle verplichte velden in.",
+        "unauthenticated": "Log in voordat je je gegevens opslaat.",
+        "emailRequired": "Voeg een e-mailadres toe aan je account om door te gaan.",
+        "emailConflict": "Dit e-mailadres hoort bij een bestaand account. Log in met dat account of neem contact op met de klantenservice.",
+        "unavailable": "We konden je gegevens niet opslaan. Probeer het opnieuw.",
         "addressNotFound": "Dit adres is niet meer beschikbaar. Vernieuw je accountpagina.",
         "defaultAddressRemoval": "Stel eerst een ander adres in als standaard. Voeg indien nodig een nieuw adres toe.",
         "addressOutcomeUnknown": "De adreswijziging kon niet worden bevestigd. Vernieuw je accountpagina voordat je het opnieuw probeert.",
-        "contextUnavailable": "Your personal account is unavailable. Complete account setup and try again.",
+        "contextUnavailable": "Je persoonlijke account is niet beschikbaar. Rond de configuratie af en probeer het opnieuw.",
         "addressRejected": "Het adres is niet geaccepteerd. Controleer het land, de regio, de postcode en de straat."
       }
     }

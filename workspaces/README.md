@@ -21,6 +21,10 @@ The same command updates an existing workspace. All application files are physic
 | shopify-b2c-contentful | Contentful, Clerk, Shopify B2C hosted checkout and catalog data | web.shopify-b2c-contentful.localhost |
 | cms-contentstack | Contentstack and Algolia content search | web.cms-contentstack.localhost |
 | cms-drupal | Minimal Drupal CMS | web.cms-drupal.localhost |
+| [cms-payload](cms-payload/README.md) | Payload standalone CMS, embedded editor, Docker PostgreSQL | web.cms-payload.localhost |
+| [cms-payload-brands](cms-payload-brands/README.md) | Payload with optional brand routing and tenant isolation | web.cms-payload-brands.localhost |
+| [storefront-payload-brands](storefront-payload-brands/README.md) | Payload Brands with shared and separate commercetools Stores | localhost:3068 |
+| [storefront-payload](storefront-payload/README.md) | Payload, WorkOS, commercetools B2B and Algolia | web.storefront-payload.localhost |
 | commercetools-b2c | Contentstack, Clerk, Algolia, B2C custom checkout and all applicable add-ons | web.commercetools-b2c.localhost |
 | commercetools-b2b | Contentstack, WorkOS, Algolia, B2B custom checkout and all applicable add-ons | web.commercetools-b2b.localhost |
 | commercetools-b2b-drupal | Drupal, WorkOS, Algolia, B2B custom checkout and all applicable add-ons | web.commercetools-b2b-drupal.localhost |
@@ -158,14 +162,16 @@ pnpm --dir workspaces/commercetools-b2b --filter cli cli --help
 
 Compose materializes and installs the selected application; it does not run application tasks or remote provisioning. Run `dev`, `build`, `typecheck` and browser tests inside that application's own dependency graph, just as in a scaffolded project. For a single app, use `pnpm exec turbo run build --filter=<app>` from the composed root. Typecheck and tests need no credentials. Builds do, because they validate the environment and prerender pages from the configured services.
 
-The initial Contentful provider validates GraphQL responses with runtime schemas. Contentstack and Drupal include the GraphQL schema and types of the content model their code queries, so they typecheck before a CMS is connected. One schema covers all Commerce selections of a CMS; CMS-only applications get the model without product collections. CMS provisioning regenerates both files from the new site. After a later model change, run:
+For [standalone Payload](cms-payload/README.md), [Payload Brands](cms-payload-brands/README.md) or the [Payload storefront](storefront-payload/README.md), compose without `--copy-env` on first installation. Local provisioning creates `apps/web/.env` and refuses to overwrite an existing one. Payload uses generated Local API types, an import map and reviewed SQL migrations. See [schema and editor changes](../packages/cms-payload/README.md#schema-and-editor-changes).
+
+Contentful, Contentstack and Drupal include the GraphQL schema and types so they can typecheck before a CMS is connected. CMS-only applications get the model without product collections. After a model change, regenerate the schema and types in the corresponding workspace.
 
 ```sh
 pnpm --dir workspaces/cms-contentstack --filter cli cli \
   --env-file /absolute/path/to/cms-runtime.env cms generate
 ```
 
-When a recipe changes the shipped model, provision a site from it, generate, and copy `schema.graphql` and `graphql-env.d.ts` back to the canonical source that `compose <name> --explain` reports: `packages/cms-<provider>/gql/` for Commerce or `packages/cms-<provider>/registry/editorial/gql/` for CMS-only. The query cache depends on the selected providers and stays local.
+When a GraphQL recipe changes the shipped model, provision a site from it, generate, and copy `schema.graphql` and `graphql-env.d.ts` back to the canonical source that `compose <name> --explain` reports: `packages/cms-<provider>/gql/` for Commerce or `packages/cms-<provider>/registry/editorial/gql/` for CMS-only. The query cache depends on the selected providers and stays local.
 
 ## Lint and type verification
 
@@ -226,6 +232,7 @@ Keep the existing Vercel projects and Git connections, and update their Root Dir
 | --- | --- |
 | Contentstack CMS | `workspaces/cms-contentstack/apps/web` |
 | Drupal CMS | `workspaces/cms-drupal/apps/web` |
+| [Payload CMS](cms-payload/README.md#standalone-vercel-demo) | `workspaces/cms-payload/apps/web` |
 | Commercetools B2B (production E2E reference) | `workspaces/commercetools-b2b/apps/web`, `apps/api`, `apps/admin` |
 | Commercetools B2B with Drupal | `workspaces/commercetools-b2b-drupal/apps/web`, `apps/api`, `apps/admin` |
 | Commercetools B2C | `workspaces/commercetools-b2c/apps/web`, `apps/api`, `apps/admin` |

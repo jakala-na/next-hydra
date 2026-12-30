@@ -24,6 +24,8 @@ export const localization = {
     country: locale.slice(-2),
     currency: currencies.get(locale) ?? "EUR",
     isDefault: true,
+    tenants: ["test-brand"],
+    orderLinkOrigin: `https://${locale.toLowerCase()}.example.test`,
     locale,
     storeKey: ["en-GB", "fr-FR", "de-DE"].includes(locale)
       ? "de-fr-uk"

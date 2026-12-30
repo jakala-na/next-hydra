@@ -1,5 +1,6 @@
 import { NextRequestApi } from "@repo/actions/next-request";
 import { NextServer } from "@repo/actions/next-server";
+import { storefrontHeaders } from "@repo/commerce-core/store/fixture";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vitest";
 
@@ -91,6 +92,7 @@ describe("Commerce action cache policy", () => {
     const layer = Layer.mergeAll(
       Layer.succeed(NextRequestApi, {
         connect: () => Effect.void,
+        getHeaders: () => Effect.succeed(storefrontHeaders("en-US")),
         getCookies: () => Effect.die("not used"),
         getLocale: () => Effect.succeed("en-US" as const),
       }),

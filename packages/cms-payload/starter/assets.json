@@ -1,0 +1,62 @@
+[
+  {
+    "key": "excavator",
+    "source": "media/article-excavator-selection.jpg",
+    "alt": {
+      "en-US": "Two compact excavators working at an urban construction site",
+      "en-CA": "Two compact excavators working at an urban construction site",
+      "fr-CA": "Deux pelles compactes à l’œuvre sur un chantier urbain",
+      "fr-FR": "Deux pelles compactes à l’œuvre sur un chantier urbain",
+      "es-ES": "Dos excavadoras compactas en una obra urbana",
+      "de-DE": "Zwei Kompaktbagger auf einer städtischen Baustelle",
+      "it-IT": "Due escavatori compatti in un cantiere urbano",
+      "pt-PT": "Duas escavadoras compactas numa obra urbana",
+      "nl-NL": "Twee compacte graafmachines op een bouwplaats in de stad"
+    }
+  },
+  {
+    "key": "maintenance-guide",
+    "source": "media/article-preventive-maintenance.jpg",
+    "alt": {
+      "en-US": "Technician inspecting industrial equipment with a checklist",
+      "en-CA": "Technician inspecting industrial equipment with a checklist",
+      "fr-CA": "Technicien qui inspecte de l’équipement industriel à l’aide d’une liste de vérification",
+      "fr-FR": "Technicien qui inspecte de l’équipement industriel à l’aide d’une liste de contrôle",
+      "es-ES": "Técnico con una lista de control revisando maquinaria industrial",
+      "de-DE": "Techniker prüft eine Industrieanlage anhand einer Checkliste",
+      "it-IT": "Tecnico che controlla un macchinario industriale con una lista di verifica",
+      "pt-PT": "Técnico a inspecionar equipamento industrial com uma lista de verificação",
+      "nl-NL": "Monteur controleert een industriële installatie met een checklist"
+    }
+  },
+  {
+    "key": "ground-pressure",
+    "source": "media/article-ground-pressure.jpg",
+    "alt": {
+      "en-US": "Large tracked industrial excavator displayed outdoors",
+      "en-CA": "Large tracked industrial excavator displayed outdoors",
+      "fr-CA": "Grande pelle industrielle sur chenilles exposée à l’extérieur",
+      "fr-FR": "Grande pelle industrielle sur chenilles exposée à l’extérieur",
+      "es-ES": "Excavadora de cadenas de gran tamaño al aire libre",
+      "de-DE": "Großer Kettenbagger im Freien",
+      "it-IT": "Grande escavatore cingolato all’aperto",
+      "pt-PT": "Escavadora de rastos de grande porte ao ar livre",
+      "nl-NL": "Grote rupsgraafmachine in de buitenlucht"
+    }
+  },
+  {
+    "key": "hero",
+    "source": "media/equipment-hero.webp",
+    "alt": {
+      "en-US": "Heavy industrial excavator on a construction site",
+      "en-CA": "Heavy industrial excavator on a construction site",
+      "fr-CA": "Pelle industrielle lourde sur un chantier",
+      "fr-FR": "Pelle industrielle lourde sur un chantier",
+      "es-ES": "Excavadora pesada en una obra",
+      "de-DE": "Schwerer Bagger auf einer Baustelle",
+      "it-IT": "Escavatore pesante in cantiere",
+      "pt-PT": "Escavadora pesada numa obra",
+      "nl-NL": "Zware graafmachine op een bouwplaats"
+    }
+  }
+]

@@ -4,10 +4,13 @@ import type {
   ShippingOptionExpectation,
   ShippingOptionsExpectation,
 } from "@repo/commerce-core/e2e/shipping-options-test-control";
+import { decodeAnonymousCartCookie } from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
 import {
-  ANONYMOUS_CART_COOKIE_NAME,
-  decodeAnonymousCartCookie,
-} from "@repo/commerce-core/lib/cart/utils/anonymous-cart-cookies";
+  cartCookieName,
+  cartCookiePattern,
+} from "@repo/commerce-core/lib/current-cart/cookie";
+import { Store } from "@repo/commerce-core/store";
+import { Schema } from "effect";
 
 export interface StoreExpectation {
   readonly currency: string;
@@ -121,6 +124,21 @@ export class CheckoutScenario {
     this.#store = store;
   }
 
+  cartCookieName(): string | RegExp {
+    if (!this.#store) {
+      return cartCookiePattern;
+    }
+    const { key, currency, locale } = this.#store;
+    return cartCookieName(
+      Schema.decodeSync(Store)({ storeKey: key, currency, locale })
+    );
+  }
+
+  matchesCartCookie(name: string): boolean {
+    const target = this.cartCookieName();
+    return this.#store ? name === target : cartCookiePattern.test(name);
+  }
+
   requireStore(): StoreExpectation {
     if (this.#store === undefined) {
       throw new Error("The scenario does not define a Store");
@@ -196,7 +214,7 @@ export class CheckoutScenario {
     }
     const cookies = await this.#options.page.context().cookies();
     const anonymousCart = cookies
-      .filter(({ name }) => name === ANONYMOUS_CART_COOKIE_NAME)
+      .filter(({ name }) => this.matchesCartCookie(name))
       .map(({ value }) => decodeAnonymousCartCookie(value))
       .find((cart) => cart !== null);
     const cartId = anonymousCart?.cartId ?? this.#currentCartId;
@@ -220,7 +238,7 @@ export class CheckoutScenario {
   async observeAnonymousCart(): Promise<void> {
     const cookies = await this.#options.page.context().cookies();
     for (const { name, value } of cookies) {
-      if (name !== ANONYMOUS_CART_COOKIE_NAME) {
+      if (!this.matchesCartCookie(name)) {
         continue;
       }
       const cart = decodeAnonymousCartCookie(value);

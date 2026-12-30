@@ -1,0 +1,238 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jakala-na/next-hydra/main/packages/create-next-hydra/schema/source-registry.json",
+  "items": [
+    {
+      "name": "cms-payload-brands",
+      "type": "registry:item",
+      "title": "Payload Brands",
+      "description": "Opt-in brand isolation and domain or directory routing for Payload.",
+      "docs": "Use a new database for this POC. For Commerce, use a dedicated domain or subdomain per brand with an empty path prefix. Directory routing is unsupported for Commerce. Configure Store assignments in site-config. Search is unavailable. See packages/cms-payload-brands/README.md.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/add-on/payload-brands",
+          "kind": "add-on",
+          "compatibility": { "requires": ["next-hydra/cms/payload"] }
+        }
+      },
+      "registryDependencies": ["cms-payload-brands-runtime"],
+      "files": []
+    },
+    {
+      "name": "cms-payload-brands-runtime",
+      "type": "registry:item",
+      "title": "Payload Brands implementation",
+      "description": "Opt-in brand isolation and domain or directory routing for Payload.",
+      "docs": "Use a new database for this POC. For Commerce, use a dedicated domain or subdomain per brand with an empty path prefix. Directory routing is unsupported for Commerce. Configure Store assignments in site-config. Search is unavailable. See packages/cms-payload-brands/README.md.",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/payload-brands",
+          "kind": "recipe",
+          "compatibility": { "requires": ["next-hydra/cms/payload"] },
+          "packages": [
+            {
+              "cwd": "apps/web",
+              "section": "dependencies",
+              "name": "@payloadcms/plugin-multi-tenant",
+              "specifier": "4.0.0-beta.15"
+            },
+            {
+              "cwd": "packages/cms-payload",
+              "section": "dependencies",
+              "name": "@payloadcms/plugin-multi-tenant",
+              "specifier": "4.0.0-beta.15"
+            }
+          ],
+          "providerSlots": { "search": "forbidden" },
+          "conditionalDependencies": [
+            {
+              "providers": ["commerce"],
+              "items": ["cms-payload-brands-commerce"]
+            }
+          ]
+        },
+        "composition": {
+          "templates": [
+            {
+              "source": "packages/cms-payload-brands/registry/migrations.template.ts",
+              "target": "packages/cms-payload-brands/migrations/index.ts",
+              "slots": { "commerce": "members" }
+            }
+          ],
+          "slotBindings": [
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "plugins",
+              "module": "../cms-payload-brands/plugin",
+              "export": "brandsPlugin"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "scopes",
+              "module": "../cms-payload-brands/runtime",
+              "export": "brandScopes"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "proxies",
+              "module": "../cms-payload-brands/runtime",
+              "export": "brandProxy"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "previewPaths",
+              "module": "../cms-payload-brands/runtime",
+              "export": "brandPreviewPaths"
+            },
+            {
+              "target": "packages/cms-payload/extensions.ts",
+              "slot": "tenants",
+              "module": "../cms-payload-brands/imports",
+              "export": "brandImports"
+            },
+            {
+              "target": "packages/cms-payload/import-map.ts",
+              "slot": "maps",
+              "module": "../cms-payload-brands/import-map",
+              "export": "brandImportMap"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "access.ts",
+          "target": "~/packages/cms-payload-brands/access.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "featured-articles-field.tsx",
+          "target": "~/packages/cms-payload-brands/featured-articles-field.tsx",
+          "type": "registry:file"
+        },
+        {
+          "path": "import-map.ts",
+          "target": "~/packages/cms-payload-brands/import-map.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "imports.ts",
+          "target": "~/packages/cms-payload-brands/imports.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_014242_v4_brands_initial.json",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_014242_v4_brands_initial.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_014242_v4_brands_initial.ts",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_014242_v4_brands_initial.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_140429_portable_content.json",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_140429_portable_content.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "migrations/20261224_140429_portable_content.ts",
+          "target": "~/packages/cms-payload-brands/migrations/20261224_140429_portable_content.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "package.json",
+          "target": "~/packages/cms-payload-brands/package.json",
+          "type": "registry:file"
+        },
+        {
+          "path": "plugin.ts",
+          "target": "~/packages/cms-payload-brands/plugin.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "README.md",
+          "target": "~/packages/cms-payload-brands/README.md",
+          "type": "registry:file"
+        },
+        {
+          "path": "routing.test.ts",
+          "target": "~/packages/cms-payload-brands/routing.test.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "routing.ts",
+          "target": "~/packages/cms-payload-brands/routing.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "runtime.ts",
+          "target": "~/packages/cms-payload-brands/runtime.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "store.ts",
+          "target": "~/packages/cms-payload-brands/store.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tenant-headers.ts",
+          "target": "~/packages/cms-payload-brands/tenant-headers.ts",
+          "type": "registry:file"
+        },
+        {
+          "path": "tsconfig.json",
+          "target": "~/packages/cms-payload-brands/tsconfig.json",
+          "type": "registry:file"
+        }
+      ]
+    },
+    {
+      "name": "cms-payload-brands-commerce",
+      "type": "registry:item",
+      "title": "Payload tenant Store assignments",
+      "meta": {
+        "nextHydra": {
+          "id": "next-hydra/recipe/cms/payload-brands-commerce",
+          "kind": "recipe",
+          "compatibility": {
+            "requires": [
+              "next-hydra/recipe/cms/payload-brands",
+              "next-hydra/package/commerce/core"
+            ],
+            "conflicts": ["next-hydra/add-on/commerce-storefront-api"]
+          }
+        },
+        "composition": {
+          "starterTenants": ["atlas", "boreal"],
+          "slotBindings": [
+            {
+              "target": "packages/cms-payload-brands/migrations/index.ts",
+              "slot": "commerce",
+              "module": "./20261229_010000_product_collections",
+              "export": "up"
+            },
+            {
+              "target": "packages/cms-payload-brands/migrations/index.ts",
+              "slot": "commerce",
+              "module": "./20261229_010000_product_collections",
+              "export": "down"
+            },
+            {
+              "target": "packages/commerce-core/store/tenant.ts",
+              "slot": "tenant",
+              "module": "../../cms-payload-brands/tenant-headers",
+              "export": "payloadTenant"
+            }
+          ]
+        }
+      },
+      "files": [
+        {
+          "path": "migrations/20261229_010000_product_collections.ts",
+          "target": "~/packages/cms-payload-brands/migrations/20261229_010000_product_collections.ts",
+          "type": "registry:file"
+        }
+      ]
+    }
+  ]
+}

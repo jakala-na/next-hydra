@@ -1,15 +1,14 @@
 import type { ContentModel } from "@repo/cms-core";
-import { defaultContent } from "@repo/cms-core/default-content";
 
-import { baseModel, homepage } from "../recipe/homepage";
+import { baseModel } from "../recipe/model";
+
+export const starterDirectory = `${import.meta.dirname}/../starter`;
 
 export function contentfulModel(): ContentModel {
   return {
     ...baseModel,
     blockTypes: [...baseModel.blockTypes, "featured-articles"],
     locales: [baseModel.defaultLocale],
+    systemPublicationDate: true,
   };
 }
-
-export const starterContent = (model: ContentModel) =>
-  defaultContent(model, homepage);

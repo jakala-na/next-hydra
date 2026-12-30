@@ -54,7 +54,7 @@
           "field_image": {
             "__type": "image",
             "__url": null,
-            "field_media_image": {
+            "article_card": {
               "alt": "Two compact excavators working at an urban construction site",
               "height": 1000,
               "src": "/article-excavator-selection.jpg",
@@ -78,7 +78,7 @@
           "field_image": {
             "__type": "image",
             "__url": null,
-            "field_media_image": {
+            "article_card": {
               "alt": "Large tracked industrial excavator displayed outdoors",
               "height": 1000,
               "src": "/article-ground-pressure.jpg",
@@ -102,7 +102,7 @@
           "field_image": {
             "__type": "image",
             "__url": null,
-            "field_media_image": {
+            "article_card": {
               "alt": "Technician inspecting industrial equipment with a checklist",
               "height": 1000,
               "src": "/article-preventive-maintenance.jpg",

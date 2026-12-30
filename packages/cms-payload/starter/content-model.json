@@ -1,0 +1,24 @@
+{
+  "blockTypes": [
+    "hero",
+    "rich-text",
+    "product-collection",
+    "featured-articles",
+    "latest-articles"
+  ],
+  "defaultLocale": "en-US",
+  "entryTypes": ["page", "article"],
+  "key": "site",
+  "locales": [
+    "en-US",
+    "en-CA",
+    "fr-CA",
+    "fr-FR",
+    "es-ES",
+    "de-DE",
+    "it-IT",
+    "pt-PT",
+    "nl-NL"
+  ],
+  "schemaVersion": 1
+}

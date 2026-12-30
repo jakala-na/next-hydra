@@ -1,51 +1,39 @@
 import type { ArticleTeaser } from "@repo/design-system/components/cms/article-card";
 import type { Locale } from "@repo/i18n";
-import { z } from "zod/v4";
 
 import { graphql, readFragment } from "../../graphql";
 import type { FragmentOf } from "../../graphql";
-import { getImageCacheTags, getNodeCacheTag } from "../../lib/cache-tags";
-import { toContentRoute } from "../../lib/content-route";
+import {
+  articleSummaryFragment,
+  getArticleSummaryCacheTags,
+  toArticleSummary,
+} from "./article-summary";
 
-export const articleTeaserFragment = graphql(`
-  fragment DrupalArticleTeaser on NodeArticle {
-    id
-    title
-    summary
-    path
-    created {
-      time
-    }
-    image {
-      __typename
-      ... on MediaImage {
-        id
-        mediaImage {
-          url
-          width
-          height
-          alt
+export const articleTeaserFragment = graphql(
+  `
+    fragment DrupalArticleTeaser on NodeArticle {
+      ...DrupalArticleSummary
+      image {
+        __typename
+        ... on MediaImage {
+          mediaImage {
+            variations(styles: [ARTICLE_CARD]) {
+              url
+              width
+              height
+            }
+          }
         }
       }
     }
-  }
-`);
-
-function formatPublishedAt(value: string | undefined, locale: Locale) {
-  if (value === undefined) {
-    return;
-  }
-
-  return new Intl.DateTimeFormat(locale, {
-    dateStyle: "long",
-  }).format(new Date(value));
-}
+  `,
+  [articleSummaryFragment]
+);
 
 export function getArticleTeaserCacheTags(
   data: FragmentOf<typeof articleTeaserFragment>
 ) {
-  const article = readFragment(articleTeaserFragment, data);
-  return [getNodeCacheTag(article), ...getImageCacheTags(article.image)];
+  return getArticleSummaryCacheTags(readFragment(articleTeaserFragment, data));
 }
 
 export function toArticleTeaser(
@@ -53,29 +41,20 @@ export function toArticleTeaser(
   locale: Locale
 ): ArticleTeaser | undefined {
   const article = readFragment(articleTeaserFragment, data);
-  if (!article.path) {
-    return;
-  }
-
-  const image =
+  const summary = toArticleSummary(article, locale);
+  const card =
     article.image.__typename === "MediaImage"
-      ? {
-          altText: article.image.mediaImage.alt ?? "",
-          height: article.image.mediaImage.height,
-          url: article.image.mediaImage.url,
-          width: article.image.mediaImage.width,
-        }
+      ? article.image.mediaImage.variations?.[0]
       : undefined;
-
-  return {
-    href: toContentRoute(article.path, locale),
-    id: article.id,
-    image,
-    publishedAt: formatPublishedAt(
-      z.string().safeParse(article.created.time).data,
-      locale
-    ),
-    summary: article.summary,
-    title: article.title,
-  };
+  return summary?.image && card
+    ? {
+        ...summary,
+        image: {
+          altText: summary.image.altText,
+          height: card.height,
+          url: card.url,
+          width: card.width,
+        },
+      }
+    : summary;
 }

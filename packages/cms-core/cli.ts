@@ -1,5 +1,12 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, existsSync, writeFileSync, readFileSync } from "node:fs";
+import {
+  copyFileSync,
+  constants,
+  mkdirSync,
+  existsSync,
+  writeFileSync,
+  readFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import { provisionMigrationGroup } from "@repo/cli-core/provision-migrations";
@@ -60,7 +67,8 @@ const print = (value: unknown, output: Option.Option<string>) =>
   });
 export function contentAuthoringCommands(
   installed: () => Model,
-  starter: (model: Model) => ContentProfile = defaultContent
+  starterDirectory?: string,
+  validate?: (profile: ContentProfile) => void
 ) {
   return [
     Command.make("model", { output: outputFlag }, ({ output }) =>
@@ -78,7 +86,14 @@ export function contentAuthoringCommands(
                 )
               : installed()
           );
-          const schema = jsonSchema(profileSchema(selected));
+          const schema = jsonSchema(
+            profileSchema({
+              ...selected,
+              systemPublicationDate:
+                installed().systemPublicationDate ??
+                selected.systemPublicationDate,
+            })
+          );
           // These constraints supplement the same full Effect schemas used by validate/setup.
           yield* print({ ...schema, "x-content-model": selected }, output);
         })
@@ -97,7 +112,23 @@ export function contentAuthoringCommands(
                 JSON.parse(readFileSync(model.value, "utf-8"))
               )
             : installed();
-          const profile = starter(selected);
+          const profile = starterDirectory
+            ? loadContentProfile(
+                starterDirectory,
+                installed(),
+                starterDirectory,
+                selected
+              )
+            : defaultContent(selected);
+          validate?.(profile);
+          const copies = starterDirectory
+            ? profile.assets
+                .filter((asset) => !/^https?:\/\//u.test(asset.source))
+                .map((asset) => ({
+                  from: assetPath(starterDirectory, asset.source),
+                  to: assetPath(directory, asset.source),
+                }))
+            : [];
           const files = {
             "announcements.json": profile.announcements,
             "assets.json": profile.assets,
@@ -112,7 +143,28 @@ export function contentAuthoringCommands(
               );
             }
           }
+          for (const { from, to } of copies) {
+            const relative = path.relative(directory, to);
+            if (
+              relative === ".." ||
+              relative.startsWith(`..${path.sep}`) ||
+              path.isAbsolute(relative)
+            ) {
+              throw new Error(
+                "Starter media must be inside the content directory."
+              );
+            }
+            if (existsSync(to)) {
+              throw new Error(
+                `Cannot copy starter asset from ${from} to ${to}`
+              );
+            }
+          }
           mkdirSync(directory, { recursive: true });
+          for (const { from, to } of copies) {
+            mkdirSync(path.dirname(to), { recursive: true });
+            copyFileSync(from, to, constants.COPYFILE_EXCL);
+          }
           for (const [file, value] of Object.entries(files)) {
             writeFileSync(
               path.resolve(directory, file),
@@ -136,7 +188,15 @@ export function contentAuthoringCommands(
       )
     ),
     Command.make("validate", { directory: directoryFlag }, ({ directory }) =>
-      attempt(() => loadContentProfile(directory, installed())).pipe(
+      attempt(() => {
+        const profile = loadContentProfile(
+          directory,
+          installed(),
+          starterDirectory
+        );
+        validate?.(profile);
+        return profile;
+      }).pipe(
         Effect.flatMap((profile) =>
           Console.log(
             `Valid CMS profile: ${profile.entries.length} entries, ${
@@ -152,6 +212,14 @@ export function contentAuthoringCommands(
     ),
   ];
 }
+export const contentDirectoryFlag = (starterDirectory: string) =>
+  directoryFlag.pipe(
+    Flag.withDefault(starterDirectory),
+    Flag.withDescription(
+      "Content source directory. Defaults to the installed starter."
+    )
+  );
+
 export const contentSetupFlags = {
   bindingsFile: Flag.String("bindings").pipe(
     Flag.optional,
@@ -223,6 +291,7 @@ export const setupContent = <E, R, E2, R2>(
     directory: string;
     /** Provisioning may already have prepared a profile before creating the destination. */
     profile?: ContentProfile;
+    starterDirectory?: string;
     inlinePublication?: "publish" | "draft";
     stateDirectory: string;
     plan: boolean;
@@ -239,7 +308,11 @@ export const setupContent = <E, R, E2, R2>(
     const profile = yield* attempt(() =>
       options.profile
         ? validateContentProfile(options.profile, installed)
-        : loadContentProfile(options.directory, installed)
+        : loadContentProfile(
+            options.directory,
+            installed,
+            options.starterDirectory
+          )
     );
     const { commerceDirectory, keys, prepareCommerce, source } =
       yield* validateContentCommerce(profile, options.commerceDirectory);

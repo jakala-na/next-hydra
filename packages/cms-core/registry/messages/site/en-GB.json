@@ -1,0 +1,21 @@
+{
+  "web": {
+    "hero": {
+      "countries": "Countries",
+      "installations": "Installations",
+      "support": "Support"
+    },
+    "site": {
+      "announcement": "Announcement",
+      "home": "Home",
+      "utility": "Utility navigation",
+      "footer": "Footer",
+      "toggle": "Toggle menu",
+      "menu": "Menu",
+      "viewAll": "View all {name}",
+      "language": "Current language",
+      "accountLoading": "Loading account",
+      "accountContentLoading": "Loading account content"
+    }
+  }
+}

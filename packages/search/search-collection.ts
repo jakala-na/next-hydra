@@ -6,9 +6,10 @@ export type { SearchHit } from "./contract";
 export interface SearchCollection {
   readonly id: string;
   readonly indexName: string;
-  readonly label: string;
-  readonly paginationLabel: string;
-  readonly autocompleteLabel: string;
+  readonly label: "products" | "resources";
+  readonly paginationLabel: "productsPagination" | "resourcesPagination";
+  readonly autocompleteLabel: "products" | "content";
+  readonly showMoreLabel: "showProducts" | "showResources";
   readonly autocompleteOrder: number;
   readonly fallbackSymbol: string;
   readonly attributes: readonly string[];

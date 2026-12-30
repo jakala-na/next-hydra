@@ -14,14 +14,16 @@ import {
   ProductGrid,
 } from "@repo/design-system/components/commerce/blocks/product-collection";
 import { ProductCardPrice } from "@repo/design-system/components/commerce/product-card";
+import { getPathname } from "@repo/i18n/navigation";
 import type { Locale } from "@repo/i18n/types";
 import { Effect, Schema } from "effect";
 import { Suspense, cache } from "react";
 import type { ReactNode } from "react";
 
 import { CommerceContextObservation } from "../commerce-context/commerce-context-observation";
-import { CommerceLocale, resolveStore } from "../store";
+import { requestStore, storefrontPrefix } from "../store/request";
 import { getPublicProductCards } from "./catalog-reads";
+import { productPath } from "./paths";
 import { toProductCardPresentation } from "./presentation";
 import type { ProductCardPresentation } from "./presentation";
 
@@ -85,21 +87,28 @@ const publicCards = async ({
   if (excludeProductId !== undefined) {
     input = { ...input, excludeProductId };
   }
+  const prefix = await storefrontPrefix();
   const products = await getPublicProductCards(locale, input);
-  return products.map(toProductCardPresentation).map((product) => ({
-    ...product,
-    priceContent: (
-      <Suspense
-        fallback={<div className="h-7 w-24 animate-pulse rounded bg-muted" />}
-      >
-        <BuyerCardPrice
-          locale={locale}
-          input={JSON.stringify(input)}
-          product={product}
-        />
-      </Suspense>
-    ),
-  }));
+  const encodedInput = JSON.stringify(input);
+  return products.map((product) => {
+    const card = toProductCardPresentation(product);
+    return {
+      ...card,
+      productHref: {
+        pathname: getPathname({
+          href: prefix + productPath(product.slug),
+          locale,
+        }),
+      },
+      priceContent: (
+        <Suspense
+          fallback={<div className="h-7 w-24 animate-pulse rounded bg-muted" />}
+        >
+          <BuyerCardPrice locale={locale} input={encodedInput} product={card} />
+        </Suspense>
+      ),
+    };
+  });
 };
 
 export const ProductCollectionGrid = async (
@@ -108,9 +117,7 @@ export const ProductCollectionGrid = async (
   const products = await publicCards(props);
   return products.length === 0 ? null : (
     <>
-      <CommerceContextObservation
-        store={resolveStore({ locale: CommerceLocale.make(props.locale) })}
-      />
+      <CommerceContextObservation store={await requestStore(props.locale)} />
       <ArchitectureBoundary
         name="Product collection"
         description="Shares public catalog cards and streams buyer prices separately."
@@ -131,9 +138,7 @@ export const ProductCollection = async ({
   const products = await publicCards(props);
   return products.length === 0 ? null : (
     <>
-      <CommerceContextObservation
-        store={resolveStore({ locale: CommerceLocale.make(props.locale) })}
-      />
+      <CommerceContextObservation store={await requestStore(props.locale)} />
       <ArchitectureBoundary
         name="Product collection"
         description="Shares public catalog cards and streams buyer prices separately."

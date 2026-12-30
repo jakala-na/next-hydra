@@ -1,5 +1,6 @@
 import { it } from "@effect/vitest";
 import { AnonymousCommerceContextRequest } from "@repo/commerce-core/domain/commerce-request-context";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import {
   CommerceLocale,
   resolveStore,
@@ -32,8 +33,7 @@ const context = guestCommerceContextLayer(
 );
 const incoming = () =>
   new Headers({
-    cookie:
-      "site-auth=private-auth; shopify-cart=private-cart; _shopify_essential=shopify-session",
+    cookie: `site-auth=private-auth; ${cartCookieName(store)}=private-cart; _shopify_essential=shopify-session`,
     "sec-gpc": "1",
     "x-forwarded-for": "198.51.100.1",
     "x-vercel-forwarded-for": "192.0.2.1",

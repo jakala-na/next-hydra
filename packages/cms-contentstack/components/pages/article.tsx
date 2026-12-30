@@ -33,6 +33,10 @@ const query = graphql(`
                 uid
               }
               url
+              dimension {
+                width
+                height
+              }
             }
           }
         }
@@ -76,12 +80,19 @@ export async function ArticlePage({
   if (!article) {
     notFound();
   }
-  const image = article.imageConnection?.edges?.[0]?.node?.url;
+  const image = article.imageConnection?.edges?.[0]?.node;
   return (
     <ArticlePageView
       body={renderRichText(article.body?.json)}
       image={
-        image ? { altText: article.image_alt ?? "", url: image } : undefined
+        image?.url
+          ? {
+              altText: article.image_alt ?? "",
+              height: image.dimension?.height ?? undefined,
+              url: image.url,
+              width: image.dimension?.width ?? undefined,
+            }
+          : undefined
       }
       summary={article.summary ?? ""}
       title={article.title ?? ""}

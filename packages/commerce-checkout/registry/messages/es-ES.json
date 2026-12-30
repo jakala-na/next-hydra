@@ -3,16 +3,16 @@
     "checkout": {
       "title": "Finalizar compra",
       "paymentOptions": {
-        "availableToSpend": "{amount} available to spend",
-        "card": "Card",
-        "cardInvalid": "Check your card details and try again.",
-        "cardNotReady": "Card entry is still loading.",
-        "chooseMethod": "Choose a payment method",
-        "netTerms": "Net {days}",
-        "paymentMethod": "Payment method",
-        "save": "Save payment options",
-        "saving": "Saving...",
-        "useShippingAddress": "Use shipping address for billing"
+        "availableToSpend": "{amount} disponibles",
+        "card": "Tarjeta",
+        "cardInvalid": "Revisa los datos de la tarjeta e inténtalo de nuevo.",
+        "cardNotReady": "El formulario de la tarjeta aún se está cargando.",
+        "chooseMethod": "Elige un método de pago",
+        "netTerms": "Pago a {days} días",
+        "paymentMethod": "Método de pago",
+        "save": "Guardar opciones de pago",
+        "saving": "Guardando…",
+        "useShippingAddress": "Usar la dirección de envío para la facturación"
       },
       "steps": {
         "contact": "Contacto",
@@ -136,17 +136,17 @@
           "AddressBookMutationRejected": "No se ha aceptado la dirección. Comprueba el país, la provincia, el código postal y la calle."
         },
         "savePaymentOptions": {
-          "CheckoutCartMismatch": "This checkout is no longer current. Refresh and try again.",
-          "InputInvalid": "Choose an available payment method and complete its details.",
-          "CheckoutMutationOutcomeUnknown": "We could not confirm whether your payment options were saved. Refresh before trying again.",
-          "CheckoutMutationProviderFailure": "Payment options could not be saved. Try again.",
-          "CheckoutPaymentMethodUnavailable": "That payment method is no longer available. Refresh and choose again.",
+          "CheckoutCartMismatch": "El pedido ya no está actualizado. Actualiza la página e inténtalo de nuevo.",
+          "InputInvalid": "Elige un método de pago disponible y completa sus datos.",
+          "CheckoutMutationOutcomeUnknown": "No se ha podido confirmar el guardado. Actualiza la página antes de intentarlo de nuevo.",
+          "CheckoutMutationProviderFailure": "No se han podido guardar las opciones de pago. Inténtalo de nuevo.",
+          "CheckoutPaymentMethodUnavailable": "El método de pago ya no está disponible. Actualiza la página y elige otro.",
           "CheckoutPaymentOptionsUnavailable": "Completa el paso actual del proceso de compra antes de preparar el pago.",
-          "CheckoutPaymentPreparationRefreshRequired": "Card details no longer match this checkout. Refresh and enter them again.",
-          "CheckoutUnavailable": "Checkout was not found for the current request.",
-          "CheckoutVersionConflict": "Checkout changed before your payment options could be saved. Refresh and try again.",
-          "CommerceAccountUnavailable": "Payment options could not be saved. Try again.",
-          "CommerceRequestContextNotFound": "Checkout was not found for the current request."
+          "CheckoutPaymentPreparationRefreshRequired": "Los datos de la tarjeta ya no coinciden con el pedido. Actualiza la página y vuelve a introducirlos.",
+          "CheckoutUnavailable": "No se ha encontrado el pedido para esta solicitud.",
+          "CheckoutVersionConflict": "El pedido ha cambiado. Actualiza la página e inténtalo de nuevo.",
+          "CommerceAccountUnavailable": "No se han podido guardar las opciones de pago. Inténtalo de nuevo.",
+          "CommerceRequestContextNotFound": "No se ha encontrado el pedido para esta solicitud."
         },
         "saveShippingOptions": {
           "CheckoutCartMismatch": "Este proceso de compra ya no está actualizado.",
@@ -169,6 +169,17 @@
         "shippingAddressRestricted": "Esta dirección no puede recibir uno o más artículos del carrito.",
         "policyUnavailable": "No se pudo verificar la disponibilidad del proceso de compra.",
         "taxUnavailable": "No se pudieron calcular los impuestos. Inténtalo de nuevo o contacta con soporte."
+      },
+      "order": {
+        "place": "Realizar pedido",
+        "placing": "Realizando pedido…",
+        "confirmed": "Pedido confirmado",
+        "number": "Pedido {number}",
+        "pending": "Pago pendiente de finalización.",
+        "processing": "El pedido sigue pendiente de confirmación. Vuelve a intentarlo para consultar su estado.",
+        "endingIn": "{brand} terminada en {lastFour}",
+        "unavailable": "Esta operación con tarjeta no está disponible en este navegador.",
+        "authenticationFailed": "No se ha podido autenticar la tarjeta."
       }
     }
   }

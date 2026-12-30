@@ -1,5 +1,4 @@
 "use client";
-
 import {
   Dialog,
   DialogClose,
@@ -11,6 +10,7 @@ import {
   DialogTrigger,
 } from "@radix-ui/react-dialog";
 import { cn } from "@repo/design-system/lib/utils";
+import { useTranslations } from "@repo/i18n";
 import { MinusCircle, PlusCircle, X } from "lucide-react";
 import Image from "next/image";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
@@ -37,6 +37,7 @@ const ImageViewer_Basic = ({
   showControls = true,
   thumbnailUrl,
 }: ImageViewerProps) => {
+  const t = useTranslations("web.accessibility");
   const handleImgError = (event: React.SyntheticEvent<HTMLImageElement>) => {
     if (placeholderUrl) {
       event.currentTarget.src = placeholderUrl;
@@ -63,9 +64,11 @@ const ImageViewer_Basic = ({
       <DialogPortal>
         <DialogOverlay className="fixed inset-0 z-50 bg-black/80" />
         <DialogContent className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-background p-0">
-          <DialogTitle className="sr-only">{imageTitle || "Image"}</DialogTitle>
+          <DialogTitle className="sr-only">
+            {imageTitle || t("image")}
+          </DialogTitle>
           <DialogDescription className="sr-only">
-            {imageTitle || "Image"}
+            {imageTitle || t("image")}
           </DialogDescription>
           <div className="relative flex h-screen w-screen items-center justify-center">
             <TransformWrapper
@@ -96,7 +99,7 @@ const ImageViewer_Basic = ({
                           zoomOut();
                         }}
                         className="cursor-pointer rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
-                        aria-label="Zoom out"
+                        aria-label={t("zoomOut")}
                       >
                         <MinusCircle className="size-6" />
                       </button>
@@ -106,7 +109,7 @@ const ImageViewer_Basic = ({
                           zoomIn();
                         }}
                         className="cursor-pointer rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
-                        aria-label="Zoom in"
+                        aria-label={t("zoomIn")}
                       >
                         <PlusCircle className="size-6" />
                       </button>
@@ -119,7 +122,7 @@ const ImageViewer_Basic = ({
               <button
                 type="button"
                 className="absolute top-4 right-4 z-10 cursor-pointer rounded-full bg-black/50 p-2 text-white transition-colors hover:bg-black/70"
-                aria-label="Close"
+                aria-label={t("close")}
               >
                 <X className="size-6" />
               </button>

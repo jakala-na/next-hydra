@@ -13,7 +13,23 @@
         "maximum": "Maximum",
         "apply": "Anwenden",
         "showLess": "Weniger anzeigen",
-        "showMore": "Mehr anzeigen"
+        "showMore": "Mehr anzeigen",
+        "catalog": "Produktkatalog",
+        "title": "Produkte",
+        "description": "Entdecken Sie die für Sie verfügbaren Produkte.",
+        "search": "Produkte suchen",
+        "sort": "Sortieren nach",
+        "sortProducts": "Produkte sortieren",
+        "relevance": "Relevanz",
+        "priceAsc": "Preis aufsteigend",
+        "priceDesc": "Preis absteigend",
+        "unavailable": "Produktsuche nicht verfügbar",
+        "loading": "Produkte werden geladen…",
+        "empty": "Keine Produkte gefunden",
+        "change": "Ändern oder entfernen Sie einen Filter.",
+        "count": "{count, plural, one {# Produkt} other {# Produkte}}",
+        "pagination": "Seiten im Produktkatalog",
+        "filterLabel": "Produktfilter"
       }
     }
   }

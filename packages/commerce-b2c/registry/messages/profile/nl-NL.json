@@ -1,12 +1,12 @@
 {
   "web": {
     "customerAccount": {
-      "title": "My account",
-      "description": "Manage your personal details and saved addresses.",
-      "label": "Personal account",
-      "profileTitle": "Personal details",
-      "saveProfile": "Save details",
-      "addressesTitle": "Saved addresses",
+      "title": "Mijn account",
+      "description": "Beheer je persoonlijke gegevens en opgeslagen adressen.",
+      "label": "Persoonlijk account",
+      "profileTitle": "Persoonlijke gegevens",
+      "saveProfile": "Gegevens opslaan",
+      "addressesTitle": "Opgeslagen adressen",
       "editAddress": "Bewerken",
       "editAddressTitle": "Adres bewerken",
       "removeAddress": "Verwijderen",
@@ -17,17 +17,17 @@
       "defaultShippingAddress": "Standaard verzendadres",
       "defaultBillingAddress": "Standaard factuuradres",
       "setDefaultAddress": "Instellen als standaard",
-      "noAddresses": "You have no saved addresses yet.",
-      "addAddress": "Add an address",
-      "saveAddress": "Save address",
-      "overview": "Overview",
-      "overviewDescription": "Your account, saved products and orders.",
-      "signedInAccount": "Signed-in account",
-      "customerDetails": "Customer details and addresses",
-      "manageDetails": "Manage details",
-      "orders": "Orders",
-      "ordersDescription": "View your purchases and delivery information.",
-      "viewOrders": "View orders"
+      "noAddresses": "Je hebt nog geen adressen opgeslagen.",
+      "addAddress": "Adres toevoegen",
+      "saveAddress": "Adres opslaan",
+      "overview": "Overzicht",
+      "overviewDescription": "Je account, opgeslagen producten en bestellingen.",
+      "signedInAccount": "Ingelogd account",
+      "customerDetails": "Klantgegevens en adressen",
+      "manageDetails": "Gegevens beheren",
+      "orders": "Bestellingen",
+      "ordersDescription": "Bekijk je aankopen en bezorggegevens.",
+      "viewOrders": "Bestellingen bekijken"
     },
     "customerArea": {
       "navigation": {

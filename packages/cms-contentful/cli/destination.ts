@@ -40,7 +40,7 @@ const document = (value: RichText) => ({
   data: {},
   nodeType: "document",
 });
-type TargetLink = { href: string; title: string };
+type TargetLink = { href: string; title: string; description?: string };
 type Menu = { items: (TargetLink & { children?: TargetLink[] })[] };
 interface EditorialFields {
   title?: string;
@@ -80,7 +80,8 @@ const fieldsFor = (locale: string, values: EditorialFields) =>
   );
 
 function linkFor(profile: ContentProfile, locale: string) {
-  return (link: ContentLink) => ({
+  return (link: ContentLink & { description?: string }) => ({
+    ...(link.description ? { description: link.description } : {}),
     href: linkPath(profile, link, locale),
     title: link.label,
   });
@@ -451,6 +452,12 @@ export function contentfulDestination(
                 title: block.key,
               });
               break;
+            }
+            case "latest-articles": {
+              return yield* new DestinationError({
+                message:
+                  "Latest articles are unavailable in this Contentful model.",
+              });
             }
             case "featured-articles": {
               const articles = block.articleKeys.map((article) =>

@@ -1,11 +1,13 @@
 import { CustomerAreaContentSkeleton } from "@repo/design-system/components/layout/customer-area";
 import { Skeleton } from "@repo/design-system/components/ui/skeleton";
+import { useTranslations } from "@repo/i18n";
 
 /** The content boundary includes the compact toolbar and table, keeping the account shell stable. */
 export function OrderRowsSkeleton() {
+  const t = useTranslations("web.accessibility");
   return (
-    <div role="status" aria-label="Loading orders" className="min-h-80 min-w-0">
-      <span className="sr-only">Loading orders</span>
+    <div role="status" aria-label={t("orders")} className="min-h-80 min-w-0">
+      <span className="sr-only">{t("orders")}</span>
       <div aria-hidden="true">
         <div className="mb-5 flex flex-wrap items-end gap-3">
           <div className="grid min-w-48 flex-1 gap-2">
@@ -110,14 +112,15 @@ function OrderDetailBodySkeleton({
 }
 
 export function OrderDetailSkeleton() {
+  const t = useTranslations("web.accessibility");
   return (
     <div
       role="status"
-      aria-label="Loading order"
+      aria-label={t("order")}
       aria-busy="true"
       className="min-h-96 min-w-0"
     >
-      <span className="sr-only">Loading order</span>
+      <span className="sr-only">{t("order")}</span>
       <div aria-hidden="true">
         <OrderDetailBodySkeleton />
       </div>
@@ -126,10 +129,11 @@ export function OrderDetailSkeleton() {
 }
 
 export function EmailOrderDetailSkeleton() {
+  const t = useTranslations("web.accessibility");
   return (
     <main aria-busy="true" className="mx-auto min-h-96 max-w-4xl px-4 py-8">
-      <div role="status" aria-label="Loading order">
-        <span className="sr-only">Loading order</span>
+      <div role="status" aria-label={t("order")}>
+        <span className="sr-only">{t("order")}</span>
         <div aria-hidden="true">
           <OrderDetailBodySkeleton emailAccess />
         </div>

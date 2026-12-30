@@ -5,7 +5,11 @@
       "signUp": "Registrati",
       "signIn": "Accedi",
       "signOut": "Esci",
-      "user": "Utente"
+      "user": "Utente",
+      "impersonation": "Accesso come cliente",
+      "actingAs": "{staff} sta usando l’account del cliente {customer}.",
+      "endImpersonation": "Termina accesso come cliente",
+      "staff": "Personale"
     }
   }
 }

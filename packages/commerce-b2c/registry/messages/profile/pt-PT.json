@@ -1,12 +1,12 @@
 {
   "web": {
     "customerAccount": {
-      "title": "My account",
-      "description": "Manage your personal details and saved addresses.",
-      "label": "Personal account",
-      "profileTitle": "Personal details",
-      "saveProfile": "Save details",
-      "addressesTitle": "Saved addresses",
+      "title": "A minha conta",
+      "description": "Gira os seus dados pessoais e as moradas guardadas.",
+      "label": "Conta pessoal",
+      "profileTitle": "Dados pessoais",
+      "saveProfile": "Guardar dados",
+      "addressesTitle": "Moradas guardadas",
       "editAddress": "Editar",
       "editAddressTitle": "Editar morada",
       "removeAddress": "Remover",
@@ -17,17 +17,17 @@
       "defaultShippingAddress": "Entrega predefinida",
       "defaultBillingAddress": "Faturação predefinida",
       "setDefaultAddress": "Definir como predefinida",
-      "noAddresses": "You have no saved addresses yet.",
-      "addAddress": "Add an address",
-      "saveAddress": "Save address",
-      "overview": "Overview",
-      "overviewDescription": "Your account, saved products and orders.",
-      "signedInAccount": "Signed-in account",
-      "customerDetails": "Customer details and addresses",
-      "manageDetails": "Manage details",
-      "orders": "Orders",
-      "ordersDescription": "View your purchases and delivery information.",
-      "viewOrders": "View orders"
+      "noAddresses": "Ainda não tem moradas guardadas.",
+      "addAddress": "Adicionar uma morada",
+      "saveAddress": "Guardar morada",
+      "overview": "Resumo",
+      "overviewDescription": "A sua conta, os produtos guardados e as encomendas.",
+      "signedInAccount": "Conta com sessão iniciada",
+      "customerDetails": "Dados do cliente e moradas",
+      "manageDetails": "Gerir dados",
+      "orders": "Encomendas",
+      "ordersDescription": "Consulte as suas compras e as informações de entrega.",
+      "viewOrders": "Ver encomendas"
     },
     "customerArea": {
       "navigation": {

@@ -21,7 +21,8 @@ import { InMemoryMigrationStore } from "migrate-sdk/stores/in-memory";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { contentfulModel, starterContent } from "./content-model";
+import { menu } from "../lib/fields";
+import { contentfulModel } from "./content-model";
 import { contentfulDestination } from "./destination";
 import type { GenerateGraphql } from "./generate";
 import { managementClient } from "./management";
@@ -29,6 +30,7 @@ import { ensureModel } from "./model";
 import {
   mockAppToken,
   mockEnvironment,
+  starterContent,
   runWith,
   simulateSpace,
 } from "./test-environment";
@@ -83,6 +85,38 @@ function profileRunner(profile: ContentProfile) {
 
 describe("Contentful editorial import", () => {
   afterEach(() => vi.unstubAllGlobals());
+
+  it("preserves child link descriptions through the navigation JSON field", async () => {
+    const { resources } = mockEnvironment();
+    const child = {
+      label: "Help",
+      url: "/help",
+      description: "Find a support team",
+    };
+    const locale = model.defaultLocale;
+    await profileRunner({
+      model,
+      entries: [],
+      assets: [],
+      announcements: [],
+      navigation: [
+        {
+          key: "main",
+          locale,
+          items: [{ link: { url: "/", label: "Home" }, children: [child] }],
+        },
+      ],
+    })();
+    const navigation = [...resources.values()].find(
+      (item) => item.sys.contentType?.sys.id === "navigation"
+    );
+    const fields = z.object({ menu: z.record(menu) }).parse(navigation?.fields);
+    expect(fields.menu[locale]?.items[0]?.children?.[0]).toEqual({
+      title: child.label,
+      href: child.url,
+      description: child.description,
+    });
+  });
 
   it("provisions, links, publishes and resumes the unchanged shared profile", async () => {
     const { resources, writes } = mockEnvironment();

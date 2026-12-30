@@ -12,10 +12,13 @@ export async function draftRobots(): Promise<Metadata["robots"]> {
   return isEnabled ? { follow: true, index: false } : undefined;
 }
 
+export function robotsResponse(sitemapUrl: string): Response {
+  return new Response(`User-agent: *\nAllow: /\nSitemap: ${sitemapUrl}\n`, {
+    headers: { "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
 /** The `/robots.txt` response: every page may be crawled, and the sitemap lists them. */
 export function robotsTxt(): Response {
-  return new Response(
-    `User-agent: *\nAllow: /\nSitemap: ${siteUrl("/sitemap.xml")}\n`,
-    { headers: { "Content-Type": "text/plain; charset=utf-8" } }
-  );
+  return robotsResponse(siteUrl("/sitemap.xml"));
 }

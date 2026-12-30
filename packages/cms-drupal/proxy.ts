@@ -14,3 +14,5 @@ export const cmsProxy = (request: NextRequest) => {
   headers.set(CANVAS_PREVIEW_REQUEST_URL_HEADER, request.url);
   return NextResponse.next({ request: { headers } });
 };
+
+export const isCmsRoute = (_pathname: string) => false;

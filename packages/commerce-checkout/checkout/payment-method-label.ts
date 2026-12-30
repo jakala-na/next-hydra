@@ -1,3 +1,4 @@
+import type { useTranslations } from "@repo/i18n";
 import type { PaymentMethodSummary } from "@repo/payments";
 
 const CARD_BRAND_NAMES = new Map<string, string>([
@@ -11,7 +12,15 @@ const CARD_BRAND_NAMES = new Map<string, string>([
   ["visa", "Visa"],
 ]);
 
-export const paymentMethodLabel = (paymentMethod: PaymentMethodSummary) =>
+export const paymentMethodLabel = (
+  paymentMethod: PaymentMethodSummary,
+  t: ReturnType<typeof useTranslations<"web.checkout">>
+) =>
   paymentMethod.method === "netTerms"
-    ? `Net ${paymentMethod.termsInDays}`
-    : `${CARD_BRAND_NAMES.get(paymentMethod.cardBrand) ?? paymentMethod.cardBrand} ending in ${paymentMethod.lastFour}`;
+    ? t("paymentOptions.netTerms", { days: paymentMethod.termsInDays })
+    : t("order.endingIn", {
+        brand:
+          CARD_BRAND_NAMES.get(paymentMethod.cardBrand) ??
+          paymentMethod.cardBrand,
+        lastFour: paymentMethod.lastFour,
+      });

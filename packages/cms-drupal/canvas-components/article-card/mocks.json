@@ -10,7 +10,7 @@
           "field_image": {
             "__type": "image",
             "__url": null,
-            "field_media_image": {
+            "article_card": {
               "alt": "Compact excavators at a work site",
               "height": 1000,
               "src": "/article-excavator-selection.jpg",

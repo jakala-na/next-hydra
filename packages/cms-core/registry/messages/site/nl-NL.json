@@ -1,0 +1,21 @@
+{
+  "web": {
+    "hero": {
+      "countries": "Landen",
+      "installations": "Installaties",
+      "support": "Ondersteuning"
+    },
+    "site": {
+      "announcement": "Mededeling",
+      "home": "Startpagina",
+      "utility": "Hulpnavigatie",
+      "footer": "Voettekst",
+      "toggle": "Menu openen of sluiten",
+      "menu": "Menu",
+      "viewAll": "Alles in {name} bekijken",
+      "language": "Huidige taal",
+      "accountLoading": "Account laden",
+      "accountContentLoading": "Accountgegevens laden"
+    }
+  }
+}

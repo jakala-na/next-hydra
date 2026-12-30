@@ -1,3 +1,4 @@
+import { NextRequestApi } from "@repo/actions/next-request";
 import { AuthUserId } from "@repo/auth-contract/access-token";
 import {
   AuthSession,
@@ -9,8 +10,15 @@ import { Effect } from "effect";
 import { describe, expect, it } from "vitest";
 
 import { CommerceLocale, resolveStore } from "../../store";
+import { storefrontHeaders } from "../../store/fixture";
 import { resolveShoppingListBuyer } from "./buyer";
 
+const request = Effect.provideService(NextRequestApi, {
+  getHeaders: () => Effect.succeed(storefrontHeaders("en-US")),
+  getCookies: () => Effect.die("unused"),
+  getLocale: () => Effect.succeed("en-US"),
+  connect: () => Effect.void,
+});
 const user = new AuthUser({
   email: null,
   firstName: null,
@@ -21,6 +29,7 @@ const user = new AuthUser({
 const read = async (identity: AuthUser | null) =>
   await Effect.runPromise(
     resolveShoppingListBuyer("en-US").pipe(
+      request,
       Effect.provideService(AuthSessionAdapter, {
         read: Effect.succeed(
           new AuthSession({ permissions: { has: () => false }, user: identity })
@@ -44,6 +53,7 @@ describe("Customer shopping-list identity", () => {
   it("reports a failed identity verification as unavailable", async () => {
     const result = await Effect.runPromise(
       resolveShoppingListBuyer("en-US").pipe(
+        request,
         Effect.provideService(AuthSessionAdapter, {
           read: Effect.fail(
             new AuthSessionReadFailure({

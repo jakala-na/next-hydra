@@ -13,7 +13,23 @@
         "maximum": "Maximum",
         "apply": "Apply",
         "showLess": "Show less",
-        "showMore": "Show more"
+        "showMore": "Show more",
+        "catalog": "Product catalog",
+        "title": "Products",
+        "description": "Find products available to you.",
+        "search": "Search products",
+        "sort": "Sort by",
+        "sortProducts": "Sort products",
+        "relevance": "Relevance",
+        "priceAsc": "Price: Low to High",
+        "priceDesc": "Price: High to Low",
+        "unavailable": "Product search is unavailable",
+        "loading": "Loading products…",
+        "empty": "No products found",
+        "change": "Try changing or clearing a filter.",
+        "count": "{count, plural, one {# product} other {# products}}",
+        "pagination": "Product listing pagination",
+        "filterLabel": "Product filters"
       }
     }
   }

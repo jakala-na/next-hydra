@@ -44,7 +44,7 @@ Application-owned Order Lifecycle processing is installed only through the optio
 
 **Cart Snapshot**: An observation of a Cart's current semantic state, independent of provider resource revisions and storage representation. _Avoid_: Provider Cart, Cart version
 
-**Current Cart**: The Cart resolved for the buyer's current Store and, for B2B activity, Business Unit Buying Context. The selected provider resolves the Current Cart using its cart persistence capability. The account-backed implementation uses the `cart` cookie for anonymous purchasing; other providers retain private credentials behind `CurrentCartStorage`. _Avoid_: Cart Session, arbitrary Cart
+**Current Cart**: The Cart resolved for the buyer's current Store and, for B2B activity, Business Unit Buying Context. The selected provider resolves the Current Cart using its cart persistence capability. Commerce Core names browser cart cookies by Store and currency. A locale suffix distinguishes locale-bound credentials when needed. A company cart cookie also includes a digest of Customer and Business Unit. Providers own the credential format and lifetime behind `CurrentCartStorage`. _Avoid_: Cart Session, arbitrary Cart
 
 **Carts**: The existing provider-neutral account-backed Cart operations, used by account Cart selection and application-managed Checkout. Providers serving other cart persistence models do not need to implement this complete interface. _Avoid_: Cart repository, global Cart service
 
@@ -318,7 +318,7 @@ Application-owned Order Lifecycle processing is installed only through the optio
 - Product discovery occurs in the current **Commerce Context**; callers select Products and Categories without supplying Store, locale, currency, or buyer identity to each operation.
 - The **Store** in Commerce Context includes the selected commerce locale and currency used consistently by Product discovery, Cart, and Checkout; it does not contain provider Store mechanics.
 - A **Store** explicitly declares its eligible locale and currency combinations; language availability alone does not establish a selling currency or a provider Market.
-- A request boundary resolves the **Store** from a configured eligible Store selection or the locale's configured default before constructing **Commerce Context**; a submitted Store Key is a selector, not provider Store data or authority.
+- A tenant storefront resolves exactly one **Store** from the routed tenant and locale. Other storefronts use a configured eligible Store selection or the locale default. A submitted Store Key cannot override tenant ownership.
 - A **Product Option** defines how a buyer distinguishes Product Variants; each Product Variant identifies its value for every Product Option.
 - A **Product Attribute** may describe a Variant without participating in Variant selection.
 - A **Product Detail** identifies its **Product Type**, and every included Product Variant's Attributes conform to that Product Type's schema.
@@ -330,7 +330,7 @@ Application-owned Order Lifecycle processing is installed only through the optio
 - Anonymous and B2B Carts remain separate when the buyer signs in; Checkout does not transfer or merge the anonymous Cart into a Business Unit.
 - A **Checkout State** is a lean read model derived from the current **Cart**, buyer context, and **Checkout Details**.
 - A request boundary decodes a **Commerce Context Request** from trusted Store resolution, verified authentication, anonymous possession, and an optional Business Unit ID selector.
-- An HTTP request proves possession of an anonymous **Current Cart** only with the HttpOnly `cart` cookie; a caller-supplied Cart ID header is neither accepted nor documented.
+- The account-backed HTTP adapter reads the HttpOnly cart cookie for the resolved Store and currency. It ignores caller-supplied Cart ID headers.
 - `CompanyRegistrationEligibility` determines whether an existing Commerce account blocks a company application. A provider may distinguish an unassigned Customer created during sign-in from an existing company account. This read never links identities or grants company access.
 - A provider-native Company Member may not yet have a linked Auth User ID; native membership remains visible without fabricating an application identity. A provider may retain a Customer after their final membership is removed without enrolling them for B2C.
 - `CompanyMemberProvisioning` supplies only invitation-time customer/contact and Business Unit membership creation. Company Registration owns invitation policy, identity proof and durable acceptance; providers supply native writes. Providers with full `CommerceAccounts` can adapt that capability without requiring buying-only providers to implement company registration or administration.

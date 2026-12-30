@@ -8,9 +8,14 @@ import {
   PositiveCartQuantity,
 } from "@repo/commerce-core/domain/cart";
 import {
+  CommerceBusinessUnitId,
+  CommerceCustomerId,
+} from "@repo/commerce-core/domain/commerce-account";
+import {
   B2CPurchasingContextRequest,
   AuthUserId,
 } from "@repo/commerce-core/domain/commerce-request-context";
+import { cartCookieName } from "@repo/commerce-core/lib/current-cart/cookie";
 import { CartPolicies } from "@repo/commerce-core/services/cart-policies";
 import { CommerceContext } from "@repo/commerce-core/services/commerce-context";
 import { CurrentCart } from "@repo/commerce-core/services/current-cart";
@@ -19,6 +24,8 @@ import {
   resolveStore,
   storeConfiguration,
 } from "@repo/commerce-core/store";
+import { storefrontHeaders } from "@repo/commerce-core/store/fixture";
+import { tenantStoresEnabled } from "@repo/commerce-core/store/request";
 import { VersionedKeyValueStore } from "@repo/versioned-store";
 import {
   Effect,
@@ -32,7 +39,7 @@ import {
 import { afterEach, vi } from "vitest";
 
 import type { ShopifyCart } from "../cart/schema";
-import { ShopifyCartSession, CART_COOKIE_NAME } from "../cart/session";
+import { ShopifyCartSession } from "../cart/session";
 import { checkoutDestination } from "../checkout/programs";
 import { ShopifyRequestFailure } from "../client/storefront";
 import { storefrontFixture } from "../testing/storefront";
@@ -40,6 +47,8 @@ import { safeReturnTo, ShopifyCustomerAccounts } from "./accounts";
 import { authenticatedCartStorageLayer } from "./cart";
 import { b2cPurchasingContextLayer } from "./commerce-context";
 
+const accountStore = resolveStore({ locale: CommerceLocale.make("en-US") });
+const personalCartCookie = cartCookieName(accountStore);
 const origin = "https://store.example";
 const environment = {
   SHOPIFY_CUSTOMER_ACCOUNT_CLIENT_ID: "public-client",
@@ -48,7 +57,7 @@ const environment = {
   SHOPIFY_SHOP_ID: "123",
   SHOPIFY_STOREFRONT_ORIGIN: origin,
 };
-const fixture = () => {
+const fixture = (siteOrigin = origin) => {
   const values = new Map<string, string>();
   let userId = "user-1";
   let sessionId = "session-1";
@@ -139,6 +148,7 @@ const fixture = () => {
     }),
     Layer.succeed(NextRequestApi, {
       connect: () => Effect.void,
+      getHeaders: () => Effect.succeed(storefrontHeaders("en-US", siteOrigin)),
       getCookies: () => Effect.sync(() => currentCookies),
       getLocale: () => Effect.succeed("en-US"),
     })
@@ -154,7 +164,7 @@ const fixture = () => {
     await runtime.runPromise(
       ShopifyCustomerAccounts.pipe(
         Effect.flatMap((accounts) =>
-          accounts.handle(new Request(`${origin}${path}`))
+          accounts.handle(new Request(`${siteOrigin}${path}`))
         )
       )
     );
@@ -224,7 +234,7 @@ const customerCartFixture = () => {
   );
   const privateId = "gid://shopify/Cart/guest?key=private-guest-cart";
   f.values.set(
-    CART_COOKIE_NAME,
+    personalCartCookie,
     JSON.stringify({
       id: privateId,
       locale: store.locale,
@@ -496,7 +506,7 @@ describe("Customer cart connection recovery", () => {
       expect(f.attachedToken()).toBe("customer-token-1");
       await f.detachBuyer();
       expect(f.attachedToken()).toBeUndefined();
-      expect(f.values.has(CART_COOKIE_NAME)).toBeFalsy();
+      expect(f.values.has(personalCartCookie)).toBeFalsy();
     } finally {
       await f.runtime.dispose();
     }
@@ -512,7 +522,7 @@ describe("Customer cart connection recovery", () => {
       await expect(f.detachBuyer()).rejects.toMatchObject({
         _tag: "CartProviderFailure",
       });
-      expect(f.values.has(CART_COOKIE_NAME)).toBeFalsy();
+      expect(f.values.has(personalCartCookie)).toBeFalsy();
     } finally {
       await f.runtime.dispose();
     }
@@ -780,6 +790,27 @@ describe("Hydrogen customer sessions behind the provider", () => {
     }
   });
 
+  it.runIf(tenantStoresEnabled)(
+    "returns Shopify authorization to the requesting brand host",
+    async () => {
+      const host = "https://second.example.test";
+      const f = fixture(host);
+      try {
+        const url = await f.login();
+        expect(url.searchParams.get("redirect_uri")).toBe(
+          `${host}/account/authorize`
+        );
+        await expect(
+          f.authorize(url.searchParams.get("state") ?? "")
+        ).resolves.toMatchObject({
+          destination: "/en-US/checkout",
+        });
+      } finally {
+        await f.runtime.dispose();
+      }
+    }
+  );
+
   it("uses PKCE, trusted login hints, verified Shopify profiles and site-session binding", async () => {
     const f = fixture();
     try {
@@ -819,16 +850,19 @@ describe("Hydrogen customer sessions behind the provider", () => {
     try {
       const login = await f.login();
       await f.authorize(login.searchParams.get("state") ?? "");
-      const companyCart = `${CART_COOKIE_NAME}.0123456789abcdef0123`;
-      f.values.set(CART_COOKIE_NAME, "private-cart");
+      const companyCart = cartCookieName(accountStore, {
+        customerId: CommerceCustomerId.make("customer-1"),
+        businessUnitId: CommerceBusinessUnitId.make("location-1"),
+      });
+      f.values.set(personalCartCookie, "private-cart");
       f.values.set(companyCart, "private-company-cart");
-      f.values.set("site-preference", "preserve");
+      f.values.set("cart.preference", "preserve");
       const result = await f.logout({
-        cookie: `${CART_COOKIE_NAME}=private-cart; ${companyCart}=private-company-cart; site-preference=preserve`,
+        cookie: `${personalCartCookie}=private-cart; ${companyCart}=private-company-cart; cart.preference=preserve`,
         origin,
       });
       expect(result.destination).toBe("/account/logout/continue");
-      expect(f.values.has(CART_COOKIE_NAME)).toBeFalsy();
+      expect(f.values.has(personalCartCookie)).toBeFalsy();
       expect(f.values.has(companyCart)).toBeFalsy();
       expect([...f.values.values()].join("")).not.toContain("signature");
       f.setUser("");
@@ -840,7 +874,7 @@ describe("Hydrogen customer sessions behind the provider", () => {
       expect(destination.searchParams.get("post_logout_redirect_uri")).toBe(
         `${origin}/account/logout/complete`
       );
-      expect(f.values).toEqual(new Map([["site-preference", "preserve"]]));
+      expect(f.values).toEqual(new Map([["cart.preference", "preserve"]]));
       await expect(f.read()).resolves.toBeUndefined();
     } finally {
       await f.runtime.dispose();
@@ -852,9 +886,12 @@ describe("Hydrogen customer sessions behind the provider", () => {
     try {
       const login = await f.login();
       await f.authorize(login.searchParams.get("state") ?? "");
-      f.values.set(CART_COOKIE_NAME, "private-cart");
+      f.values.set(personalCartCookie, "private-cart");
       f.setUser("");
-      const prepared = await f.logout();
+      const prepared = await f.logout({
+        origin,
+        cookie: `${personalCartCookie}=private-cart`,
+      });
       const result = await f.handle(prepared.destination);
       expect(result).toEqual({
         destination: `${origin}/`,

@@ -2,8 +2,10 @@
   "title": "Cookbook",
   "pages": [
     "customize-hero",
+    "your-own-content",
     "search-contentstack",
     "search-drupal",
+    "search-payload",
     "shopify-store",
     "b2c-store",
     "b2b-store",

@@ -28,6 +28,7 @@ describe("personal purchasing selection", () => {
     const layer = Layer.mergeAll(
       Layer.succeed(NextRequestApi, {
         connect: () => Effect.void,
+        getHeaders: () => Effect.succeed(new Headers()),
         getCookies: () => Effect.succeed(cookies),
         getLocale: () => Effect.succeed("en-US" as const),
       }),

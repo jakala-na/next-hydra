@@ -156,6 +156,7 @@ const setup = ({
       NextRequestApi,
       NextRequestApi.of({
         connect: () => Effect.void,
+        getHeaders: () => Effect.succeed(new Headers()),
         getCookies: () =>
           Effect.succeed({
             delete: (name) => {

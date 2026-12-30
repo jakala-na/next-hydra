@@ -47,7 +47,7 @@ Redeploy each affected application after changing its environment variables.
 | Service         | What to change                                          |
 | --------------- | ------------------------------------------------------- |
 | Clerk or WorkOS | Register production callback URLs.                      |
-| CMS             | Configure the preview URL and publishing webhook.       |
+| CMS             | Check the preview origin and any publishing webhooks.   |
 | Webhooks        | Register the production URL of each receiving endpoint. |
 | Shopify         | Update customer account callback and logout URLs.       |
 
@@ -57,6 +57,7 @@ Redeploy each affected application after changing its environment variables.
 | --- | --- |
 | Contentful | Use the delivery and preview tokens for the production space and environment. Run `cms preview` with the deployed site URL and configure Live Preview. |
 | Contentstack | Use tokens for the environment you publish to. Set its locale URLs with `cms preview` and enable Live Preview for that environment. |
+| Payload | [Install the database, media storage and email adapter](/docs/operate/deploy-payload) before deploying Web. |
 | Drupal | Deploy the CMS on its own host. See `apps/drupal/README.md` for Acquia deployment instructions. |
 
 ## Launch checks [#before-you-go-live]

@@ -5,6 +5,9 @@
       "name": "cms-core",
       "type": "registry:item",
       "meta": {
+        "composition": {
+          "messageDirectory": "packages/cms-core/registry/messages/site"
+        },
         "nextHydra": { "id": "next-hydra/package/cms/core", "kind": "package" }
       },
       "files": [

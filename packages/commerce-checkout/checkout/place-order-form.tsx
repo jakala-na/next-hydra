@@ -3,6 +3,7 @@
 import type { CartId } from "@repo/commerce-core/domain/cart";
 import { moneyToUnits } from "@repo/commerce-core/domain/money";
 import type { OrderPlacementResult } from "@repo/commerce-core/domain/order";
+import { useLocale, useTranslations } from "@repo/i18n";
 import {
   startTransition,
   useActionState,
@@ -57,12 +58,13 @@ const checkoutRefreshRequired = (result: PlaceOrderFormState["result"]) =>
     result.failure.error._tag === "CheckoutOrderPlacementUnavailable");
 
 const formatMoney = (
+  locale: string,
   money: Extract<
     OrderPlacementResult,
     { readonly _tag: "Placed" }
   >["order"]["totalPrice"]
 ) =>
-  new Intl.NumberFormat("en-US", {
+  new Intl.NumberFormat(locale, {
     currency: money.currencyCode,
     style: "currency",
   }).format(moneyToUnits(money));
@@ -73,6 +75,8 @@ export function CheckoutPlaceOrderForm({
   placeOrderAction,
   refreshCheckout = refreshBrowserCheckout,
 }: CheckoutPlaceOrderFormProps) {
+  const t = useTranslations("web.checkout");
+  const locale = useLocale();
   const handledClientToken = useRef<string | undefined>(undefined);
   const [clientFailure, setClientFailure] = useState<string>();
   const [isCompletingPayment, setIsCompletingPayment] = useState(false);
@@ -117,7 +121,7 @@ export function CheckoutPlaceOrderForm({
     void (
       completePaymentAction?.(placement.paymentAction) ??
       Promise.resolve({
-        message: "This Card action cannot be completed in the current client.",
+        message: t("order.unavailable"),
         succeeded: false,
       })
     )
@@ -126,7 +130,7 @@ export function CheckoutPlaceOrderForm({
         if (!completion.succeeded) {
           handledClientToken.current = undefined;
           setClientFailure(
-            completion.message ?? "Card authentication was not completed."
+            completion.message ?? t("order.authenticationFailed")
           );
           return;
         }
@@ -136,7 +140,7 @@ export function CheckoutPlaceOrderForm({
       })
       .catch(() => {
         handledClientToken.current = undefined;
-        setClientFailure("Card authentication could not be completed.");
+        setClientFailure(t("order.authenticationFailed"));
       })
       .finally(() => {
         setIsCompletingPayment(false);
@@ -148,6 +152,7 @@ export function CheckoutPlaceOrderForm({
     formAction,
     placeOrderInput,
     placement,
+    t,
   ]);
 
   if (placement?._tag === "Placed") {
@@ -156,20 +161,20 @@ export function CheckoutPlaceOrderForm({
         className="grid gap-3"
         data-order-confirmation={placement.order.id}
       >
-        <h2 className="font-semibold text-xl">Order confirmed</h2>
-        <p>Order {placement.order.number}</p>
+        <h2 className="font-semibold text-xl">{t("order.confirmed")}</h2>
+        <p>{t("order.number", { number: placement.order.number })}</p>
         <p data-order-payment-method>
-          {paymentMethodLabel(placement.order.paymentMethod)}
+          {paymentMethodLabel(placement.order.paymentMethod, t)}
         </p>
         <p
           data-commerce-money="order-total"
           data-currency={placement.order.totalPrice.currencyCode}
           data-minor-amount={placement.order.totalPrice.centAmount}
         >
-          {formatMoney(placement.order.totalPrice)}
+          {formatMoney(locale, placement.order.totalPrice)}
         </p>
         {placement.paymentStatus === "pending" ? (
-          <output>Payment finalization is pending.</output>
+          <output>{t("order.pending")}</output>
         ) : null}
       </section>
     );
@@ -195,16 +200,14 @@ export function CheckoutPlaceOrderForm({
         </p>
       )}
       {placement?._tag === "PlacementPending" ? (
-        <output>
-          Order placement is still being confirmed. Retry to recover it.
-        </output>
+        <output>{t("order.processing")}</output>
       ) : null}
       <button
         className="inline-flex h-10 items-center justify-center rounded-md bg-primary px-4 font-medium text-primary-foreground text-sm disabled:opacity-50"
         disabled={busy}
         type="submit"
       >
-        {busy ? "Placing order…" : "Place order"}
+        {t(busy ? "order.placing" : "order.place")}
       </button>
     </form>
   );

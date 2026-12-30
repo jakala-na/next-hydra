@@ -1,6 +1,7 @@
 {
   "web": {
     "product": {
+      "savePercentage": "Save {discount}",
       "addToCart": "Add to Basket",
       "quoteRequest": "Request a Quote",
       "priceStartsAt": "Price starts at {price}",
@@ -160,6 +161,22 @@
       "home": "Home",
       "products": "Products",
       "categoryFallback": "Category"
+    },
+    "currentRegion": "Current region",
+    "accessibility": {
+      "cart": "Open cart",
+      "decrease": "Decrease quantity",
+      "increase": "Increase quantity",
+      "zoomOut": "Zoom out",
+      "zoomIn": "Zoom in",
+      "close": "Close",
+      "image": "Image",
+      "products": "Loading products",
+      "details": "Loading personalized product details",
+      "pricing": "Loading personalized pricing",
+      "orders": "Loading orders",
+      "order": "Loading order",
+      "saved": "Loading saved products"
     }
   }
 }

@@ -18,11 +18,12 @@ To create a new project or reopen its setup guide, use [`create-next-hydra`](/do
 | Command | Purpose | Availability |
 | --- | --- | --- |
 | `cms provision` | Sets up the CMS for the project | Any CMS |
-| `cms generate` | Refreshes the GraphQL schema and generated types | Any CMS |
-| `cms migrate` | Applies content model changes | Contentful or Contentstack |
+| `cms generate` | Refreshes the GraphQL schema and generated types | Contentful, Contentstack or Drupal |
+| `cms migrate` | Applies content model changes | Contentful, Contentstack or Payload |
 | `cms preview` | Prints the preview URL template for Contentful or configures Contentstack preview URLs | Contentful or Contentstack |
 | `cms webhooks` | Previews webhook changes and applies them with `--apply` | Contentful |
-| `cms data` | Checks and imports pages from JSON files | Any CMS |
+| `cms data` | [Validates and imports content files](/docs/cookbook/your-own-content) | Any CMS. Payload Brands requires `--brand` on `setup` |
+| `cms search` | [Checks indexing status, processes changes and rebuilds the index](/docs/cookbook/search-payload) | Payload with Algolia |
 | `commerce project provision` | Sets up the commerce platform | Any commerce provider |
 | `commerce data setup` | Imports products and customers | Demo catalog and data import add-on |
 | `auth provision` | Registers the sign-in provider’s webhook | Sign-in provider |
@@ -37,7 +38,7 @@ Add `--help` to a command to list its options and subcommands.
 
 The CLI reads `apps/cli/.env` by default. Pass `--env-file` to use another file. Values in that file take precedence over shell variables. Each command checks only the settings it needs.
 
-Paths are relative to `apps/cli`. Use `$PWD` for files at the project root. To regenerate the GraphQL types from your CMS, use the web app’s settings.
+Paths are relative to `apps/cli`. Use `$PWD` for files at the project root. For a GraphQL provider, use the web app’s settings.
 
 ```bash
 pnpm --filter cli cli --env-file "$PWD/apps/web/.env.local" cms generate

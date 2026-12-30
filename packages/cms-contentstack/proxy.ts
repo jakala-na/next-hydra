@@ -23,3 +23,5 @@ export const cmsProxy = (request: NextRequest): NextResponse | undefined => {
   }
   return NextResponse.next({ request: { headers } });
 };
+
+export const isCmsRoute = (_pathname: string) => false;

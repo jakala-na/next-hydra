@@ -7,10 +7,12 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from "@repo/design-system/components/ui/pagination";
+import { useTranslations } from "@repo/i18n";
 import type { MouseEvent } from "react";
 import { usePagination } from "react-instantsearch";
 
 export function SearchPagination({ label }: { readonly label: string }) {
+  const t = useTranslations("web.search");
   const {
     createURL,
     currentRefinement,
@@ -61,7 +63,7 @@ export function SearchPagination({ label }: { readonly label: string }) {
     <PaginationItem className={className} key={page}>
       <PaginationLink
         {...pageLinkProps(page)}
-        aria-label={`Go to page ${page + 1}`}
+        aria-label={t("page", { page: page + 1 })}
         isActive={page === currentRefinement}
       >
         {page + 1}
@@ -78,19 +80,21 @@ export function SearchPagination({ label }: { readonly label: string }) {
         <PaginationItem>
           <PaginationPrevious
             {...pageLinkProps(currentRefinement - 1, isFirstPage)}
-            aria-label="Previous"
-          />
+            aria-label={t("previous")}
+          >
+            {t("previous")}
+          </PaginationPrevious>
         </PaginationItem>
         {firstPage > 0 ? pageLink(0, "hidden sm:list-item") : null}
         {firstPage > 1 ? (
           <PaginationItem className="hidden sm:list-item">
-            <PaginationEllipsis />
+            <PaginationEllipsis>{t("morePages")}</PaginationEllipsis>
           </PaginationItem>
         ) : null}
         {pages.map((page) => pageLink(page))}
         {lastPage < nbPages - 2 ? (
           <PaginationItem className="hidden sm:list-item">
-            <PaginationEllipsis />
+            <PaginationEllipsis>{t("morePages")}</PaginationEllipsis>
           </PaginationItem>
         ) : null}
         {lastPage < nbPages - 1
@@ -99,8 +103,10 @@ export function SearchPagination({ label }: { readonly label: string }) {
         <PaginationItem>
           <PaginationNext
             {...pageLinkProps(currentRefinement + 1, isLastPage)}
-            aria-label="Next"
-          />
+            aria-label={t("next")}
+          >
+            {t("next")}
+          </PaginationNext>
         </PaginationItem>
       </PaginationContent>
     </Pagination>

@@ -1,20 +1,17 @@
+import { useTranslations } from "@repo/i18n";
 import { ArrowRight } from "lucide-react";
-import Image from "next/image";
 import type { ReactNode } from "react";
 
 import type { LivePreviewProps } from "../../../lib/types";
 import { Button } from "../../ui/button";
+import { CmsImage } from "../image";
+import type { CmsImageData } from "../image";
 
 type HeroSectionProps = {
   tagline?: string;
   title: string;
   description: ReactNode;
-  image?: {
-    url: string;
-    altText: string;
-    width?: number;
-    height?: number;
-  };
+  image?: CmsImageData;
   ctaLinks: {
     label: string;
     livePreviewProps?: Record<string, string>;
@@ -33,6 +30,7 @@ export function HeroSection({
   tagline,
   livePreviewProps,
 }: HeroSectionProps) {
+  const t = useTranslations("web.hero");
   const hasDescription = Boolean(description);
   return (
     <section className="relative overflow-hidden" {...livePreviewProps?.root}>
@@ -107,33 +105,35 @@ export function HeroSection({
             <div className="grid grid-cols-3 gap-8 border-t pt-8">
               <div>
                 <div className="font-bold text-3xl text-primary">50+</div>
-                <div className="text-muted-foreground text-sm">Countries</div>
+                <div className="text-muted-foreground text-sm">
+                  {t("countries")}
+                </div>
               </div>
               <div>
                 <div className="font-bold text-3xl text-primary">10K+</div>
                 <div className="text-muted-foreground text-sm">
-                  Installations
+                  {t("installations")}
                 </div>
               </div>
               <div>
                 <div className="font-bold text-3xl text-primary">24/7</div>
-                <div className="text-muted-foreground text-sm">Support</div>
+                <div className="text-muted-foreground text-sm">
+                  {t("support")}
+                </div>
               </div>
             </div>
           </div>
 
           {image ? (
             <div
-              className="relative h-[600px] overflow-hidden rounded-lg bg-muted"
+              className="overflow-hidden rounded-lg bg-muted"
               {...livePreviewProps?.image}
             >
-              <Image
-                src={image.url}
-                alt={image.altText}
-                fill
+              <CmsImage
+                image={image}
+                fallbackClassName="aspect-square"
                 preload
-                sizes="(min-width: 1024px) 50vw, 100vw"
-                className="object-cover"
+                sizes="(min-width: 96rem) 44.5rem, (min-width: 80rem) 36.5rem, (min-width: 64rem) 28.5rem, (min-width: 48rem) 45rem, (min-width: 40rem) 38rem, calc(100vw - 2rem)"
               />
             </div>
           ) : null}

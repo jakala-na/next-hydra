@@ -1,5 +1,6 @@
 "use client";
 import { cn } from "@repo/design-system/lib/utils";
+import { useTranslations } from "@repo/i18n";
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
 import type { ChangeEvent } from "react";
@@ -23,6 +24,8 @@ const QuantityInputBasic = ({
   quantity,
   step = 1,
 }: QuantityInputBasicProps) => {
+  const quantityLabel = useTranslations("web.product");
+  const t = useTranslations("web.accessibility");
   // What the shopper is typing; the field shows the quantity otherwise.
   const [draft, setDraft] = useState<string | null>(null);
   const inputValue = draft ?? quantity.toString();
@@ -76,7 +79,7 @@ const QuantityInputBasic = ({
         )}
         onClick={handleDecrease}
         disabled={disabled || quantity <= min}
-        aria-label="Decrease quantity"
+        aria-label={t("decrease")}
       >
         <Minus size={16} strokeWidth={2} aria-hidden="true" />
       </button>
@@ -89,7 +92,7 @@ const QuantityInputBasic = ({
         min={min}
         max={max ?? undefined}
         disabled={disabled}
-        aria-label="Quantity"
+        aria-label={quantityLabel("quantity")}
       />
       <button
         type="button"
@@ -99,7 +102,7 @@ const QuantityInputBasic = ({
         )}
         onClick={handleIncrease}
         disabled={disabled || (max !== null && quantity >= max)}
-        aria-label="Increase quantity"
+        aria-label={t("increase")}
       >
         <Plus size={16} strokeWidth={2} aria-hidden="true" />
       </button>

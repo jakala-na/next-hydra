@@ -27,7 +27,7 @@ Use a new or empty directory. The CLI prompts for any required choices you omit.
 
 | Option | Values |
 | --- | --- |
-| `--cms` | `contentful`, `contentstack`, `drupal` |
+| `--cms` | `contentful`, `contentstack`, `drupal`, `payload` |
 | `--commerce` | `commercetools`, `shopify` |
 | `--auth` | `clerk`, `workos` |
 | `--search` | `algolia` |
@@ -70,7 +70,7 @@ pnpm create next-hydra@latest my-site \
   --without commerce --without auth --without search
 ```
 
-Create a B2B store with the Admin app. Set `CMS` to `contentful`, `contentstack` or `drupal`. Set `COMMERCE` to `shopify` or `commercetools`. Each platform supports one [B2B checkout option](/docs/learn/recipes#checkout-compatibility), so the CLI selects it automatically.
+Create a B2B store with the Admin app. Set `CMS` to `contentful`, `contentstack`, `drupal` or `payload`. Set `COMMERCE` to `shopify` or `commercetools`. Each platform supports one [B2B checkout option](/docs/learn/recipes#checkout-compatibility), so the CLI selects it automatically.
 
 ```bash
 pnpm create next-hydra@latest my-store --yes \
@@ -84,20 +84,21 @@ pnpm create next-hydra@latest my-store --yes \
 
 Repeat `--add-on` for each feature. The [add-on guide](/docs/learn/add-ons) lists provider requirements.
 
-| Name                           | Add-on                               |
-| ------------------------------ | ------------------------------------ |
-| `admin-app`                    | Admin app                            |
-| `commerce-data`                | Demo catalog and data import         |
-| `commerce-shopping-lists`      | Shopping lists                       |
-| `commerce-order-workflow`      | Order workflows                      |
-| `customer-impersonation`       | Customer impersonation               |
-| `commerce-fulfillment-admin`   | Fulfillment screen in Admin          |
-| `commerce-fulfillment-api`     | Fulfillment API                      |
-| `commerce-storefront-api`      | Storefront API                       |
-| `commercetools-catalog-events` | Catalog cache updates                |
-| `commercetools-connect-proxy`  | commercetools Connect event delivery |
-| `storybook`                    | Storybook                            |
-| `email-preview`                | Email preview                        |
+| Name | Add-on |
+| --- | --- |
+| `payload-brands` | [Payload Brands](/docs/learn/add-ons#payload-brands) for a site without Commerce or Search |
+| `admin-app` | Admin app |
+| `commerce-data` | Demo catalog and data import |
+| `commerce-shopping-lists` | Shopping lists |
+| `commerce-order-workflow` | Order workflows |
+| `customer-impersonation` | Customer impersonation |
+| `commerce-fulfillment-admin` | Fulfillment screen in Admin |
+| `commerce-fulfillment-api` | Fulfillment API |
+| `commerce-storefront-api` | Storefront API |
+| `commercetools-catalog-events` | Catalog cache updates |
+| `commercetools-connect-proxy` | commercetools Connect event delivery |
+| `storybook` | Storybook |
+| `email-preview` | Email preview |
 
 B2B includes [company registration endpoints](/docs/learn/add-ons#what-b2b-includes) without either API add-on.
 
@@ -124,6 +125,8 @@ With this configuration, `--cms acme:contentful` requests `cms/contentful.json` 
 ```bash
 pnpm dlx create-next-hydra@latest catalog
 ```
+
+For an unreleased integration, use the CLI from the matching source revision and pass the same `--repo-url` and `--ref` to both catalog discovery and project creation.
 
 The default JSON output includes `selectionName` for provider and add-on flags. Check `unavailableRegistries` for any registry the CLI couldn’t read.
 

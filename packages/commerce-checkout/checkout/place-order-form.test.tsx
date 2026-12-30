@@ -1,4 +1,6 @@
 import { CartId } from "@repo/commerce-core/domain/cart";
+import { NextIntlClientProvider } from "@repo/i18n";
+import { getMessageCatalog } from "@repo/i18n/catalog";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import {
@@ -64,11 +66,17 @@ describe(CheckoutPlaceOrderForm, () => {
 
     act(() => {
       root.render(
-        <CheckoutPlaceOrderForm
-          cartId={CartId.make("cart-1")}
-          completePaymentAction={completePaymentAction}
-          placeOrderAction={placeOrderAction}
-        />
+        <NextIntlClientProvider
+          locale="en-US"
+          messages={getMessageCatalog("en-US")}
+          timeZone="UTC"
+        >
+          <CheckoutPlaceOrderForm
+            cartId={CartId.make("cart-1")}
+            completePaymentAction={completePaymentAction}
+            placeOrderAction={placeOrderAction}
+          />
+        </NextIntlClientProvider>
       );
     });
 
@@ -126,11 +134,17 @@ describe(CheckoutPlaceOrderForm, () => {
 
     act(() => {
       root.render(
-        <CheckoutPlaceOrderForm
-          cartId={CartId.make("cart-1")}
-          placeOrderAction={placeOrderAction}
-          refreshCheckout={refreshCheckout}
-        />
+        <NextIntlClientProvider
+          locale="en-US"
+          messages={getMessageCatalog("en-US")}
+          timeZone="UTC"
+        >
+          <CheckoutPlaceOrderForm
+            cartId={CartId.make("cart-1")}
+            placeOrderAction={placeOrderAction}
+            refreshCheckout={refreshCheckout}
+          />
+        </NextIntlClientProvider>
       );
     });
 
