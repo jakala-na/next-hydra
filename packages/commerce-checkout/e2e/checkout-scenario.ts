@@ -130,7 +130,7 @@ export class CheckoutScenario {
     }
     const { key, currency, locale } = this.#store;
     return cartCookieName(
-      Schema.decodeUnknownSync(Store)({ storeKey: key, currency, locale })
+      Schema.decodeSync(Store)({ storeKey: key, currency, locale })
     );
   }
 
