@@ -25,6 +25,7 @@
     "drupal/core-recipe-unpack": "^11.4",
     "drupal/core-recommended": "^11.4",
     "drupal/custom_elements": "^3.5",
+    "drupal/focal_point": "^2.1",
     "drupal/gin": "^5.0",
     "drupal/gin_toolbar": "^3.0",
     "drupal/graphql_compose": "^2.4",
@@ -117,6 +118,16 @@
         {
           "description": "Render templated content in preview mode for Canvas Headless drafts, so editors can drop components into empty exposed slots",
           "url": "patches/drupal-canvas-headless-empty-exposed-slot-preview.patch"
+        }
+      ],
+      "drupal/focal_point": [
+        {
+          "description": "Allow focal crops below the target resolution without upscaling (Drupal #3048398, patch 43)",
+          "url": "patches/drupal-focal-point-no-upscale-3048398-43.patch",
+          "extra": {
+            "issue": "https://www.drupal.org/project/focal_point/issues/3048398",
+            "source": "https://www.drupal.org/files/issues/2026-04-07/focal_point-3048398-43.patch"
+          }
         }
       ],
       "drupal/graphql": [

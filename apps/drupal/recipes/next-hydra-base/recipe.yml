@@ -21,6 +21,7 @@ install:
   - config_translation
   - content_translation
   - field_ui
+  - focal_point
   - file
   - filter
   - help
@@ -50,6 +51,7 @@ install:
   - view_unpublished
   - graphql_compose
   - graphql_compose_edges
+  - graphql_compose_image_style
   - graphql_compose_menus
   - graphql_compose_metatags
   - graphql_compose_routes
@@ -92,6 +94,25 @@ config:
       - metatag.metatag_defaults.front
       - metatag.metatag_defaults.global
   actions:
+    core.entity_form_display.media.image.default:
+      setComponent:
+        name: field_media_image
+        options: &focal_image
+          type: image_focal_point
+          weight: 0
+          region: content
+          settings:
+            progress_indicator: throbber
+            preview_image_style: medium
+            preview_link: true
+            offsets: "50,50"
+          third_party_settings: {}
+    core.entity_form_display.media.image.media_library:
+      setComponent:
+        name: field_media_image
+        options:
+          <<: *focal_image
+          weight: 1
     language.entity.en:
       createIfNotExists:
         langcode: en

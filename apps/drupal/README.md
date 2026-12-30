@@ -234,6 +234,10 @@ On the frontend, `DRUPAL_BASE_URL` configures the Drupal backend and default Can
 
 ### 5. Maintain the hosted site
 
+When upgrading a site that predates article card crops, deploy Drupal first. Run `drush updatedb -y` and `drush cache:rebuild` (both run during the Acquia deployment). The CMS Pages post-update enables Focal Point and GraphQL Compose Image Styles, adds the `article_card` style and updates the standard media widgets and Canvas card mapping. Existing content stays in place.
+
+Before deploying the storefront, verify with the Drupal viewer that the GraphQL `Image` type exposes `variations` and `ImageStyleAvailable` includes `ARTICLE_CARD`. The previous storefront can run against the upgraded schema. The new storefront requests the style in its route query, so a missing field can prevent even the homepage from rendering.
+
 - Let routine deployments run Drupal database updates and rebuild caches.
 - Apply the recipe only when installing a fresh environment.
 - Deliver changes for installed environments through update hooks or an explicit configuration deployment process.

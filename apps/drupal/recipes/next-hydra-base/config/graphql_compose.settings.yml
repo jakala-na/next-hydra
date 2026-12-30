@@ -4,6 +4,9 @@ entity_config:
       edges_enabled: true
       enabled: true
       query_load_enabled: false
+  image_style:
+    article_card:
+      enabled: true
   media:
     image:
       enabled: true
