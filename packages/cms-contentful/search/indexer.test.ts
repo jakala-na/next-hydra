@@ -282,7 +282,7 @@ describe("published Content indexing", () => {
     );
     expect(change.body.contentCard.summary.length).toBeGreaterThan(0);
     expect(summary.startsWith(change.body.contentCard.summary)).toBeTruthy();
-    expect(change.body.contentCard.summary.isWellFormed()).toBeTruthy();
+    expect(change.body.contentCard.summary).not.toMatch(/\p{Surrogate}/u);
   });
 
   it("rejects oversized required fields even during a dry run", async () => {
