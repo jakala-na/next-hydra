@@ -63,8 +63,28 @@
           "type": "registry:file"
         },
         {
+          "path": "docroot/modules/custom/cms_pages/cms_pages.module",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/cms_pages.module",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_pages/cms_pages.post_update.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/cms_pages.post_update.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_pages/src/ArticleCardImageList.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/ArticleCardImageList.php",
+          "type": "registry:file"
+        },
+        {
           "path": "docroot/modules/custom/cms_pages/src/Plugin/ConfigAction/SetTranslations.php",
           "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/Plugin/ConfigAction/SetTranslations.php",
+          "type": "registry:file"
+        },
+        {
+          "path": "docroot/modules/custom/cms_pages/src/Plugin/Field/FieldType/ArticleCardImage.php",
+          "target": "~/apps/drupal/docroot/modules/custom/cms_pages/src/Plugin/Field/FieldType/ArticleCardImage.php",
           "type": "registry:file"
         },
         {
@@ -160,6 +180,11 @@
         {
           "path": "patches/drupal-canvas-translation-forks-mr-1924.patch",
           "target": "~/apps/drupal/patches/drupal-canvas-translation-forks-mr-1924.patch",
+          "type": "registry:file"
+        },
+        {
+          "path": "patches/drupal-focal-point-no-upscale-3048398-43.patch",
+          "target": "~/apps/drupal/patches/drupal-focal-point-no-upscale-3048398-43.patch",
           "type": "registry:file"
         },
         {
@@ -520,6 +545,11 @@
         {
           "path": "recipes/next-hydra-base/config/graphql.graphql_servers.graphql_compose_server.yml",
           "target": "~/apps/drupal/recipes/next-hydra-base/config/graphql.graphql_servers.graphql_compose_server.yml",
+          "type": "registry:file"
+        },
+        {
+          "path": "recipes/next-hydra-base/config/image.style.article_card.yml",
+          "target": "~/apps/drupal/recipes/next-hydra-base/config/image.style.article_card.yml",
           "type": "registry:file"
         },
         {
