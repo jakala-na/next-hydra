@@ -34,7 +34,7 @@ describe("composed Search collections", () => {
     expect(display("Autumn edition")).toBe("Autumn edition");
   });
 
-  it.each(routing.locales.filter((locale) => locale !== routing.defaultLocale))(
+  it.each(routing.locales)(
     "keeps resource results in the visitor’s %s locale",
     (locale) => {
       const card = toSearchResourceCardPresentation(
@@ -49,7 +49,10 @@ describe("composed Search collections", () => {
         },
         locale
       );
-      expect(card.href).toBe(`/${locale}/resources/guide`);
+      const localized = `/${locale}/resources/guide`;
+      expect(card.href).toBe(
+        locale === routing.defaultLocale ? "/resources/guide" : localized
+      );
     }
   );
 
